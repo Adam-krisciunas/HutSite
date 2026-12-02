@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t3 d3">
+  <title id="t3">Quiet Worlds and Misty Valleys</title>
+  <desc id="d3">Layered coastal valleys bathed in mist with a weathered cedar trail gate, a still mountain tarn, and drifting pale cyan and gold motes.</desc>
+  <defs>
+    <linearGradient id="mistSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070e0d" />
+      <stop offset="55%" stop-color="#132622" />
+      <stop offset="100%" stop-color="#1f3831" />
+    </linearGradient>
+    <linearGradient id="mistBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eae2d5" stop-opacity="0" />
+      <stop offset="50%" stop-color="#b7cfc5" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#0d1916" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="moteCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#52f2c8" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#52f2c8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="moteGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f4ae64" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#f4ae64" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#mistSky)" />
+  <!-- Valley Layers -->
+  <path d="M0 190 Q175 112 360 176 T800 148 L800 450 L0 450 Z" fill="#11211d" />
+  <rect x="0" y="156" width="800" height="72" fill="url(#mistBand)" />
+  <path d="M0 242 Q220 178 440 232 T800 206 L800 450 L0 450 Z" fill="#0d1a17" />
+  <rect x="0" y="218" width="800" height="68" fill="url(#mistBand)" />
+  <!-- Still Mountain Tarn -->
+  <ellipse cx="412" cy="368" rx="280" ry="52" fill="#152b26" stroke="#2c4940" stroke-width="1.5" />
+  <line x1="256" y1="366" x2="546" y2="366" stroke="#52f2c8" stroke-opacity="0.18" stroke-width="1.5" />
+  <line x1="312" y1="382" x2="496" y2="382" stroke="#f4ae64" stroke-opacity="0.16" stroke-width="1.2" />
+  <!-- Weathered Cedar Trail Gate -->
+  <g fill="#1c2722" stroke="#2f423a" stroke-width="1.5">
+    <rect x="172" y="196" width="14" height="156" rx="2" />
+    <rect x="278" y="196" width="14" height="156" rx="2" />
+    <rect x="148" y="192" width="168" height="14" rx="3" />
+    <rect x="164" y="226" width="136" height="10" rx="2" />
+  </g>
+  <!-- Stone Lantern Silhouette -->
+  <g transform="translate(610, 266)" fill="#182520" stroke="#2c4038" stroke-width="1.5">
+    <rect x="-12" y="42" width="24" height="36" rx="2" />
+    <rect x="-16" y="18" width="32" height="24" rx="2" />
+    <polygon points="-24,18 0,2 24,18" />
+    <rect x="-6" y="24" width="12" height="12" rx="2" fill="#f4ae64" opacity="0.72" stroke="none" />
+  </g>
+  <!-- Drifting Spirit Motes -->
+  <g>
+    <circle cx="338" cy="168" r="16" fill="url(#moteCyan)" />
+    <circle cx="338" cy="168" r="2.4" fill="#b2ffea" />
+    <circle cx="446" cy="212" r="20" fill="url(#moteCyan)" />
+    <circle cx="446" cy="212" r="2.8" fill="#b2ffea" />
+    <circle cx="516" cy="146" r="14" fill="url(#moteGold)" />
+    <circle cx="516" cy="146" r="2.2" fill="#f4ae64" />
+    <circle cx="294" cy="284" r="15" fill="url(#moteGold)" />
+    <circle cx="294" cy="284" r="2.2" fill="#f4ae64" />
+    <circle cx="556" cy="276" r="18" fill="url(#moteCyan)" />
+    <circle cx="556" cy="276" r="2.5" fill="#b2ffea" />
+  </g>
+  <text x="36" y="424" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">QUIET WORLDS // STILLNESS, MIST &amp; PACING</text>
+</svg>

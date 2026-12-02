@@ -1,0 +1,84 @@
+{
+  "title": "After the Treeline — Personal Camp & Portfolio",
+  "moniker": "AFTER THE TREELINE",
+  "name": "Your Name",
+  "tagline": "Software engineer, trail wanderer, and student of quiet systems.",
+  "location": "Pacific Northwest · Elev. 1,420 ft",
+  "status": "Open to thoughtful engineering work & interesting conversations",
+  "email": "hello@yourdomain.com",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com",
+      "note": "Open-source tools, spatial UI experiments, and production code"
+    },
+    {
+      "label": "LinkedIn",
+      "url": "https://linkedin.com",
+      "note": "Career timeline, engineering roles, and recommendations"
+    },
+    {
+      "label": "Email",
+      "url": "mailto:hello@yourdomain.com",
+      "note": "Best way to reach me about roles, projects, or trail recommendations"
+    }
+  ],
+  "bioParagraphs": [
+    "I build resilient web software, hike steep coastal trails in bad weather, and keep field notes on engineering craft, philosophy, and stories that stay with me longer than they should.",
+    "This clearing is my corner of the internet — part portfolio, part reading log, and part interactive workshop for ideas that deserve more texture than a static landing page.",
+    "When I step away from the keyboard, you will usually find me planning an overnight ridge loop, slowly glazing a 28mm miniature at a quiet desk, or prepping a wilderness hex-crawl for Thursday night tabletop sessions."
+  ],
+  "interests": [
+    {
+      "label": "Trail Log",
+      "value": "PNW Ridges & Alpine Loops",
+      "detail": "Long switchbacks, mossy cedar basins, and thermos coffee above 4,000 ft in coastal mist."
+    },
+    {
+      "label": "Warhammer 40k",
+      "value": "Miniature Painting & Lore",
+      "detail": "Patient, high-detail painting sessions with rain at the window — soft spot for the First Legion and the Ten Thousand."
+    },
+    {
+      "label": "Tabletop RPGs",
+      "value": "Wilderness Hex-Crawls & Worldbuilding",
+      "detail": "Running grounded, player-driven D&D campaigns built around exploration, factions, and improvisation."
+    },
+    {
+      "label": "Quiet Animation",
+      "value": "Mushishi · Frieren · Vinland Saga · Dungeon Meshi",
+      "detail": "Stories that trust atmosphere, ecological detail, and unhurried pacing over constant spectacle."
+    },
+    {
+      "label": "Philosophy & Craft",
+      "value": "Absurdism, Stoicism & Systems Design",
+      "detail": "Reading Camus, Le Guin, and Marcus Aurelius alongside software architecture books."
+    }
+  ],
+  "gallery": [
+    {
+      "src": "./images/gallery-cascade-ridge.svg",
+      "alt": "Layered alpine ridge silhouettes emerging through morning mist above timberline",
+      "caption": "Early climb above the marine layer — the switchbacks always make sense once the pines thin out.",
+      "location": "North Cascades, WA · 5,140 ft"
+    },
+    {
+      "src": "./images/gallery-starlight-camp.svg",
+      "alt": "Warm canvas A-frame tent glowing beneath tall hemlocks and a starry night sky",
+      "caption": "Camp pitched just past dusk with clear air, dry cedar kindling, and a Perseid streak overhead.",
+      "location": "Cedar Basin Bivouac · 3,420 ft"
+    },
+    {
+      "src": "./images/gallery-miniatures.svg",
+      "alt": "Painted tabletop miniatures lit by a warm desk lamp on a dark wooden shelf",
+      "caption": "Slow evening progress at the painting bench — two thin coats, steady breathing, zero rush.",
+      "location": "Home Workbench"
+    },
+    {
+      "src": "./images/gallery-foxfire-trail.svg",
+      "alt": "Small bioluminescent forest mushrooms glowing softly along mossy cedar roots in the dark",
+      "caption": "Faint green foxfire glowing on damp cedar bark after an autumn storm — the seed idea for this site's UV flashlight.",
+      "location": "Olympic Peninsula · 1,180 ft"
+    }
+  ]
+}

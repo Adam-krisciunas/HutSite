@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t9 d9">
+  <title id="t9">Grimoire Tabletop Campaign Engine</title>
+  <desc id="d9">A wilderness hex-crawl grid combining illuminated golden frontier hexes, fog-shrouded pine hexes, a faction clock dial, and a wireframe d20 emblem.</desc>
+  <rect width="800" height="450" fill="#08100d" />
+  <!-- Hex Grid -->
+  <g stroke-width="1.6">
+    <!-- Row 1 -->
+    <polygon points="160,84 202,60 244,84 244,132 202,156 160,132" fill="#101c17" stroke="#22352d" />
+    <polygon points="244,84 286,60 328,84 328,132 286,156 244,132" fill="#172820" stroke="#e07a38" />
+    <polygon points="328,84 370,60 412,84 412,132 370,156 328,132" fill="#1b2c23" stroke="#f4ae64" />
+    <polygon points="412,84 454,60 496,84 496,132 454,156 412,132" fill="#101c17" stroke="#22352d" />
+    <!-- Row 2 -->
+    <polygon points="118,156 160,132 202,156 202,204 160,228 118,204" fill="#101c17" stroke="#22352d" />
+    <polygon points="202,156 244,132 286,156 286,204 244,228 202,204" fill="#212d22" stroke="#f4ae64" />
+    <polygon points="286,156 328,132 370,156 370,204 328,228 286,204" fill="#2b271c" stroke="#f4ae64" stroke-width="2.2" />
+    <polygon points="370,156 412,132 454,156 454,204 412,228 370,204" fill="#162720" stroke="#52f2c8" />
+    <polygon points="454,156 496,132 538,156 538,204 496,228 454,204" fill="#0f1a16" stroke="#22352d" />
+    <!-- Row 3 -->
+    <polygon points="160,228 202,204 244,228 244,276 202,300 160,276" fill="#13221c" stroke="#2f473d" />
+    <polygon points="244,228 286,204 328,228 328,276 286,300 244,276" fill="#1c2a21" stroke="#e07a38" />
+    <polygon points="328,228 370,204 412,228 412,276 370,300 328,276" fill="#12201a" stroke="#2f473d" />
+    <polygon points="412,228 454,204 496,228 496,276 454,300 412,276" fill="#0e1814" stroke="#22352d" />
+  </g>
+  <!-- Stylized Mountain Peaks inside Central Revealed Hexes -->
+  <g fill="none" stroke="#f4ae64" stroke-width="1.8" stroke-linejoin="round">
+    <polyline points="222,190 244,162 264,190" />
+    <polyline points="304,194 328,156 350,194" />
+    <polyline points="354,122 370,96 386,122" />
+  </g>
+  <!-- Trail Dotted Path -->
+  <path d="M244 184 L328 184 L412 180" fill="none" stroke="#52f2c8" stroke-width="2" stroke-dasharray="4 4" />
+  <!-- Right HUD: Faction Clock & Wireframe D20 -->
+  <g transform="translate(646, 134)">
+    <circle cx="0" cy="0" r="48" fill="#101b17" stroke="#2e443a" stroke-width="2" />
+    <path d="M0 0 L0 -48 A48 48 0 0 1 48 0 Z" fill="#e07a38" opacity="0.45" />
+    <path d="M0 0 L48 0 A48 48 0 0 1 0 48 Z" fill="#e07a38" opacity="0.28" />
+    <line x1="-48" y1="0" x2="48" y2="0" stroke="#2e443a" stroke-width="1.5" />
+    <line x1="0" y1="-48" x2="0" y2="48" stroke="#2e443a" stroke-width="1.5" />
+    <text x="0" y="70" text-anchor="middle" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="11">FACTION CLOCK 2/4</text>
+  </g>
+  <g transform="translate(646, 294)" fill="none" stroke="#f4ae64" stroke-width="1.8">
+    <polygon points="0,-42 36,-20 36,20 0,42 -36,20 -36,-20" fill="#13201b" />
+    <polygon points="0,-24 22,14 -22,14" />
+    <line x1="0" y1="-42" x2="0" y2="-24" />
+    <line x1="36" y1="-20" x2="22" y2="14" />
+    <line x1="-36" y1="-20" x2="-22" y2="14" />
+    <line x1="0" y1="42" x2="22" y2="14" />
+    <line x1="0" y1="42" x2="-22" y2="14" />
+    <text x="0" y="6" text-anchor="middle" fill="#eae2d5" stroke="none" font-family="Georgia, serif" font-size="15">20</text>
+  </g>
+  <text x="36" y="420" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">GRIMOIRE // HEX-CRAWL FOG OF WAR · SEEDED ENCOUNTERS</text>
+</svg>

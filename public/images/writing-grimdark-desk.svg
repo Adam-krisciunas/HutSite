@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t2 d2">
+  <title id="t2">Miniature Painting Desk on a Rainy Night</title>
+  <desc id="d2">A warm brass desk lamp illuminating a hooded miniature on a painting handle, wet palette, sable brushes, and rain streaks on a dark night window.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070c0a" />
+      <stop offset="100%" stop-color="#111b17" />
+    </linearGradient>
+    <radialGradient id="lampPool" cx="52%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#f4ae64" stop-opacity="0.48" />
+      <stop offset="46%" stop-color="#e07a38" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#070c0a" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#171310" />
+      <stop offset="50%" stop-color="#241c16" />
+      <stop offset="100%" stop-color="#14110e" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#wall)" />
+  <!-- Night Window with Rain -->
+  <rect x="48" y="34" width="252" height="218" rx="6" fill="#091311" stroke="#24352d" stroke-width="3" />
+  <line x1="174" y1="34" x2="174" y2="252" stroke="#1e2d26" stroke-width="3" />
+  <line x1="48" y1="142" x2="300" y2="142" stroke="#1e2d26" stroke-width="3" />
+  <g stroke="#52f2c8" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round">
+    <line x1="82" y1="54" x2="72" y2="88" />
+    <line x1="126" y1="70" x2="115" y2="112" />
+    <line x1="210" y1="52" x2="200" y2="92" />
+    <line x1="262" y1="88" x2="250" y2="128" />
+    <line x1="104" y1="164" x2="94" y2="206" />
+    <line x1="234" y1="168" x2="222" y2="218" />
+  </g>
+  <!-- Desk Surface -->
+  <rect x="0" y="294" width="800" height="156" fill="url(#wood)" />
+  <line x1="0" y1="294" x2="800" y2="294" stroke="#3a2d22" stroke-width="2" />
+  <!-- Lamp Light Pool -->
+  <ellipse cx="430" cy="310" rx="300" ry="185" fill="url(#lampPool)" />
+  <!-- Brass Desk Lamp -->
+  <path d="M622 332 L668 332 L658 320 L632 320 Z" fill="#8f6330" />
+  <path d="M646 320 L608 170 L512 126" fill="none" stroke="#b98642" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M466 136 L538 110 L554 156 L478 174 Z" fill="#9c6b31" stroke="#f4ae64" stroke-width="1.5" />
+  <ellipse cx="508" cy="166" rx="34" ry="9" fill="#f4ae64" opacity="0.88" />
+  <!-- Painting Handle & Hooded 28mm Miniature -->
+  <g transform="translate(415, 224)">
+    <rect x="-18" y="68" width="36" height="58" rx="8" fill="#171b19" stroke="#2c3832" stroke-width="2" />
+    <ellipse cx="0" cy="68" rx="26" ry="7" fill="#232c28" />
+    <!-- Hooded Cloak Silhouette -->
+    <path d="M-22 66 L-15 24 L0 8 L15 24 L22 66 Z" fill="#133d2c" stroke="#2a6b4d" stroke-width="1.5" />
+    <path d="M-11 26 Q0 12 11 26 L7 38 L-7 38 Z" fill="#091f16" />
+    <!-- Emerald Visor Lenses -->
+    <ellipse cx="-4" cy="31" rx="2.8" ry="1.4" fill="#52f2c8" />
+    <ellipse cx="4" cy="31" rx="2.8" ry="1.4" fill="#52f2c8" />
+    <!-- Power Sword -->
+    <line x1="18" y1="62" x2="32" y2="12" stroke="#d9e4de" stroke-width="2.4" stroke-linecap="round" />
+    <line x1="15" y1="48" x2="27" y2="52" stroke="#d49b38" stroke-width="2.6" stroke-linecap="round" />
+  </g>
+  <!-- Wet Palette & Paint Pots -->
+  <rect x="136" y="330" width="176" height="68" rx="8" fill="#18231e" stroke="#2f4239" stroke-width="2" />
+  <rect x="148" y="340" width="152" height="48" rx="4" fill="#d9d1c2" opacity="0.88" />
+  <ellipse cx="182" cy="364" rx="16" ry="11" fill="#134532" />
+  <ellipse cx="222" cy="364" rx="14" ry="10" fill="#2b7e58" />
+  <ellipse cx="266" cy="364" rx="15" ry="10" fill="#c79134" />
+  <!-- Paint Pots -->
+  <g transform="translate(520, 324)">
+    <rect x="0" y="0" width="28" height="36" rx="5" fill="#153e2d" stroke="#366b54" stroke-width="1.5" />
+    <rect x="4" y="-7" width="20" height="8" rx="2" fill="#242c28" />
+    <rect x="40" y="4" width="28" height="32" rx="5" fill="#9c6d23" stroke="#d49b38" stroke-width="1.5" />
+    <rect x="44" y="-3" width="20" height="8" rx="2" fill="#242c28" />
+  </g>
+  <!-- Fine Sable Brushes -->
+  <line x1="196" y1="414" x2="362" y2="394" stroke="#8a5a30" stroke-width="4" stroke-linecap="round" />
+  <line x1="362" y1="394" x2="376" y2="392" stroke="#eae2d5" stroke-width="2.2" stroke-linecap="round" />
+  <line x1="214" y1="426" x2="386" y2="416" stroke="#2a3530" stroke-width="3.5" stroke-linecap="round" />
+  <text x="36" y="432" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">WORKBENCH // TWO THIN COATS · RAIN AT THE WINDOW</text>
+</svg>

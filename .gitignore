@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+tests/e2e/__pycache__/
+tests/e2e/screenshots/
+.vite/

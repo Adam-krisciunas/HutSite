@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t14 d14">
+  <title id="t14">Bioluminescent Foxfire on Cedar Roots</title>
+  <desc id="d14">Damp cedar roots and forest ferns at night lit by glowing cyan-green mycena foxfire mushrooms with a soft radial halo.</desc>
+  <defs>
+    <radialGradient id="foxHalo" cx="50%" cy="62%" r="44%">
+      <stop offset="0%" stop-color="#52f2c8" stop-opacity="0.45" />
+      <stop offset="46%" stop-color="#28a888" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#060a09" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="#050a09" />
+  <ellipse cx="400" cy="276" rx="310" ry="170" fill="url(#foxHalo)" />
+  <!-- Background Fern Fronds -->
+  <g fill="none" stroke="#122720" stroke-width="4" stroke-linecap="round">
+    <path d="M126 362 Q164 238 238 176" />
+    <path d="M674 366 Q632 246 560 184" />
+    <path d="M178 366 Q234 268 304 226" />
+    <path d="M620 368 Q568 272 504 228" />
+  </g>
+  <!-- Mossy Cedar Root Arch -->
+  <path d="M40 378 C156 322 254 294 388 312 C516 330 634 306 764 382 L764 450 L40 450 Z" fill="#0d1814" />
+  <path d="M76 364 C188 314 298 292 436 312 C546 328 648 312 738 358" fill="none" stroke="#1e362c" stroke-width="18" stroke-linecap="round" />
+  <!-- Bioluminescent Foxfire Mushroom Cluster -->
+  <g>
+    <!-- Stems -->
+    <path d="M326 306 Q320 274 316 254" fill="none" stroke="#9dffe4" stroke-width="4" stroke-linecap="round" />
+    <path d="M376 302 Q380 256 384 224" fill="none" stroke="#b2ffea" stroke-width="5" stroke-linecap="round" />
+    <path d="M428 308 Q438 268 446 242" fill="none" stroke="#9dffe4" stroke-width="4.5" stroke-linecap="round" />
+    <path d="M474 316 Q486 290 494 274" fill="none" stroke="#80f0d1" stroke-width="3.5" stroke-linecap="round" />
+    <!-- Glowing Caps -->
+    <path d="M286 256 Q316 218 346 256 Z" fill="#52f2c8" />
+    <path d="M342 226 Q384 174 426 226 Z" fill="#7dffdc" />
+    <path d="M412 244 Q446 202 480 244 Z" fill="#52f2c8" />
+    <path d="M468 276 Q494 246 520 276 Z" fill="#3cd9b0" />
+    <!-- Cap Underside Highlight -->
+    <ellipse cx="384" cy="226" rx="34" ry="5" fill="#d9fff4" opacity="0.8" />
+    <ellipse cx="316" cy="256" rx="22" ry="4" fill="#b2ffea" opacity="0.7" />
+    <ellipse cx="446" cy="244" rx="25" ry="4" fill="#b2ffea" opacity="0.7" />
+  </g>
+  <!-- Floating Spores -->
+  <g fill="#b2ffea">
+    <circle cx="348" cy="170" r="2.2" opacity="0.8" />
+    <circle cx="404" cy="146" r="1.8" opacity="0.7" />
+    <circle cx="458" cy="178" r="2" opacity="0.75" />
+    <circle cx="298" cy="198" r="1.5" opacity="0.6" />
+    <circle cx="512" cy="212" r="1.6" opacity="0.65" />
+  </g>
+  <text x="36" y="424" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">OLYMPIC PENINSULA // FOXFIRE · 365NM BIOLUMINESCENCE</text>
+</svg>

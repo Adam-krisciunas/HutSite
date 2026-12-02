@@ -1,0 +1,24 @@
+{
+  "entries": [
+    { "roll": 1, "tag": "CRITICAL FAIL", "text": "You bumped the paint pot with your elbow. Take a slow breath, grab a damp brush, and call it involuntary weathering." },
+    { "roll": 2, "tag": "FIELD NOTE", "text": "A raven watches silently from a hemlock bough. It clearly knows you still have an open branch from three weeks ago." },
+    { "roll": 3, "tag": "PHILOSOPHY", "text": "Diogenes tossed his wooden cup after seeing a child drink from cupped hands. Delete one unnecessary dependency today." },
+    { "roll": 4, "tag": "WARHAMMER", "text": "Two thin coats solve more problems in miniature painting — and software architecture — than anyone likes to admit." },
+    { "roll": 5, "tag": "TRAIL LORE", "text": "The steepest switchbacks always feel pointless until the exact bend where the timber opens to the ridge." },
+    { "roll": 6, "tag": "NIGHT WOODS", "text": "Certain forest fungi emit faint green foxfire in the dark to draw nocturnal beetles that carry their spores across damp bark." },
+    { "roll": 7, "tag": "D&D WISDOM", "text": "Never split the party — unless you are running git bisect, in which case split the party recursively." },
+    { "roll": 8, "tag": "QUIET MEDIA", "text": "When the internet gets too loud, brew a mug of hot tea and revisit a single quiet episode of Mushishi." },
+    { "roll": 9, "tag": "PARADOX", "text": "If you replace every module on your personal website over five years, is it still the same site? Ship of Theseus, cleaner CSS." },
+    { "roll": 10, "tag": "CAMPFIRE", "text": "You shift a cedar log with a stick, sparks rise into the dark, and your shoulders drop an inch without being asked." },
+    { "roll": 11, "tag": "PHILOSOPHY", "text": "Nietzsche walked six to eight hours a day through alpine valleys while drafting notebooks. Motion untangles what desks freeze." },
+    { "roll": 12, "tag": "WORKBENCH", "text": "Painting the eyes on a 28mm miniature requires steady elbows, a sharp sable tip, and holding your breath like a watchmaker." },
+    { "roll": 13, "tag": "TREELINE", "text": "Coastal mist settles between the trunks. Something with antlers — or a quiet barred owl — is watching from the dark." },
+    { "roll": 14, "tag": "CRAFT", "text": "Fast, legible, and tactile outlasts noisy and bloated every single time." },
+    { "roll": 15, "tag": "PERCEPTION", "text": "Perception check succeeded: pick up the UV flashlight resting on the cedar log and sweep slowly along the northern pines." },
+    { "roll": 16, "tag": "PHILOSOPHY", "text": "\"Attention is the rarest and purest form of generosity.\" — Simone Weil" },
+    { "roll": 17, "tag": "TRAIL", "text": "Cold pine air and thermos coffee on a misty granite overlook beat almost any indoor venue on earth." },
+    { "roll": 18, "tag": "NIGHT SKY", "text": "Raise the UV beam into the high stars — five constellations wait along the real starfield, and shooting stars cross on their own schedule." },
+    { "roll": 19, "tag": "LORE", "text": "Old forest rumors say a hooded marine of the First Legion and a golden sentinel of the Ten Thousand both admire a quiet perimeter." },
+    { "roll": 20, "tag": "NATURAL 20", "text": "Critical Success! The embers flare bright, a meteor cuts the ridge, and the next stubborn bug folds on the very first breakpoint." }
+  ]
+}

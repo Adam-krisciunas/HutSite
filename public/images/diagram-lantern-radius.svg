@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" role="img" aria-labelledby="t4 d4">
+  <title id="t4">Unrendered Horizon vs Lantern Radius</title>
+  <desc id="d4">Split diagram contrasting a scattered fog of distant tasks on the left against a focused amber lantern radius of one file, one question, and one step on the right.</desc>
+  <defs>
+    <radialGradient id="focusGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f4ae64" stop-opacity="0.34" />
+      <stop offset="62%" stop-color="#e07a38" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#0d1512" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="380" rx="12" fill="#0b1310" />
+  <!-- Divider -->
+  <line x1="400" y1="30" x2="400" y2="350" stroke="#25362f" stroke-width="1.5" stroke-dasharray="6 6" />
+  <!-- Left Side: Unrendered Horizon -->
+  <text x="44" y="48" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1.8">UNRENDERED HORIZON</text>
+  <g stroke="#2a3c34" stroke-width="1.2" opacity="0.7">
+    <line x1="88" y1="114" x2="178" y2="152" />
+    <line x1="178" y1="152" x2="296" y2="108" />
+    <line x1="178" y1="152" x2="124" y2="236" />
+    <line x1="124" y1="236" x2="244" y2="262" />
+    <line x1="244" y1="262" x2="334" y2="188" />
+    <line x1="296" y1="108" x2="334" y2="188" />
+    <line x1="88" y1="114" x2="124" y2="236" />
+    <line x1="208" y1="202" x2="334" y2="188" />
+    <line x1="208" y1="202" x2="88" y2="114" />
+  </g>
+  <g fill="#1c2a24" stroke="#5e6e65" stroke-width="1.3">
+    <circle cx="88" cy="114" r="10" />
+    <circle cx="178" cy="152" r="12" />
+    <circle cx="296" cy="108" r="9" />
+    <circle cx="124" cy="236" r="11" />
+    <circle cx="208" cy="202" r="8" />
+    <circle cx="244" cy="262" r="10" />
+    <circle cx="334" cy="188" r="11" />
+    <circle cx="164" cy="296" r="7" />
+    <circle cx="308" cy="284" r="8" />
+  </g>
+  <text x="44" y="346" fill="#8d968b" font-family="Georgia, serif" font-size="14">50 hypothetical branches competing for focus</text>
+  <!-- Right Side: Focused Lantern Radius -->
+  <text x="440" y="48" fill="#f4ae64" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1.8">LANTERN RADIUS</text>
+  <circle cx="600" cy="192" r="122" fill="url(#focusGlow)" />
+  <circle cx="600" cy="192" r="94" fill="none" stroke="#e07a38" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 5" />
+  <circle cx="600" cy="192" r="56" fill="rgba(224,122,56,0.12)" stroke="#f4ae64" stroke-width="2" />
+  <circle cx="600" cy="192" r="8" fill="#f4ae64" />
+  <text x="600" y="122" text-anchor="middle" fill="#eae2d5" font-family="ui-monospace, Menlo, monospace" font-size="12">1 MODULE</text>
+  <text x="600" y="232" text-anchor="middle" fill="#eae2d5" font-family="ui-monospace, Menlo, monospace" font-size="12">1 QUESTION</text>
+  <text x="600" y="268" text-anchor="middle" fill="#52f2c8" font-family="ui-monospace, Menlo, monospace" font-size="12">1 VERIFIABLE STEP</text>
+  <text x="440" y="346" fill="#eae2d5" font-family="Georgia, serif" font-size="14">Illuminate the next six feet cleanly</text>
+</svg>

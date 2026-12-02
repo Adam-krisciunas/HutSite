@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t11 d11">
+  <title id="t11">North Cascades Alpine Ridge</title>
+  <desc id="d11">Layered Cascade mountain peaks rising above translucent coastal mist with a winding switchback trail and elevation badge.</desc>
+  <defs>
+    <linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070d0c" />
+      <stop offset="52%" stop-color="#152521" />
+      <stop offset="100%" stop-color="#283d36" />
+    </linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eae2d5" stop-opacity="0" />
+      <stop offset="50%" stop-color="#d5ddd8" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#14231e" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#dawn)" />
+  <!-- Subtle Dawn Warmth on Horizon -->
+  <ellipse cx="620" cy="180" rx="260" ry="96" fill="#e07a38" opacity="0.14" />
+  <!-- Far Alpine Peaks -->
+  <path d="M0 240 L125 148 L215 186 L345 96 L468 176 L588 112 L712 172 L800 132 L800 450 L0 450 Z" fill="#13221d" />
+  <polyline points="345,96 368,142 332,148" fill="#eae2d5" opacity="0.28" />
+  <polyline points="588,112 612,150 578,154" fill="#eae2d5" opacity="0.24" />
+  <!-- Mist Layer -->
+  <rect x="0" y="182" width="800" height="86" fill="url(#fog)" />
+  <!-- Mid Ridge -->
+  <path d="M0 296 L156 218 L314 274 L486 206 L658 268 L800 222 L800 450 L0 450 Z" fill="#0d1814" />
+  <!-- Foreground Granite Slope & Switchback Trail -->
+  <path d="M0 342 Q260 298 524 352 T800 322 L800 450 L0 450 Z" fill="#08100d" />
+  <path d="M76 440 L262 384 L182 356 L422 318 L594 344" fill="none" stroke="#f4ae64" stroke-width="2.4" stroke-dasharray="7 5" stroke-linecap="round" />
+  <circle cx="422" cy="318" r="5" fill="#f4ae64" />
+  <!-- Elevation Callout Badge -->
+  <rect x="576" y="34" width="188" height="44" rx="8" fill="rgba(9,16,13,0.82)" stroke="#334a40" stroke-width="1.5" />
+  <text x="670" y="53" text-anchor="middle" fill="#eae2d5" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="1.2">NORTH CASCADES</text>
+  <text x="670" y="69" text-anchor="middle" fill="#f4ae64" font-family="ui-monospace, Menlo, monospace" font-size="11">ELEV. 5,140 FT</text>
+  <text x="36" y="424" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">TRAIL LOG // ABOVE THE MARINE LAYER</text>
+</svg>

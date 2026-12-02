@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>After the Treeline — Interactive 3D Night Camp</title>
+  <meta name="description" content="An interactive 3D night campfire personal website. Explore the clearing, read writings, open the journal for resume and experience, inspect the topo map, roll the d20, or shine the UV flashlight into the pines and stars." />
+  <meta name="theme-color" content="#060a09" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="After the Treeline — Interactive 3D Night Camp" />
+  <meta property="og:description" content="An interactive 3D campfire clearing with writings, resume, topo map, d20 oracle, and UV constellations." />
+  <meta property="og:image" content="./images/gallery-cascade-ridge.svg" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23060a09'/%3E%3Cpath d='M16 5c3 5 7 8 7 14a7 7 0 1 1-14 0c0-4 2-7 4-9 0 3 1.5 4.5 3 5-1-3-1-6 0-10z' fill='%23e07a38'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <a class="skip-link" href="#top-nav">Skip to camp navigation</a>
+
+  <!-- Primary 3D WebGL Scene Canvas -->
+  <canvas
+    id="camp-canvas"
+    class="camp-canvas"
+    role="application"
+    tabindex="0"
+    aria-label="Interactive 3D night campfire clearing. Drag to look around and click props to inspect."
+  ></canvas>
+
+  <!-- Minimal Floating Top Navigation Bar -->
+  <header id="top-nav" class="top-nav" role="banner">
+    <h1 class="nav-brand">
+      <button id="nav-home" class="nav-brand-btn" type="button" title="Reset view to campfire overview">
+        <span class="nav-title brand-moniker">AFTER THE TREELINE</span>
+        <span class="nav-subtitle brand-sub">Night Camp</span>
+      </button>
+    </h1>
+
+    <nav class="nav-links" aria-label="Primary camp sections">
+      <button id="nav-writings" class="nav-pill nav-pill-primary" type="button" data-panel-trigger="writings">
+        Writings
+      </button>
+      <div class="nav-camp-jumps">
+        <button id="nav-resume" class="nav-pill" type="button" data-panel-trigger="resume">
+          Resume
+        </button>
+        <button id="nav-personal" class="nav-pill" type="button" data-panel-trigger="personal">
+          Tent
+        </button>
+        <button id="nav-map" class="nav-pill" type="button" data-panel-trigger="map">
+          Map
+        </button>
+        <button id="nav-dice" class="nav-pill" type="button" data-panel-trigger="dice">
+          D20
+        </button>
+      </div>
+    </nav>
+
+    <div class="nav-controls" role="toolbar" aria-label="Campfire environment controls">
+      <button id="btn-uv" class="nav-pill nav-ctrl" type="button" aria-pressed="false" title="Pick up or holster UV Flashlight (U)">
+        <span class="ctrl-label">UV</span>
+        <kbd class="nav-kbd">U</kbd>
+      </button>
+      <button id="btn-audio" class="nav-pill nav-ctrl" type="button" aria-pressed="false" title="Toggle campfire crackle and night wind audio">
+        <span class="ctrl-label">Audio</span>
+      </button>
+      <button id="btn-quality" class="nav-pill nav-ctrl" type="button" data-quality="auto" title="Cycle graphics quality (Auto, High, Eco)">
+        <span class="ctrl-label">Auto</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3D-Projected Floating Prop Hover Tag -->
+  <div id="hover-label" class="hover-label" aria-hidden="true" hidden>
+    <strong class="hover-title"></strong>
+    <span class="hover-sub"></span>
+  </div>
+
+  <!-- Optional Center Aim Reticle (Mobile UV Mode) -->
+  <div id="uv-reticle" class="uv-reticle" aria-hidden="true" hidden></div>
+
+  <!-- Bottom Atmospheric Status Bar & Mobile Quick Dock -->
+  <footer class="hud-bottom">
+    <div id="whisper-bar" class="whisper-bar" role="status" aria-live="polite">
+      Drag to look around the clearing. Click the tent, journal, map, d20, or UV flashlight on the log.
+    </div>
+
+    <nav id="mobile-dock" class="mobile-dock" aria-label="Mobile quick navigation">
+      <button class="dock-btn dock-btn-primary" type="button" data-dock-action="writings">Writings</button>
+      <button class="dock-btn" type="button" data-dock-action="resume">Resume</button>
+      <button class="dock-btn" type="button" data-dock-action="personal">Tent</button>
+      <button class="dock-btn" type="button" data-dock-action="map">Map</button>
+      <button class="dock-btn" type="button" data-dock-action="dice">D20</button>
+      <button class="dock-btn dock-btn-uv" type="button" data-dock-action="uv" aria-pressed="false">UV</button>
+    </nav>
+  </footer>
+
+  <!-- Accessible Dialog Panel Overlay (Writings, Resume, Personal, Map, D20, Secret) -->
+  <div
+    id="panel-overlay"
+    class="panel-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="panel-title"
+    data-panel=""
+    hidden
+  >
+    <div class="panel-sheet">
+      <div class="panel-header">
+        <div class="panel-heading-group">
+          <span id="panel-kicker" class="panel-kicker">NIGHT CAMP</span>
+          <h2 id="panel-title" class="panel-title">Camp</h2>
+        </div>
+        <div class="panel-actions">
+          <button id="panel-close" class="panel-close-btn" type="button" aria-label="Close panel">
+            Close <kbd class="nav-kbd">Esc</kbd>
+          </button>
+        </div>
+      </div>
+      <div id="panel-body" class="panel-body" tabindex="-1"></div>
+    </div>
+  </div>
+
+  <!-- Non-WebGL Graceful Fallback (Hidden unless WebGL is unavailable) -->
+  <section id="webgl-fallback" class="webgl-fallback" aria-label="Accessible 2D campfire overview" hidden>
+    <div class="fallback-card">
+      <p class="fallback-kicker">NIGHT CAMP // 2D OVERVIEW</p>
+      <h2 class="fallback-title">Welcome to the clearing.</h2>
+      <p class="fallback-desc">
+        3D WebGL rendering is unavailable in this browser environment, so every section of the camp is directly accessible below.
+      </p>
+      <div class="fallback-actions">
+        <button class="btn-ember" type="button" data-fallback-open="writings">Read Writings</button>
+        <button class="btn-ghost" type="button" data-fallback-open="resume">Open Journal (Resume)</button>
+        <button class="btn-ghost" type="button" data-fallback-open="personal">Enter Tent (About)</button>
+        <button class="btn-ghost" type="button" data-fallback-open="map">Inspect Topo Map</button>
+        <button class="btn-ghost" type="button" data-fallback-open="dice">Roll D20 Oracle</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Discovery / Status Toast -->
+  <div id="camp-toast" class="discovery-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "_readme": "Drop .glb or .gltf 3D models into public/models/ and set any slot's 'url' below (for example './models/tent.glb'). Leave 'url' empty ('') to use the built-in procedural 3D model. See CUSTOMIZATION_GUIDE.md § 8 for scale, orientation, and Codex/Blender tips.",
+  "props": {
+    "tent": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "cedarLog": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "journal": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "flashlight": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "dice": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "map": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "campfire": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] }
+  },
+  "secrets": {
+    "dark-angels-watcher": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "custodes-sentinel": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-barred-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-blacktail-deer": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-red-fox": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-coastal-bobcat": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-great-horned-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] }
+  }
+}

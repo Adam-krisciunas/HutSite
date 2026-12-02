@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t10 d10">
+  <title id="t10">After the Treeline — Interactive 3D Camp</title>
+  <desc id="d10">Stylized night clearing emblem with a three-layer glowing campfire at center, canvas tent left, map boulder right, pine silhouette ring, and UV constellation arcs overhead.</desc>
+  <defs>
+    <radialGradient id="fireHalo" cx="50%" cy="68%" r="44%">
+      <stop offset="0%" stop-color="#f4ae64" stop-opacity="0.5" />
+      <stop offset="45%" stop-color="#e07a38" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#060a09" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="#060a09" />
+  <ellipse cx="400" cy="312" rx="340" ry="175" fill="url(#fireHalo)" />
+  <!-- UV Constellation Arcs Above -->
+  <g stroke="#52f2c8" stroke-opacity="0.55" stroke-width="1.3" fill="none">
+    <polyline points="170,104 226,74 282,104 226,136 170,104" />
+    <line x1="226" y1="74" x2="226" y2="136" />
+    <polyline points="526,118 578,86 632,118 578,62 526,118" />
+  </g>
+  <g fill="#eae2d5">
+    <circle cx="170" cy="104" r="2.6" />
+    <circle cx="226" cy="74" r="3" />
+    <circle cx="282" cy="104" r="2.6" />
+    <circle cx="226" cy="136" r="2.4" />
+    <circle cx="526" cy="118" r="2.4" />
+    <circle cx="578" cy="86" r="3" />
+    <circle cx="632" cy="118" r="2.4" />
+    <circle cx="578" cy="62" r="2.2" />
+    <circle cx="386" cy="64" r="1.8" />
+    <circle cx="436" cy="96" r="1.6" />
+  </g>
+  <!-- Pine Silhouette Ring -->
+  <g fill="#0c1713">
+    <polygon points="34,320 64,174 94,320" />
+    <polygon points="88,324 124,158 160,324" />
+    <polygon points="274,312 302,194 330,312" />
+    <polygon points="468,314 498,188 528,314" />
+    <polygon points="632,320 668,164 704,320" />
+    <polygon points="698,324 734,180 770,324" />
+  </g>
+  <!-- Clearing Ground -->
+  <ellipse cx="400" cy="368" rx="430" ry="96" fill="#0d1713" />
+  <!-- Canvas Tent Left -->
+  <g transform="translate(178, 250)">
+    <polygon points="0,84 56,0 112,84" fill="#1d2c24" stroke="#455b4f" stroke-width="2" />
+    <polygon points="40,84 56,28 72,84" fill="#e07a38" opacity="0.72" />
+  </g>
+  <!-- Topo Boulder Right -->
+  <g transform="translate(544, 286)">
+    <path d="M0 50 Q16 12 60 10 Q108 8 124 46 Z" fill="#1a2621" stroke="#344940" stroke-width="2" />
+    <rect x="30" y="6" width="52" height="22" rx="2" fill="#d9ceb8" opacity="0.82" transform="rotate(-5 56 17)" />
+  </g>
+  <!-- Central 3-Layer Campfire -->
+  <g transform="translate(400, 326)">
+    <!-- Logs & Stone Ring -->
+    <rect x="-42" y="4" width="84" height="10" rx="4" fill="#3b2618" transform="rotate(14)" />
+    <rect x="-42" y="4" width="84" height="10" rx="4" fill="#472f1e" transform="rotate(-14)" />
+    <ellipse cx="-42" cy="18" rx="14" ry="8" fill="#26332d" />
+    <ellipse cx="0" cy="24" rx="16" ry="8" fill="#2c3a34" />
+    <ellipse cx="42" cy="18" rx="14" ry="8" fill="#26332d" />
+    <!-- Layered Flame -->
+    <path d="M0 -68 C26 -36 32 -8 20 12 C12 22 -12 22 -20 12 C-32 -8 -26 -36 0 -68 Z" fill="#e07a38" />
+    <path d="M0 -46 C16 -24 20 -4 12 10 C6 16 -6 16 -12 10 C-20 -4 -16 -24 0 -46 Z" fill="#f4ae64" />
+    <path d="M0 -24 C8 -10 10 2 5 10 C2 13 -2 13 -5 10 C-10 2 -8 -10 0 -24 Z" fill="#fff2d2" />
+    <!-- Rising Embers -->
+    <circle cx="-14" cy="-84" r="2.2" fill="#f4ae64" />
+    <circle cx="16" cy="-98" r="1.8" fill="#e07a38" />
+    <circle cx="4" cy="-118" r="1.6" fill="#f4ae64" />
+  </g>
+  <text x="36" y="424" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">AFTER THE TREELINE // THREE.JS · GLSL UV BEAM · &lt;65 DRAW CALLS</text>
+</svg>

@@ -1,0 +1,864 @@
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/hud.css';
+import './styles/modals.css';
+import './styles/print.css';
+
+import * as THREE from 'three';
+import { loadSiteContent } from './content/contentLoader.js';
+import { SceneManager } from './scene/SceneManager.js';
+import { createCampTextures } from './scene/textures.js';
+import { CampEnvironment } from './scene/environment.js';
+import { CampfireSystem } from './scene/campfire.js';
+import { CampProps } from './scene/props.js';
+import { UvSystem, uvUniforms } from './scene/uvSystem.js';
+import { SkySystem } from './scene/sky.js';
+import { EasterEggsSystem } from './scene/easterEggs.js';
+import { loadCustomModels } from './scene/modelLoader.js';
+import { CameraRig, vectorToAngles } from './interaction/CameraRig.js';
+import { InputController } from './interaction/InputController.js';
+import { CampAudio } from './interaction/audio.js';
+import { HudController } from './ui/HudController.js';
+import { ModalController } from './ui/ModalController.js';
+import { renderWritingsPanel } from './ui/panels/writingsPanel.js';
+import { renderResumePanel } from './ui/panels/resumePanel.js';
+import { renderPersonalPanel } from './ui/panels/personalPanel.js';
+import { renderMapPanel } from './ui/panels/mapPanel.js';
+import { renderDicePanel } from './ui/panels/dicePanel.js';
+
+const QUALITY_ORDER = ['auto', 'high', 'eco'];
+
+const PROP_TO_PANEL = {
+  tent: 'personal',
+  journal: 'resume',
+  map: 'map',
+  dice: 'dice',
+};
+
+const PANEL_TO_PROP = {
+  personal: 'tent',
+  resume: 'journal',
+  map: 'map',
+  dice: 'dice',
+};
+
+const VALID_PANELS = new Set(['writings', 'resume', 'personal', 'map', 'dice', 'secret']);
+
+const FIRE_WHISPERS = {
+  steady: 'Campfire settles into a steady cedar burn.',
+  stoked: 'Sparks climb into the dark — campfire stoked bright.',
+  smolder: 'Flames sink to deep glowing embers — the woods grow quieter.',
+};
+
+function isReducedMotionPreferred() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function projectWorldToViewport(worldPos, camera, canvas) {
+  if (!worldPos || !camera) {
+    return { x: 0, y: 0, visible: false };
+  }
+  camera.updateMatrixWorld(true);
+  const v = worldPos.clone().project(camera);
+  const rect =
+    canvas && typeof canvas.getBoundingClientRect === 'function' && canvas.clientWidth > 0
+      ? canvas.getBoundingClientRect()
+      : { left: 0, top: 0, width: window.innerWidth || 1280, height: window.innerHeight || 720 };
+
+  const x = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+  const y = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+  const inFront = v.z >= -1 && v.z <= 1;
+  const visible =
+    inFront &&
+    x >= rect.left &&
+    x <= rect.left + rect.width &&
+    y >= rect.top &&
+    y <= rect.top + rect.height;
+
+  return {
+    x: Number(x.toFixed(2)),
+    y: Number(y.toFixed(2)),
+    visible,
+  };
+}
+
+function safeDecodeUriComponent(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function parseRouteFromHash(rawHash) {
+  const cleaned = String(rawHash || '').replace(/^#\/?/, '').trim();
+  if (!cleaned) return null;
+
+  const parts = cleaned.split('/').filter(Boolean);
+  const head = (parts[0] || '').toLowerCase();
+
+  if (head === 'writings') {
+    return { panelId: 'writings', slug: parts[1] ? safeDecodeUriComponent(parts[1]) : null };
+  }
+  if (head === 'resume' || head === 'personal' || head === 'map' || head === 'dice') {
+    return { panelId: head, slug: null };
+  }
+  return null;
+}
+
+function setUrlHash(hashStr) {
+  if (typeof window === 'undefined' || !window.history) return;
+  try {
+    if (!hashStr) {
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } else {
+      const normalized = hashStr.startsWith('#') ? hashStr : `#${hashStr}`;
+      if (window.location.hash !== normalized) {
+        window.history.replaceState(null, '', normalized);
+      }
+    }
+  } catch {
+    // Ignore history restrictions on opaque file:// origins
+  }
+}
+
+async function bootstrapNightCamp() {
+  const content = await loadSiteContent();
+  const canvasEl = document.getElementById('camp-canvas');
+
+  let ready = false;
+  let activePanel = null;
+  let activeWritingSlug = null;
+  let panelRenderToken = 0;
+  let lastRoll = null;
+  let rollHistory = [];
+  let isRolling = false;
+  let rollFallbackTimer = null;
+  let dicePanelCtrl = null;
+  let fireStateFallback = 'steady';
+  let elapsedRef = 0;
+
+  const discoveredSet = new Set();
+  const totalWoodsSecrets = Array.isArray(content.secrets?.woodsSecrets)
+    ? content.secrets.woodsSecrets.length
+    : 10;
+
+  const audio = new CampAudio();
+  const sceneManager = new SceneManager(canvasEl, {
+    onContextLost: () => {
+      hud.setWhisper('WebGL context paused — waiting to restore the clearing…', 'ember');
+    },
+    onContextRestored: () => {
+      hud.setWhisper('Clearing restored.', 'default');
+    },
+  });
+
+  const webglAvailable = Boolean(sceneManager.webglAvailable);
+  const cameraRig = new CameraRig(sceneManager.camera);
+
+  let textures = null;
+  let environment = null;
+  let campfire = null;
+  let props = null;
+  let uvSystem = null;
+  let sky = null;
+  let easterEggs = null;
+  let input = null;
+
+  const hud = new HudController({
+    onHome: () => {
+      closePanel();
+      resetCamera();
+      hud.setWhisper('Returned to the campfire clearing.', 'default');
+    },
+    onOpenPanel: (panelId) => {
+      const targetProp = PANEL_TO_PROP[panelId];
+      if (targetProp && webglAvailable && props) {
+        cameraRig.focusPreset(props.getPropFocusPreset(targetProp), targetProp);
+      } else if (cameraRig.mode !== 'free') {
+        cameraRig.resetCamera();
+      }
+      openPanel(panelId);
+    },
+    onToggleUv: () => {
+      setUv(!(uvSystem ? uvSystem.isActive() : false));
+    },
+    onToggleAudio: () => {
+      const enabled = audio.toggle();
+      hud.setAudioEnabled(enabled);
+      hud.setWhisper(
+        enabled ? 'Night wind and campfire crackle enabled.' : 'Camp audio muted.',
+        enabled ? 'ember' : 'default'
+      );
+    },
+    onCycleQuality: () => {
+      const cur = sceneManager.getQuality();
+      const next = QUALITY_ORDER[(QUALITY_ORDER.indexOf(cur) + 1) % QUALITY_ORDER.length];
+      sceneManager.setQuality(next);
+      hud.setQuality(next);
+      hud.setWhisper(`Graphics quality set to ${next.toUpperCase()}.`, 'default');
+    },
+  });
+
+  const modal = new ModalController({
+    onClose: () => {
+      closePanel();
+    },
+  });
+
+  hud.hydrateBrand(content.site);
+  hud.setQuality(sceneManager.getQuality());
+  hud.setAudioEnabled(audio.isEnabled());
+  if (content.site?.tagline) {
+    hud.setWhisper(`${content.site.tagline} — Drag to look around or click any camp prop.`, 'default');
+  }
+
+  function closePanel({ preserveHash = false } = {}) {
+    panelRenderToken += 1;
+    if (!modal.isOpen() && activePanel === null) return;
+    activePanel = null;
+    activeWritingSlug = null;
+    dicePanelCtrl = null;
+    modal.close();
+    hud.setActiveNav(null);
+    if (!preserveHash) {
+      setUrlHash('');
+    }
+    if (cameraRig.mode !== 'free') {
+      cameraRig.resetCamera();
+    }
+  }
+
+  function openPanel(panelId, slug = null, { updateHash = true } = {}) {
+    if (!VALID_PANELS.has(panelId)) return false;
+
+    const renderToken = ++panelRenderToken;
+    const isStale = () => renderToken !== panelRenderToken;
+
+    input?.clearHover();
+    hud.updateHoverLabel(null);
+    dicePanelCtrl = null;
+
+    if (panelId === 'writings') {
+      activePanel = 'writings';
+      const targetSlug = slug || null;
+      activeWritingSlug = null;
+      hud.setActiveNav('writings');
+      const body = modal.open({
+        panelId: 'writings',
+        kicker: 'FIELD NOTES & ESSAYS',
+        title: 'Writings',
+      });
+      if (updateHash) {
+        setUrlHash(targetSlug ? `#writings/${encodeURIComponent(targetSlug)}` : '#writings');
+      }
+      renderWritingsPanel(body, {
+        writingsIndex: content.writingsIndex,
+        resume: content.resume,
+        slug: targetSlug,
+        isStale,
+        onSelectSlug: (nextSlug) => {
+          if (isStale()) return;
+          openPanel('writings', nextSlug, { updateHash: true });
+        },
+        onLoadedSlug: (loadedSlug) => {
+          if (isStale()) return;
+          if (activePanel === 'writings') {
+            activeWritingSlug = loadedSlug || null;
+          }
+        },
+        onClearSlug: ({ silentRender = false } = {}) => {
+          if (isStale()) return;
+          activeWritingSlug = null;
+          setUrlHash('#writings');
+          if (!silentRender) {
+            openPanel('writings', null, { updateHash: false });
+          }
+        },
+        onUpdateHeader: (hdr) => {
+          if (isStale()) return;
+          modal.setHeader(hdr);
+        },
+      });
+      return true;
+    }
+
+    if (panelId === 'resume') {
+      activePanel = 'resume';
+      activeWritingSlug = null;
+      hud.setActiveNav('resume');
+      const body = modal.open({
+        panelId: 'resume',
+        kicker: 'FIELD JOURNAL // WORK EXPERIENCE',
+        title: 'Resume',
+      });
+      if (updateHash) setUrlHash('#resume');
+      renderResumePanel(body, { resume: content.resume, site: content.site });
+      return true;
+    }
+
+    if (panelId === 'personal') {
+      activePanel = 'personal';
+      activeWritingSlug = null;
+      hud.setActiveNav('personal');
+      const body = modal.open({
+        panelId: 'personal',
+        kicker: 'CANVAS TENT // ABOUT ME',
+        title: content.site?.name && content.site.name !== 'Your Name' ? content.site.name : 'Inside the Tent',
+      });
+      if (updateHash) setUrlHash('#personal');
+      renderPersonalPanel(body, { site: content.site });
+      return true;
+    }
+
+    if (panelId === 'map') {
+      activePanel = 'map';
+      activeWritingSlug = null;
+      hud.setActiveNav('map');
+      const body = modal.open({
+        panelId: 'map',
+        kicker: 'TOPOGRAPHICAL MAP // PROJECTS & TRAILS',
+        title: content.projects?.mapTitle || 'Field & Project Topo',
+      });
+      if (updateHash) setUrlHash('#map');
+      renderMapPanel(body, {
+        projects: content.projects,
+        initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
+        onNavigateHash: (hash) => {
+          const route = parseRouteFromHash(hash);
+          if (route) {
+            openPanel(route.panelId, route.slug, { updateHash: true });
+          }
+        },
+      });
+      return true;
+    }
+
+    if (panelId === 'dice') {
+      activePanel = 'dice';
+      activeWritingSlug = null;
+      hud.setActiveNav('dice');
+      const body = modal.open({
+        panelId: 'dice',
+        kicker: 'LEATHER TRAY // D20 ORACLE',
+        title: 'Campfire D20',
+      });
+      if (updateHash) setUrlHash('#dice');
+      dicePanelCtrl = renderDicePanel(body, {
+        diceData: content.dice,
+        lastRoll,
+        rollHistory,
+        rolling: isRolling,
+        onRoll: () => rollD20(),
+      });
+      return true;
+    }
+
+    return false;
+  }
+
+  function openSecretPanel(secretData) {
+    if (!secretData) return false;
+    panelRenderToken += 1;
+    input?.clearHover();
+    hud.updateHoverLabel(null);
+    dicePanelCtrl = null;
+    activePanel = 'secret';
+    activeWritingSlug = null;
+    hud.setActiveNav(null);
+
+    const id = secretData.secretId || secretData.id;
+    if (id) discoveredSet.add(id);
+
+    const fullEntry =
+      (content.secrets?.woodsSecrets || []).find((s) => s.id === id) || secretData;
+
+    modal.renderSecretFieldNote(fullEntry, discoveredSet.size, totalWoodsSecrets);
+    return true;
+  }
+
+  function setUv(activeBool) {
+    const next = Boolean(activeBool);
+    if (!uvSystem) {
+      hud.setUvActive(false);
+      return false;
+    }
+    uvSystem.setActive(next);
+    props?.setFlashlightOnLog(!next);
+    cameraRig.setParallaxSuspended(next);
+    hud.setUvActive(next, input?.isTouchMode() || false);
+    audio.playFlashlight(next);
+    uvSystem.update(0.016, elapsedRef, sceneManager.camera);
+
+    if (next) {
+      hud.setWhisper(
+        'UV flashlight active — sweep the northern treeline and high stars (press U or Esc to holster).',
+        'uv'
+      );
+    } else {
+      hud.setWhisper('UV flashlight set back on the cedar log.', 'default');
+    }
+    return next;
+  }
+
+  function setFullUv(bool) {
+    const next = Boolean(bool);
+    if (!uvSystem) return false;
+    uvSystem.setFullUvMode(next);
+    const active = uvSystem.isActive();
+    props?.setFlashlightOnLog(!active);
+    cameraRig.setParallaxSuspended(active);
+    hud.setUvActive(active, input?.isTouchMode() || false);
+    uvSystem.update(0.016, elapsedRef, sceneManager.camera);
+    sky?.update(0.016, elapsedRef, uvUniforms, isReducedMotionPreferred());
+    easterEggs?.update(0.016, elapsedRef, uvUniforms);
+
+    if (next) {
+      hud.setWhisper('Full UV accessibility mode active — all constellations and perimeter details illuminated.', 'uv');
+    }
+    return next;
+  }
+
+  function aimUv(ndcX, ndcY) {
+    if (!uvSystem) return;
+    uvSystem.aimAtNdc(ndcX, ndcY, sceneManager.camera);
+    uvSystem.update(0.016, elapsedRef, sceneManager.camera);
+  }
+
+  function cycleFire() {
+    let nextState = fireStateFallback;
+    if (campfire) {
+      nextState = campfire.cycleState();
+    } else {
+      const states = ['steady', 'stoked', 'smolder'];
+      fireStateFallback = states[(states.indexOf(fireStateFallback) + 1) % states.length];
+      nextState = fireStateFallback;
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.fireState = nextState;
+    }
+    audio.setFireState(nextState);
+    audio.playFireStoke();
+    hud.setWhisper(FIRE_WHISPERS[nextState] || `Campfire: ${nextState}.`, 'ember');
+    return nextState;
+  }
+
+  function rollD20(forcedValue = null) {
+    const hasForced =
+      forcedValue !== null &&
+      forcedValue !== undefined &&
+      Number.isInteger(Number(forcedValue)) &&
+      Number(forcedValue) >= 1 &&
+      Number(forcedValue) <= 20;
+
+    if (isRolling && !hasForced) {
+      return false;
+    }
+
+    const finalVal = hasForced ? Number(forcedValue) : 1 + Math.floor(Math.random() * 20);
+    const oracleEntry = (content.dice?.entries || []).find((e) => Number(e.roll) === finalVal);
+
+    lastRoll = finalVal;
+    rollHistory = [finalVal, ...rollHistory].slice(0, 12);
+    audio.playDiceRoll();
+
+    const finishRollEffects = () => {
+      isRolling = false;
+      if (finalVal === 20) {
+        campfire?.triggerBurst(1.4);
+        sky?.triggerShootingStar();
+        audio.playCrit20();
+      }
+      dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: false });
+    };
+
+    if (props && webglAvailable) {
+      const started = props.rollD20(finalVal, finishRollEffects);
+      if (started) {
+        isRolling = true;
+        if (finalVal === 20) {
+          campfire?.triggerBurst(1.25);
+          sky?.triggerShootingStar();
+        }
+      } else {
+        // Already mid-animation on a forced programmatic roll: keep state updated cleanly
+        if (finalVal === 20) {
+          campfire?.triggerBurst(1.4);
+          sky?.triggerShootingStar();
+        }
+      }
+    } else {
+      isRolling = true;
+      if (rollFallbackTimer !== null) {
+        window.clearTimeout(rollFallbackTimer);
+      }
+      rollFallbackTimer = window.setTimeout(() => {
+        rollFallbackTimer = null;
+        finishRollEffects();
+      }, 180);
+    }
+
+    dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: isRolling });
+
+    const whisperMsg = oracleEntry
+      ? `D20 rolled ${finalVal} (${oracleEntry.tag}): ${oracleEntry.text}`
+      : `D20 rolled ${finalVal}.`;
+    hud.setWhisper(whisperMsg, finalVal === 20 ? 'ember' : 'default');
+
+    return finalVal;
+  }
+
+  function focusProp(propId) {
+    if (typeof propId !== 'string') return false;
+    const key = propId.toLowerCase();
+
+    if (key === 'campfire') {
+      cycleFire();
+      return true;
+    }
+    if (key === 'flashlight') {
+      setUv(!(uvSystem ? uvSystem.isActive() : false));
+      return true;
+    }
+
+    const panelId = PROP_TO_PANEL[key];
+    if (!panelId) {
+      return false;
+    }
+
+    if (webglAvailable && props) {
+      cameraRig.focusPreset(props.getPropFocusPreset(key), key);
+    }
+    openPanel(panelId);
+    return true;
+  }
+
+  function resetCamera() {
+    cameraRig.resetCamera(false);
+  }
+
+  function setCameraAngles(yawDeg, pitchDeg) {
+    const result = cameraRig.setCameraAngles(yawDeg, pitchDeg);
+    if (uvSystem && uvSystem.isActive()) {
+      uvSystem.update(0.016, elapsedRef, sceneManager.camera);
+    }
+    return result;
+  }
+
+  function sanitizeSceneGeometries(rootScene) {
+    rootScene.traverse((obj) => {
+      const posAttr = obj.geometry?.attributes?.position;
+      if (!posAttr || !posAttr.array) return;
+      const arr = posAttr.array;
+      let fixed = false;
+      for (let i = 0; i < arr.length; i += 1) {
+        if (!Number.isFinite(arr[i])) {
+          arr[i] = 0;
+          fixed = true;
+        }
+      }
+      if (fixed) {
+        posAttr.needsUpdate = true;
+        obj.geometry.computeVertexNormals();
+        obj.geometry.computeBoundingSphere();
+      }
+    });
+  }
+
+  // Build 3D scene if WebGL is available, otherwise show accessible 2D overview fallback
+  if (webglAvailable) {
+    const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
+    textures = createCampTextures();
+    environment = new CampEnvironment(sceneManager.scene, textures);
+    campfire = new CampfireSystem(sceneManager.scene, textures, renderOpts);
+    props = new CampProps(sceneManager.scene, textures, renderOpts);
+    uvSystem = new UvSystem(sceneManager.scene, sceneManager.camera, renderOpts);
+    props.attachUvUniforms(uvUniforms);
+
+    sky = new SkySystem(sceneManager.scene, content.secrets?.constellations || [], uvUniforms);
+    easterEggs = new EasterEggsSystem(
+      sceneManager.scene,
+      content.secrets?.woodsSecrets || [],
+      uvUniforms
+    );
+
+    sanitizeSceneGeometries(sceneManager.scene);
+
+    easterEggs.onDiscover((secret) => {
+      if (!secret) return;
+      discoveredSet.add(secret.id);
+      audio.playDiscovery();
+      if (secret.whisper) {
+        hud.setWhisper(secret.whisper, 'uv');
+      }
+      hud.showToast(`UV Discovery: ${secret.name}`);
+    });
+
+    input = new InputController({
+      canvas: sceneManager.canvas,
+      camera: sceneManager.camera,
+      cameraRig,
+      getInteractables: () => {
+        const list = [...props.interactables];
+        const fireHit = campfire.getInteractable();
+        if (fireHit) list.push(fireHit);
+        const secretHits = easterEggs.getInteractables();
+        if (secretHits && secretHits.length) {
+          list.push(...secretHits);
+        }
+        return list;
+      },
+      isModalOpen: () => modal.isOpen(),
+      getActivePanel: () => activePanel,
+      isUvActive: () => Boolean(uvSystem && uvSystem.isActive()),
+      onHoverChange: (info) => {
+        props.setHoveredProp(info?.propId || null);
+        hud.updateHoverLabel(info);
+      },
+      onSelectProp: (propId) => {
+        focusProp(propId);
+      },
+      onSelectSecret: (secretData) => {
+        openSecretPanel(secretData);
+      },
+      onAimUv: (ndcX, ndcY) => {
+        aimUv(ndcX, ndcY);
+      },
+      onCycleFire: () => {
+        cycleFire();
+      },
+      onToggleUv: (explicit) => {
+        if (typeof explicit === 'boolean') {
+          setUv(explicit);
+        } else {
+          setUv(!uvSystem.isActive());
+        }
+      },
+      onRollD20: () => {
+        rollD20();
+      },
+      onCloseModal: () => {
+        closePanel();
+      },
+      onResetCamera: () => {
+        resetCamera();
+      },
+    });
+
+    // Perform an initial deterministic frame update & render before starting RAF
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.fireState = campfire.getState();
+    }
+
+    const tickScene = (dt, elapsed) => {
+      elapsedRef = elapsed;
+      const reduced = isReducedMotionPreferred();
+      input.update(dt);
+      cameraRig.update(dt, elapsed);
+      environment.update(dt, elapsed, sceneManager.getQuality());
+      campfire.update(dt, elapsed);
+      sceneManager.updateFireAtmosphere(campfire.getState(), dt);
+      props.update(dt, elapsed);
+      uvSystem.update(dt, elapsed, sceneManager.camera);
+      sky.update(dt, elapsed, uvUniforms, reduced);
+      easterEggs.update(dt, elapsed, uvUniforms);
+    };
+
+    tickScene(0.016, 0);
+    sceneManager.renderOnce();
+    sceneManager.start(tickScene);
+
+    // Optional drop-in GLB/GLTF 3D model overrides from public/content/models.json
+    loadCustomModels({ scene: sceneManager.scene, easterEggs }).then((res) => {
+      if (res?.loaded?.length) {
+        sanitizeSceneGeometries(sceneManager.scene);
+        sceneManager.markActive();
+      }
+    });
+  } else {
+    hud.showWebglFallback(true);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.isOpen()) {
+        e.preventDefault();
+        closePanel();
+      }
+    });
+  }
+
+  // Handle initial URL hash deep link & future hashchange navigation
+  const applyCurrentHash = () => {
+    const route = parseRouteFromHash(window.location.hash);
+    if (route) {
+      openPanel(route.panelId, route.slug, { updateHash: false });
+    } else if (modal.isOpen()) {
+      closePanel({ preserveHash: true });
+    }
+  };
+  applyCurrentHash();
+  window.addEventListener('hashchange', applyCurrentHash);
+
+  // Public Runtime Inspection & Deterministic Control Hook (PROJECT.md § Interface Contracts #4)
+  ready = true;
+
+  window.__NIGHT_CAMP__ = {
+    getState() {
+      const cam = cameraRig.getState();
+      return {
+        ready,
+        webglAvailable,
+        mode: cam.mode,
+        activePanel,
+        activeWritingSlug,
+        fireState: campfire ? campfire.getState() : fireStateFallback,
+        uvActive: uvSystem ? uvSystem.isActive() : false,
+        fullUvMode: uvSystem ? uvSystem.isFullUvMode() : false,
+        audioEnabled: audio.isEnabled(),
+        quality: sceneManager.getQuality(),
+        camera: {
+          yawDeg: cam.yawDeg,
+          pitchDeg: cam.pitchDeg,
+          position: cam.position,
+          target: cam.target,
+        },
+        lastRoll,
+        rollHistory: [...rollHistory],
+        activeShootingStars: sky ? sky.getActiveShootingStarCount() : 0,
+        constellations: sky ? sky.getConstellationRevealStates() : {},
+        easterEggs: easterEggs ? easterEggs.getRevealStates() : {},
+        discoveredIds: [...discoveredSet],
+        stats: sceneManager.getStats(),
+      };
+    },
+
+    focusProp(propId) {
+      sceneManager.markActive();
+      return focusProp(propId);
+    },
+
+    openPanel(panelId, slug = null) {
+      sceneManager.markActive();
+      return openPanel(panelId, slug, { updateHash: true });
+    },
+
+    closePanel() {
+      sceneManager.markActive();
+      closePanel();
+    },
+
+    resetCamera() {
+      sceneManager.markActive();
+      resetCamera();
+    },
+
+    setCameraAngles(yawDeg, pitchDeg) {
+      sceneManager.markActive();
+      return setCameraAngles(yawDeg, pitchDeg);
+    },
+
+    setUv(activeBool) {
+      sceneManager.markActive();
+      return setUv(activeBool);
+    },
+
+    setFullUv(bool) {
+      sceneManager.markActive();
+      return setFullUv(bool);
+    },
+
+    aimUv(ndcX, ndcY) {
+      sceneManager.markActive();
+      aimUv(ndcX, ndcY);
+    },
+
+    cycleFire() {
+      sceneManager.markActive();
+      return cycleFire();
+    },
+
+    rollD20(forcedValue = null) {
+      sceneManager.markActive();
+      return rollD20(forcedValue);
+    },
+
+    triggerShootingStar() {
+      sceneManager.markActive();
+      if (!sky) return false;
+      return sky.triggerShootingStar();
+    },
+
+    getPropScreenPosition(propId) {
+      if (!webglAvailable || !props) {
+        return { x: 0, y: 0, visible: false };
+      }
+      const key = String(propId || '').toLowerCase();
+      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire']);
+      if (!validProps.has(key)) {
+        return { x: 0, y: 0, visible: false };
+      }
+      const hitbox =
+        key === 'campfire'
+          ? campfire?.getInteractable()
+          : props.interactables.find((m) => m.userData?.propId === key);
+      let worldPoint;
+      if (hitbox) {
+        hitbox.updateWorldMatrix(true, false);
+        const box = new THREE.Box3().setFromObject(hitbox);
+        worldPoint = box.isEmpty() ? props.getPropAnchorWorld(key) : box.getCenter(new THREE.Vector3());
+      } else {
+        worldPoint =
+          key === 'campfire'
+            ? new THREE.Vector3(0, 0.62, 0)
+            : props.getPropAnchorWorld(key);
+      }
+      return projectWorldToViewport(worldPoint, sceneManager.camera, sceneManager.canvas);
+    },
+
+    getSkyTargetScreenPosition(constellationId) {
+      if (!webglAvailable || !sky) {
+        return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
+      }
+      const center = sky.getConstellationCenter(constellationId);
+      if (!center) {
+        return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
+      }
+      const screen = projectWorldToViewport(center, sceneManager.camera, sceneManager.canvas);
+      const angles = vectorToAngles(sceneManager.camera.position, center);
+      return {
+        ...screen,
+        yawDeg: Number(angles.yawDeg.toFixed(2)),
+        pitchDeg: Number(angles.pitchDeg.toFixed(2)),
+      };
+    },
+
+    getEasterEggScreenPosition(secretId) {
+      if (!webglAvailable || !easterEggs) {
+        return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
+      }
+      const pos = easterEggs.getSecretWorldPosition(secretId);
+      if (!pos) {
+        return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
+      }
+      const screen = projectWorldToViewport(pos, sceneManager.camera, sceneManager.canvas);
+      const angles = vectorToAngles(sceneManager.camera.position, pos);
+      return {
+        ...screen,
+        yawDeg: Number(angles.yawDeg.toFixed(2)),
+        pitchDeg: Number(angles.pitchDeg.toFixed(2)),
+      };
+    },
+  };
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    bootstrapNightCamp().catch((err) => console.error('[night-camp] bootstrap error:', err));
+  });
+} else {
+  bootstrapNightCamp().catch((err) => console.error('[night-camp] bootstrap error:', err));
+}

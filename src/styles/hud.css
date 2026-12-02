@@ -1,0 +1,589 @@
+/* ==========================================================================
+   Campfire HUD: Top Navigation, Hover Tag, UV Reticle, Whisper Bar & Mobile Dock
+   ========================================================================== */
+
+#top-nav,
+.top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-modal) + 5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: calc(var(--space-3) + var(--safe-top)) var(--space-5) var(--space-3);
+  background: linear-gradient(
+    to bottom,
+    rgba(6, 10, 9, 0.84) 0%,
+    rgba(6, 10, 9, 0.36) 72%,
+    rgba(6, 10, 9, 0) 100%
+  );
+  pointer-events: none;
+}
+
+#top-nav > * {
+  pointer-events: auto;
+}
+
+/* Brand / Home Reset */
+.nav-brand {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+#nav-home,
+.nav-brand-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+#nav-home:hover {
+  background: rgba(13, 21, 18, 0.65);
+  border-color: var(--border-subtle);
+}
+
+.nav-title,
+.brand-moniker {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-bone);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nav-subtitle,
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ember-bright);
+  white-space: nowrap;
+}
+
+/* Primary Nav & Quick Jumps */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-camp-jumps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nav-pill,
+#nav-writings,
+#nav-resume,
+#nav-personal,
+#nav-map,
+#nav-dice,
+#btn-uv,
+#btn-audio,
+#btn-quality {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(13, 21, 18, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-mist);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.nav-pill:hover,
+#nav-resume:hover,
+#nav-personal:hover,
+#nav-map:hover,
+#nav-dice:hover,
+#btn-uv:hover,
+#btn-audio:hover,
+#btn-quality:hover {
+  color: var(--text-bone);
+  border-color: var(--border-strong);
+  background: rgba(22, 34, 29, 0.88);
+}
+
+.nav-pill.is-active,
+.nav-pill[aria-current="page"] {
+  color: var(--ember-bright);
+  border-color: var(--border-warm);
+  background: var(--ember-tint);
+}
+
+/* Prominent Top-of-Page Writings Button */
+#nav-writings,
+.nav-pill-primary {
+  border-color: var(--border-warm);
+  background: rgba(224, 122, 56, 0.16);
+  color: var(--text-bone);
+  padding-inline: 14px;
+}
+
+#nav-writings:hover,
+.nav-pill-primary:hover {
+  border-color: var(--border-warm-strong);
+  background: rgba(224, 122, 56, 0.28);
+  color: #ffffff;
+}
+
+/* Compact Mono Controls */
+#btn-uv,
+#btn-audio,
+#btn-quality,
+.nav-ctrl {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+}
+
+#btn-uv[aria-pressed="true"] {
+  border-color: var(--border-uv);
+  background: var(--uv-surface);
+  color: var(--uv-cyan);
+  box-shadow: 0 0 18px var(--uv-glow);
+}
+
+#btn-audio[aria-pressed="true"] {
+  border-color: var(--border-warm);
+  background: rgba(224, 122, 56, 0.16);
+  color: var(--ember-bright);
+}
+
+.nav-kbd {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(234, 226, 213, 0.16);
+  color: var(--text-moss);
+  line-height: 1.3;
+}
+
+/* Floating 3D-Projected Prop Hover Tag */
+#hover-label,
+.hover-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-hover);
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(9, 15, 13, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+#hover-label.is-visible {
+  opacity: 1;
+}
+
+#hover-label.is-uv {
+  border-color: var(--border-uv);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px var(--uv-glow);
+}
+
+#hover-label .hover-title {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text-bone);
+}
+
+#hover-label .hover-sub {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  color: var(--ember-bright);
+}
+
+#hover-label.is-uv .hover-sub {
+  color: var(--uv-cyan);
+}
+
+/* Mobile UV Aim Reticle */
+#uv-reticle,
+.uv-reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(82, 242, 200, 0.55);
+  box-shadow: 0 0 12px var(--uv-glow);
+  pointer-events: none;
+  z-index: var(--z-reticle);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+#uv-reticle::after,
+.uv-reticle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--uv-cyan);
+}
+
+#uv-reticle.is-active,
+.uv-reticle.is-active {
+  opacity: 1;
+}
+
+/* Bottom HUD Wrapper */
+.hud-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+}
+
+/* Atmospheric Status Whisper Bar */
+#whisper-bar,
+.whisper-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--space-4) + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: var(--z-hud);
+  max-width: min(620px, calc(100vw - 28px));
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(9, 15, 13, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-mist);
+  text-align: center;
+  pointer-events: none;
+  transition:
+    border-color var(--dur-base) ease,
+    color var(--dur-base) ease,
+    background var(--dur-base) ease;
+}
+
+#whisper-bar[data-tone="uv"],
+#whisper-bar.is-uv {
+  border-color: var(--border-uv);
+  background: rgba(9, 28, 24, 0.9);
+  color: var(--uv-soft);
+}
+
+#whisper-bar[data-tone="ember"],
+#whisper-bar.is-ember {
+  border-color: var(--border-warm);
+  color: var(--ember-bright);
+}
+
+/* Discovery / Status Toast */
+#camp-toast,
+.discovery-toast {
+  position: fixed;
+  top: calc(var(--nav-height) + var(--space-3));
+  right: var(--space-5);
+  z-index: var(--z-toast);
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-uv);
+  background: var(--uv-surface);
+  color: var(--uv-soft);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  pointer-events: auto;
+}
+
+/* Mobile Quick Dock (Hidden on Desktop) */
+#mobile-dock,
+.mobile-dock {
+  display: none;
+  pointer-events: auto;
+}
+
+/* Responsive HUD Breakpoints */
+@media (max-width: 1024px) {
+  .nav-kbd {
+    display: none;
+  }
+
+  .nav-pill,
+  #nav-writings,
+  #nav-resume,
+  #nav-personal,
+  #nav-map,
+  #nav-dice,
+  #btn-uv,
+  #btn-audio,
+  #btn-quality {
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  #top-nav,
+  .top-nav {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    column-gap: var(--space-2);
+    padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-2);
+  }
+
+  .nav-brand {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  #nav-home {
+    max-width: 100%;
+    overflow: hidden;
+    align-items: center;
+  }
+
+  .nav-title,
+  .brand-moniker {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-camp-jumps {
+    display: none;
+  }
+
+  .nav-controls {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  #nav-home,
+  #nav-writings,
+  #btn-uv,
+  #btn-audio,
+  #btn-quality {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  #mobile-dock,
+  .mobile-dock {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-hud);
+    gap: 5px;
+    padding: 8px 8px calc(10px + var(--safe-bottom));
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(to top, rgba(6, 10, 9, 0.94) 68%, rgba(6, 10, 9, 0));
+  }
+
+  #mobile-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  #mobile-dock button,
+  .dock-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: rgba(13, 21, 18, 0.92);
+    color: var(--text-bone);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .dock-btn-primary {
+    border-color: var(--border-warm);
+    background: rgba(224, 122, 56, 0.2);
+  }
+
+  #mobile-dock button[aria-pressed="true"],
+  .dock-btn.is-uv-active {
+    border-color: var(--border-uv);
+    background: var(--uv-surface);
+    color: var(--uv-cyan);
+  }
+
+  #whisper-bar,
+  .whisper-bar {
+    bottom: calc(68px + var(--safe-bottom));
+    font-size: 0.72rem;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-subtitle,
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-title,
+  .brand-moniker {
+    font-size: 0.94rem;
+  }
+}
+
+@media (max-width: 540px) {
+  #top-nav,
+  .top-nav {
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+
+  .nav-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #nav-home {
+    padding: 6px 8px;
+  }
+
+  .nav-links {
+    flex: 0 0 auto;
+  }
+
+  .nav-controls {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #btn-uv,
+  #btn-audio,
+  #btn-quality,
+  #nav-writings {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  #camp-toast,
+  .discovery-toast {
+    top: calc(116px + var(--safe-top));
+    right: var(--space-3);
+  }
+}
+
+/* Campfire State Visual Atmosphere (Stoked vs Smolder) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.6s ease, background 0.6s ease;
+}
+
+body[data-fire-state="stoked"]::before {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 84%,
+    rgba(244, 152, 62, 0.14) 0%,
+    rgba(224, 102, 32, 0.05) 48%,
+    rgba(6, 10, 9, 0) 78%
+  );
+}
+
+body[data-fire-state="smolder"]::before {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse 52% 48% at 50% 54%,
+    rgba(4, 7, 10, 0) 24%,
+    rgba(3, 5, 8, 0.58) 72%,
+    rgba(2, 4, 6, 0.84) 100%
+  );
+}
+
+body[data-fire-state="smolder"]:not(.uv-active) #top-nav,
+body[data-fire-state="smolder"]:not(.uv-active) .hud-bottom {
+  opacity: 0.62;
+  transition: opacity 0.35s ease;
+}
+
+body[data-fire-state="smolder"]:not(.uv-active) #top-nav:hover,
+body[data-fire-state="smolder"]:not(.uv-active) #top-nav:focus-within,
+body[data-fire-state="smolder"]:not(.uv-active) .hud-bottom:hover {
+  opacity: 1;
+}
+
+body[data-fire-state="stoked"] #whisper-bar {
+  border-color: rgba(244, 166, 90, 0.42);
+  box-shadow: 0 0 24px rgba(224, 122, 56, 0.16);
+}
+

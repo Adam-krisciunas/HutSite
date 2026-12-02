@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="t13 d13">
+  <title id="t13">Painted Miniatures on Timber Display Shelf</title>
+  <desc id="d13">Two armored tabletop silhouettes lit by warm gallery spotlights: a hooded emerald-visor warrior of the First Legion and a tall crested golden spear guardian.</desc>
+  <defs>
+    <radialGradient id="spotL" cx="33%" cy="24%" r="52%">
+      <stop offset="0%" stop-color="#52f2c8" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#070c0a" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="spotR" cx="67%" cy="24%" r="52%">
+      <stop offset="0%" stop-color="#f4ae64" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#070c0a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="#070c0a" />
+  <rect width="800" height="450" fill="url(#spotL)" />
+  <rect width="800" height="450" fill="url(#spotR)" />
+  <!-- Display Alcove Frame -->
+  <rect x="44" y="34" width="712" height="328" rx="10" fill="none" stroke="#1e2d26" stroke-width="2" />
+  <line x1="400" y1="34" x2="400" y2="362" stroke="#182520" stroke-width="1.5" />
+  <!-- Dark Timber Shelf -->
+  <rect x="0" y="354" width="800" height="96" fill="#16120e" />
+  <line x1="0" y1="354" x2="800" y2="354" stroke="#3c2f23" stroke-width="3" />
+  <!-- Left: Hooded First Legion Marine -->
+  <g transform="translate(230, 126)">
+    <ellipse cx="0" cy="226" rx="68" ry="14" fill="#0d1411" stroke="#283a32" stroke-width="2" />
+    <!-- Pauldrons & Robed Silhouette -->
+    <path d="M-54 222 L-46 96 L-64 78 L-28 56 L0 26 L28 56 L64 78 L46 96 L54 222 Z" fill="#103828" stroke="#2c6f52" stroke-width="2" />
+    <!-- Hood Opening -->
+    <path d="M-22 66 Q0 34 22 66 L15 92 L-15 92 Z" fill="#06140e" />
+    <!-- Glowing Emerald Visor Lenses -->
+    <ellipse cx="-8" cy="76" rx="5.5" ry="2.4" fill="#52f2c8" />
+    <ellipse cx="8" cy="76" rx="5.5" ry="2.4" fill="#52f2c8" />
+    <!-- Chest Winged-Sword Emblem -->
+    <line x1="0" y1="108" x2="0" y2="146" stroke="#eae2d5" stroke-width="2.4" />
+    <path d="M-24 122 L0 116 L24 122 L14 130 L0 124 L-14 130 Z" fill="#eae2d5" opacity="0.8" />
+    <!-- Power Sword at Rest -->
+    <line x1="46" y1="220" x2="62" y2="48" stroke="#dbe7e1" stroke-width="4" stroke-linecap="round" />
+    <line x1="38" y1="176" x2="68" y2="180" stroke="#d49b38" stroke-width="4" stroke-linecap="round" />
+  </g>
+  <!-- Right: Tall Crested Golden Guardian -->
+  <g transform="translate(566, 98)">
+    <ellipse cx="0" cy="254" rx="70" ry="14" fill="#0d1411" stroke="#3a3022" stroke-width="2" />
+    <!-- Flowing Plume & Conical Auramite Helm -->
+    <path d="M0 4 C24 14 34 40 24 68" fill="none" stroke="#9e2a2b" stroke-width="9" stroke-linecap="round" />
+    <polygon points="0,12 18,68 -18,68" fill="#c79134" stroke="#f7dc8c" stroke-width="1.8" />
+    <ellipse cx="-6" cy="56" rx="4" ry="1.8" fill="#52f2c8" />
+    <ellipse cx="6" cy="56" rx="4" ry="1.8" fill="#52f2c8" />
+    <!-- Broad Ornate Pauldrons & Cuirass -->
+    <path d="M-66 96 L-28 74 L28 74 L66 96 L52 130 L48 250 L-48 250 L-52 130 Z" fill="#8f611b" stroke="#e4b14d" stroke-width="2" />
+    <path d="M-34 116 L34 116 L24 236 L-24 236 Z" fill="#b7822c" opacity="0.65" />
+    <!-- Guardian Spear -->
+    <line x1="-58" y1="252" x2="-58" y2="10" stroke="#e4b14d" stroke-width="4.5" stroke-linecap="round" />
+    <polygon points="-58,-12 -49,20 -58,34 -67,20" fill="#d9eef0" stroke="#52f2c8" stroke-width="1.5" />
+  </g>
+  <text x="44" y="416" fill="#8d968b" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">DISPLAY SHELF // FIRST LEGION &amp; TEN THOUSAND · 28MM</text>
+</svg>

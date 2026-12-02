@@ -1,0 +1,31 @@
+{
+  "posts": [
+    {
+      "slug": "on-walking-in-the-dark",
+      "title": "On Walking After Dusk & The Architecture of Attention",
+      "date": "2026-11-18",
+      "category": "Philosophy",
+      "readTime": "4 min",
+      "coverImage": "./images/writing-walking-dark.svg",
+      "excerpt": "When a trail loses its horizon, your world shrinks to the cone of your headlamp — and unexpectedly, your thinking gets clearer."
+    },
+    {
+      "slug": "grimdark-and-absurdism",
+      "title": "Camus, Miniature Painting, and Why Grimdark Is Secretly Cozy",
+      "date": "2026-10-29",
+      "category": "Lore & Craft",
+      "readTime": "5 min",
+      "coverImage": "./images/writing-grimdark-desk.svg",
+      "excerpt": "Spending a rainy evening glazing a 28mm cloak in a doomed universe turns out to be an unexpectedly practical lesson in absurdism."
+    },
+    {
+      "slug": "mushishi-and-quiet-worlds",
+      "title": "Field Notes from Quiet Anime: Mushishi, Frieren, and Pacing",
+      "date": "2026-09-14",
+      "category": "Readings",
+      "readTime": "4 min",
+      "coverImage": "./images/writing-quiet-worlds.svg",
+      "excerpt": "Why stories that leave room for wind, moss, and three seconds of silence stay with me ten times longer than constant spectacle."
+    }
+  ]
+}

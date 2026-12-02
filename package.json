@@ -1,0 +1,25 @@
+{
+  "name": "night-camp",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive 3D night campfire personal website with writings, resume, topo map, d20 oracle, and 3D UV flashlight.",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-writings.mjs",
+    "predev": "npm run sync",
+    "dev": "vite",
+    "prebuild": "npm run sync",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "marked": "^18.4.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}

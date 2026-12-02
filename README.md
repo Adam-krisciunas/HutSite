@@ -1,0 +1,97 @@
+# After the Treeline — Interactive 3D Night Camp
+
+An interactive 3D night campfire personal website built with **Three.js**, **Vite**, **Marked**, and modular Vanilla CSS. Explore a 360° pine clearing by firelight, open physical 3D props for your personal notes, resume, interactive topo map, and d20 oracle, read essays directly from the top navigation bar, or pick up the UV flashlight on the cedar log to reveal sky constellations, wildlife eyes, and Warhammer easter eggs along the treeline.
+
+All site copy, essays, photos, map pins, dice entries, and secrets live as plain JSON, Markdown, and image files under `public/` so you can keep the site your own without touching the 3D engine.
+
+---
+
+## Quick Start
+
+Requires **Node.js `>= 20.19.0`**.
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Start local dev server (automatically runs `npm run sync` first)
+npm run dev
+
+# 3. Build production static bundle into dist/ (automatically runs `npm run sync` first)
+npm run build
+
+# 4. Preview the production dist/ bundle locally
+npm run preview
+
+# Manually re-index public/content/writings/*.md -> public/content/writings/index.json
+npm run sync
+```
+
+---
+
+## Project Layout
+
+```text
+night-camp/
+├── CUSTOMIZATION_GUIDE.md        # Step-by-step plain-English guide to make this site yours
+├── index.html                    # Semantic HTML5 shell & HUD landmarks
+├── package.json                  # Scripts & dependencies (Three.js, Marked, Vite)
+├── vite.config.js                # Relative-base static build config (base: './')
+├── scripts/
+│   └── sync-writings.mjs         # Generates public/content/writings/index.json newest-first
+├── public/                       # <-- OWNER-EDITABLE CONTENT (copied verbatim to dist/)
+│   ├── content/
+│   │   ├── site.json             # Site title, moniker, bio, interests, photo gallery, links
+│   │   ├── resume.json           # Recruiter-ready resume, education, skills, bookshelf
+│   │   ├── projects.json         # Interactive topo map pins (projects, trails, curiosities, UV)
+│   │   ├── dice.json             # 20 d20 Campfire Oracle entries (rolls 1..20)
+│   │   ├── secrets.json          # 5 UV constellations + treeline easter eggs & wildlife eyes
+│   │   └── writings/
+│   │       ├── index.json        # Auto-generated list of writings (via `npm run sync`)
+│   │       ├── on-walking-in-the-dark.md
+│   │       ├── grimdark-and-absurdism.md
+│   │       └── mushishi-and-quiet-worlds.md
+│   └── images/                   # Starter SVG artwork & your uploaded photos (.webp/.jpg/.png/.svg)
+└── src/                          # Application engine & styles
+    ├── content/                  # Runtime JSON/MD loader, strict XSS Markdown renderer, offline fallback
+    ├── styles/                   # Modular Vanilla CSS (tokens, base, hud, modals, print)
+    ├── scene/                    # Three.js world, campfire, props, sky, UV beam, treeline easter eggs
+    ├── interaction/              # Camera rig, mouse/touch/keyboard input, procedural Web Audio
+    ├── ui/                       # HUD, accessible modal controller, and 5 content panels
+    └── main.js                   # Application entry point
+```
+
+---
+
+## Controls & Keyboard Shortcuts
+
+- **Look around**: Click-and-drag with a mouse, or 1-finger drag on mobile
+- **Zoom**: Scroll wheel (clamped to keep the clearing framed)
+- **Click / tap 3D props**:
+  - **Canvas Tent** — Personal Stuff (bio, interests, photo gallery, links)
+  - **Leather Journal (on cedar log)** — Resume & Work Experience (with Print / Save PDF)
+  - **Folded Topo Map (on boulder)** — Interactive Map (projects, trails, curiosities, UV trail toggle)
+  - **d20 (in leather tray on stump)** — Animated 3D D20 roll & Campfire Oracle
+  - **UV Flashlight (on cedar log)** — Pick up & aim into the night sky and pines
+  - **Campfire (center)** — Cycle fire intensity (`steady` → `stoked` → `smolder`)
+- **Top Navigation Bar**: Direct access to **Writings**, camp quick-jumps, **UV**, **Audio**, and **Quality** (`Auto` / `High` / `Eco`)
+- **Keyboard shortcuts**:
+  - `U` — Pick up or holster the UV flashlight
+  - `F` — Cycle campfire intensity
+  - `R` — Roll the d20
+  - `Esc` — Close open panel, holster UV flashlight, or reset camera view
+  - `W A S D` or `Arrow Keys` — Pan camera view
+  - `Tab` — Navigate interactive controls cleanly with visible focus rings
+
+---
+
+## Customizing Your Site
+
+Read [`CUSTOMIZATION_GUIDE.md`](./CUSTOMIZATION_GUIDE.md) for a plain-English walkthrough covering:
+
+1. Changing your name, bio, interests, photo gallery, and contact links
+2. Updating your resume and exporting a clean black-and-white PDF
+3. Writing and publishing new Markdown essays with inline images
+4. Adding your own photos and illustrations to `public/images/`
+5. Editing topo map pins, d20 entries, constellations, and UV treeline notes
+6. Previewing locally and publishing on a personal domain for $50–$100 over 5+ years

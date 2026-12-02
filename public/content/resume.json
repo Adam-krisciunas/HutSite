@@ -1,0 +1,100 @@
+{
+  "headline": "Software Engineer & Systems Builder",
+  "summary": "Product-minded software engineer focused on resilient web architecture, interactive interfaces, and crisp developer tooling. Experienced taking ambiguous ideas from architecture sketches to fast, maintainable production systems.",
+  "location": "Pacific Northwest (Open to Remote & Hybrid)",
+  "email": "hello@yourdomain.com",
+  "experience": [
+    {
+      "period": "2024 — Present",
+      "role": "Software Engineer",
+      "org": "Your Current Company / Studio",
+      "location": "Seattle, WA",
+      "points": [
+        "Architected core interactive web workflows and reduced median page load latency by 45% through bundle splitting and rendering optimizations.",
+        "Led a shared design-system and accessibility overhaul across a team of 6 engineers, cutting UI regressions and improving keyboard navigation coverage.",
+        "Built internal observability dashboards and rapid prototyping tools adopted across three product engineering squads."
+      ]
+    },
+    {
+      "period": "2022 — 2024",
+      "role": "Full-Stack Developer",
+      "org": "Previous Company / Engineering Team",
+      "location": "Portland, OR",
+      "points": [
+        "Designed and shipped offline-tolerant sync pipelines and real-time collaborative workspaces backed by PostgreSQL and WebSockets.",
+        "Partnered closely with product designers to deliver responsive Canvas and SVG data visualizations running smoothly on mobile and desktop.",
+        "Automated release verification and end-to-end smoke checks, cutting production hotfixes by more than half."
+      ]
+    },
+    {
+      "period": "2021 — 2022",
+      "role": "Junior Systems & Web Engineer",
+      "org": "Early-Stage Product Lab",
+      "location": "Remote",
+      "points": [
+        "Implemented modular API services in Node.js and Python with clear OpenAPI contracts and comprehensive integration tests.",
+        "Maintained technical documentation, onboarding runbooks, and developer CLI utilities used daily by the engineering team."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "period": "2017 — 2021",
+      "degree": "B.S. in Computer Science",
+      "school": "Your University",
+      "details": "Focus in Distributed Systems, Computer Graphics, and Human-Computer Interaction. Minor coursework in Philosophy."
+    }
+  ],
+  "skills": [
+    {
+      "group": "Languages",
+      "items": ["TypeScript", "JavaScript (ES2022+)", "Python", "Rust", "SQL", "HTML / CSS"]
+    },
+    {
+      "group": "Web & Systems",
+      "items": ["Node.js", "PostgreSQL", "REST & WebSockets", "Offline-First / IndexedDB", "Performance Profiling", "Accessibility (WCAG)"]
+    },
+    {
+      "group": "Graphics & Tooling",
+      "items": ["Three.js / WebGL", "GLSL Shaders", "Canvas & SVG", "Vite", "Linux & Git", "Playwright E2E"]
+    }
+  ],
+  "bookshelf": [
+    {
+      "title": "The Myth of Sisyphus",
+      "author": "Albert Camus",
+      "category": "Philosophy",
+      "note": "A lucid case for creating your own meaning with calm persistence — unexpectedly practical when wrestling legacy systems."
+    },
+    {
+      "title": "Braiding Sweetgrass",
+      "author": "Robin Wall Kimmerer",
+      "category": "Nature",
+      "note": "Botanical science woven with deep attention to moss, old-growth forests, and reciprocity."
+    },
+    {
+      "title": "Designing Data-Intensive Applications",
+      "author": "Martin Kleppmann",
+      "category": "Engineering",
+      "note": "The clearest mental model of storage engines, replication, and distributed trade-offs on my shelf."
+    },
+    {
+      "title": "Helsreach",
+      "author": "Aaron Dembski-Bowden",
+      "category": "Warhammer 40k",
+      "note": "Sharp character study disguised as a siege novel; Grimaldus's arc stays with you."
+    },
+    {
+      "title": "The Left Hand of Darkness",
+      "author": "Ursula K. Le Guin",
+      "category": "Science Fiction",
+      "note": "The crossing of the Gobrin Ice remains some of the finest endurance travel writing in any genre."
+    },
+    {
+      "title": "Meditations",
+      "author": "Marcus Aurelius",
+      "category": "Philosophy",
+      "note": "Private evening reminders to stay steady, curious, and honest — best read a page at a time."
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "mapTitle": "Cascade Clearing — Field & Project Topo",
+  "mapSubtitle": "Explore engineering builds, favorite ridge routes, hobby curiosities, and unmarked UV-ink waypoints.",
+  "pins": [
+    {
+      "id": "trail-ledger",
+      "type": "project",
+      "code": "MAP-01",
+      "title": "Wayfinder — Offline Topo Journal",
+      "year": "2026",
+      "elevation": "4,820 ft",
+      "role": "Full-Stack & Spatial UI",
+      "mapPin": { "x": 20, "y": 26 },
+      "image": "./images/project-wayfinder.svg",
+      "summary": "A lightweight, offline-first hiking log that turns raw GPX tracks into clean elevation profiles, contour previews, and searchable field notes.",
+      "highlights": [
+        "Parses 100k+ GPX track points locally in under 40ms with zero server round-trips",
+        "Zero-dependency SVG contour renderer with crisp black-and-white print export",
+        "Local IndexedDB storage with portable Markdown journal exports"
+      ],
+      "tags": ["TypeScript", "SVG", "IndexedDB", "GPX"],
+      "links": [
+        { "label": "Source Code", "url": "https://github.com" },
+        { "label": "Field Essay", "url": "#writings/on-walking-in-the-dark" }
+      ],
+      "uvNote": "Built after losing signal at mile nine in sideways rain and deciding a hiking notebook should never require a cloud login."
+    },
+    {
+      "id": "lexicon-engine",
+      "type": "project",
+      "code": "MAP-02",
+      "title": "Marginalia — Graph Reader for Dense Books",
+      "year": "2025",
+      "elevation": "3,190 ft",
+      "role": "Design & Systems",
+      "mapPin": { "x": 46, "y": 22 },
+      "image": "./images/project-marginalia.svg",
+      "summary": "A distraction-free personal reading workspace for linking philosophical passages, footnotes, and recurring themes across books.",
+      "highlights": [
+        "Full-text fuzzy search index compiled to WebAssembly under 180 KB",
+        "Bidirectional citation graph with keyboard-first dark editorial typography",
+        "Exports clean static Markdown dispatches directly to personal sites"
+      ],
+      "tags": ["Rust", "WebAssembly", "SQLite", "Typography"],
+      "links": [
+        { "label": "Source Code", "url": "https://github.com" },
+        { "label": "Reading Notes", "url": "#writings" }
+      ],
+      "uvNote": "Currently connects Camus, Mushishi episodes, and Horus Heresy footnotes on one surprisingly coherent graph."
+    },
+    {
+      "id": "campaign-codex",
+      "type": "project",
+      "code": "MAP-03",
+      "title": "Grimoire — Tabletop Campaign & Lore Engine",
+      "year": "2025",
+      "elevation": "2,640 ft",
+      "role": "Creator & Engineer",
+      "mapPin": { "x": 74, "y": 30 },
+      "image": "./images/project-grimoire.svg",
+      "summary": "An interactive world-building toolkit for tabletop RPG groups featuring hex-crawl fog of war, faction clocks, and seeded weather tables.",
+      "highlights": [
+        "Live fog-of-war canvas sync for player handout screens over local network",
+        "Deterministic seeded encounter, rumor, and mountain weather generators",
+        "Keyboard-first DM ledger designed to stay out of the way at the table"
+      ],
+      "tags": ["Node.js", "Canvas", "Procedural Gen", "Tabletop"],
+      "links": [
+        { "label": "Source Code", "url": "https://github.com" }
+      ],
+      "uvNote": "Born the night my players bypassed twelve hours of dungeon prep to adopt a suspicious swamp frog and negotiate a river toll."
+    },
+    {
+      "id": "night-camp-3d",
+      "type": "project",
+      "code": "MAP-04",
+      "title": "After the Treeline — Interactive 3D Camp",
+      "year": "2026",
+      "elevation": "1,420 ft",
+      "role": "Design, 3D & Code",
+      "mapPin": { "x": 50, "y": 52 },
+      "image": "./images/project-night-camp.svg",
+      "summary": "This website: a fast, stylized Three.js campfire clearing with procedural PBR canvas textures, a spatial UV flashlight shader, and plain-text Markdown publishing.",
+      "highlights": [
+        "Stays under 65 draw calls using instanced pines and procedural canvas textures",
+        "Shared GLSL UV beam uniforms linking constellations, wildlife eyes, and treeline easter eggs",
+        "Plain JSON and Markdown content layer with automatic writings indexing"
+      ],
+      "tags": ["Three.js", "GLSL", "Vite", "Web Audio"],
+      "links": [
+        { "label": "Design Notes", "url": "#writings/mushishi-and-quiet-worlds" },
+        { "label": "Resume", "url": "#resume" }
+      ],
+      "uvNote": "Click the flashlight on the cedar log and sweep both the high northern sky and the dark gaps between the pines."
+    },
+    {
+      "id": "cascade-ridge-loop",
+      "type": "trail",
+      "code": "TRL-01",
+      "title": "Cascade Ridge Loop — Dusk Descent",
+      "year": "2026",
+      "elevation": "5,140 ft",
+      "role": "11.4 mi · +2,850 ft",
+      "mapPin": { "x": 22, "y": 66 },
+      "image": "./images/gallery-cascade-ridge.svg",
+      "summary": "A steep hemlock-to-granite loop that trades coastal fog for sweeping alpine views before dropping back into quiet old-growth timber.",
+      "highlights": [
+        "Best hiked late afternoon into blue hour with a warm red-mode headlamp",
+        "Reliable spring water near mile 6.2 just below the tarns",
+        "Frequent barred owl calls along the lower cedar switchbacks"
+      ],
+      "tags": ["Alpine Loop", "Night Hike", "PNW"],
+      "links": [
+        { "label": "Read Night-Walking Essay", "url": "#writings/on-walking-in-the-dark" }
+      ],
+      "uvNote": "Mile 8.4 rock cairn is the exact spot where a stubborn state-machine bug finally clicked into place."
+    },
+    {
+      "id": "cedar-basin-overlook",
+      "type": "trail",
+      "code": "TRL-02",
+      "title": "Cedar Basin Overlook — Starlight Bivouac",
+      "year": "2025",
+      "elevation": "3,420 ft",
+      "role": "6.8 mi · Overnight",
+      "mapPin": { "x": 80, "y": 62 },
+      "image": "./images/gallery-starlight-camp.svg",
+      "summary": "A sheltered granite bench with an unobstructed northern sky window, zero cell service, and enough dry cedar for a steady cooking fire.",
+      "highlights": [
+        "Bortle Class 3 dark sky — Milky Way core visible within 20 minutes of eye adaptation",
+        "Protected from prevailing coastal wind by a natural basalt amphitheater",
+        "Ideal spot for hot coffee and sketching contour maps at sunrise"
+      ],
+      "tags": ["Bivouac", "Stargazing", "Dark Sky"],
+      "links": [
+        { "label": "Camp Gallery", "url": "#personal" }
+      ]
+    },
+    {
+      "id": "hobby-workbench",
+      "type": "curiosity",
+      "code": "CUR-01",
+      "title": "The Painting Desk — Two Thin Coats",
+      "year": "Ongoing",
+      "elevation": "Desk Lamp",
+      "role": "28mm Miniatures",
+      "mapPin": { "x": 36, "y": 78 },
+      "image": "./images/gallery-miniatures.svg",
+      "summary": "A quiet corner for wet palettes, sable brushes, dark emerald robes, and auramite gold trim — slow craft that rewards steady hands.",
+      "highlights": [
+        "Favorite palettes: deep Caliban green cloaks and weathered antique gold armor",
+        "Rain soundscape + long-form history or philosophy audiobooks",
+        "A practical cure for staring at glowing rectangles all week"
+      ],
+      "tags": ["Warhammer 40k", "Miniatures", "Craft"],
+      "links": [
+        { "label": "Read Miniature Essay", "url": "#writings/grimdark-and-absurdism" }
+      ]
+    },
+    {
+      "id": "tabletop-sanctum",
+      "type": "curiosity",
+      "code": "CUR-02",
+      "title": "Thursday Hex-Crawl Ledger",
+      "year": "Ongoing",
+      "elevation": "Table 01",
+      "role": "Game Master",
+      "mapPin": { "x": 64, "y": 76 },
+      "image": "./images/project-grimoire.svg",
+      "summary": "Ongoing wilderness sandbox campaign tracked with hand-drawn hex maps, lingering faction clocks, and a battered set of polyhedral dice.",
+      "highlights": [
+        "42 sessions deep in a misty northern borderlands setting",
+        "Every session begins with a d20 weather and omen roll",
+        "Zero railroad plots — players shape the map permanently"
+      ],
+      "tags": ["D&D", "Worldbuilding", "Dice"],
+      "links": [
+        { "label": "Roll the Camp D20", "url": "#dice" }
+      ]
+    },
+    {
+      "id": "uv-caliban-cairn",
+      "type": "curiosity",
+      "code": "UV-01",
+      "title": "Unmarked Cairn — The Northern Watch",
+      "year": "Secret",
+      "elevation": "Treeline N",
+      "role": "UV Trail Note",
+      "mapPin": { "x": 32, "y": 40 },
+      "image": "./images/gallery-miniatures.svg",
+      "summary": "Inked in invisible ultraviolet pigment along the northern clearing edge: two legendary sentinels keep silent perimeter watch between the pines.",
+      "highlights": [
+        "Bearing 348° NNW: hooded silhouette with emerald visor lenses and winged-sword sigil",
+        "Bearing 022° NNE: tall crested golden helm and guardian spear in the cedar shadows",
+        "Only visible when illuminated directly by the 365nm UV flashlight"
+      ],
+      "tags": ["UV Secret", "Dark Angels", "Custodes"],
+      "links": [],
+      "uvOnly": true,
+      "uvNote": "Sweep the UV flashlight slowly left and right across the dark northern treeline just past the firelight."
+    },
+    {
+      "id": "uv-foxfire-hollow",
+      "type": "trail",
+      "code": "UV-02",
+      "title": "Foxfire Hollow — Bioluminescent Spur",
+      "year": "Secret",
+      "elevation": "Rootline",
+      "role": "UV Spur Trail",
+      "mapPin": { "x": 66, "y": 46 },
+      "image": "./images/gallery-foxfire-trail.svg",
+      "summary": "An unmarked moss spur traced in pale cyan ink, marking clusters of glowing mycena fungi and nocturnal wildlife watching from the brush.",
+      "highlights": [
+        "Three foxfire mushroom clusters tucked along damp cedar roots around camp",
+        "Five pairs of nocturnal wildlife eyes — owls in the high canopy, deer and fox below",
+        "Five hidden constellations aligned to the real stars overhead"
+      ],
+      "tags": ["UV Secret", "Foxfire", "Constellations"],
+      "links": [],
+      "uvOnly": true,
+      "uvNote": "Look up with the UV beam active to connect the five hidden constellations above the clearing."
+    }
+  ]
+}

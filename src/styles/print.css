@@ -1,0 +1,206 @@
+/* ==========================================================================
+   Recruiter-Ready Black-on-White Print Stylesheet (Resume & Articles)
+   ========================================================================== */
+
+@media print {
+  @page {
+    size: auto;
+    margin: 14mm 16mm;
+  }
+
+  #camp-canvas,
+  #top-nav,
+  #hover-label,
+  #whisper-bar,
+  #mobile-dock,
+  #webgl-fallback,
+  #panel-close,
+  #uv-reticle,
+  #camp-toast,
+  .hud-bottom,
+  .panel-actions,
+  .uv-reticle,
+  .discovery-toast,
+  .skip-link,
+  .btn-print,
+  .filter-bar,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #panel-overlay {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  #panel-overlay[hidden] {
+    display: none !important;
+  }
+
+  .panel-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    display: block !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  .panel-header {
+    position: static !important;
+    padding: 0 0 8pt 0 !important;
+    margin-bottom: 12pt !important;
+    border-bottom: 1.5pt solid #1a1a1a !important;
+    background: transparent !important;
+  }
+
+  .panel-kicker,
+  .panel-section-title,
+  .resume-period {
+    color: #444444 !important;
+  }
+
+  .panel-title,
+  .writing-article-title,
+  .resume-headline,
+  .resume-role,
+  .skill-group-title,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: #000000 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .resume-org {
+    color: #222222 !important;
+  }
+
+  #panel-body {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  p,
+  li,
+  .resume-summary,
+  .resume-meta {
+    color: #1f1f1f !important;
+  }
+
+  .resume-timeline {
+    border-left: 1pt solid #bbbbbb !important;
+  }
+
+  .resume-item::before {
+    background: #333333 !important;
+  }
+
+  .resume-item,
+  .skill-group,
+  .education-item,
+  .bookshelf-item,
+  .panel-card {
+    background: #ffffff !important;
+    border: 1pt solid #d4d4d4 !important;
+    color: #111111 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .resume-item {
+    border: none !important;
+    padding-bottom: 8pt;
+  }
+
+  .chip {
+    background: #f3f3f3 !important;
+    color: #111111 !important;
+    border: 1pt solid #cccccc !important;
+  }
+
+  a {
+    color: #111111 !important;
+    text-decoration: underline !important;
+  }
+
+  .writing-prose,
+  .writing-prose p,
+  .writing-prose ul,
+  .writing-prose ol,
+  .writing-prose li {
+    color: #111111 !important;
+  }
+
+  .writing-prose blockquote {
+    color: #111111 !important;
+    background: #f7f7f7 !important;
+    border-left: 3pt solid #666666 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .writing-prose pre {
+    color: #111111 !important;
+    background: #f4f4f4 !important;
+    border: 1px solid #cccccc !important;
+    white-space: pre-wrap !important;
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .writing-prose code {
+    color: #111111 !important;
+    background: #f4f4f4 !important;
+    border: 1px solid #cccccc !important;
+  }
+
+  .writing-prose pre code {
+    color: #111111 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  .writing-figure {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .writing-figure figcaption {
+    color: #333333 !important;
+  }
+}
