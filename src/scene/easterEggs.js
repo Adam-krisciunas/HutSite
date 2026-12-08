@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { getTerrainHeight } from './environment.js';
+import { buildWildlifeGeometry, createWildlifeMaterial, EYE_LOCATIONS, wildlifeSpecies, WILDLIFE_SCALE } from './wildlife.js';
 
 /**
  * Shared compass-bearing world placement helper (matches sky.js convention):
@@ -525,349 +527,6 @@ function buildCustodesGeometry() {
 }
 
 /**
- * Builds a perched 3D owl (Barred Owl or Great Horned Owl with ear tufts).
- * Origin (0,0,0) aligns directly with the owl's eye center so batched blinking eyes sit in the face.
- */
-function buildOwlGeometry(hasHorns = false) {
-  const parts = [];
-  const plumageDark = 0x5c4b3c;
-  const plumageMid = 0x826c56;
-  const plumageLight = 0xbca98e;
-  const beakCol = 0xd9a441;
-  const branchCol = 0x3b2c22;
-
-  // Plump feathered torso below eyes
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.30, 12, 10),
-    matrix: makeTransform([0, -0.36, -0.14], [0.12, 0, 0], [0.92, 1.32, 0.85]),
-    color: plumageMid,
-    glow: 0.14,
-  });
-  // Barred pale breast plumage
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.24, 10, 8),
-    matrix: makeTransform([0, -0.35, -0.02], [0.08, 0, 0], [0.85, 1.18, 0.55]),
-    color: plumageLight,
-    glow: 0.22,
-  });
-  // Folded wings flanking torso
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.22, 10, 8),
-    matrix: makeTransform([-0.24, -0.36, -0.16], [0.15, 0, 0.18], [0.55, 1.45, 0.85]),
-    color: plumageDark,
-    glow: 0.10,
-  });
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.22, 10, 8),
-    matrix: makeTransform([0.24, -0.36, -0.16], [0.15, 0, -0.18], [0.55, 1.45, 0.85]),
-    color: plumageDark,
-    glow: 0.10,
-  });
-  // Tail feathers dipping below perch
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.14, 0.34, 6),
-    matrix: makeTransform([0, -0.76, -0.26], [Math.PI + 0.25, 0, 0]),
-    color: plumageDark,
-  });
-  // Rounded owl head + pale facial disc
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.23, 12, 10),
-    matrix: makeTransform([0, 0.0, -0.14], [0, 0, 0], [1.08, 0.96, 0.96]),
-    color: plumageMid,
-    glow: 0.18,
-  });
-  parts.push({
-    geometry: new THREE.CylinderGeometry(0.21, 0.21, 0.05, 14),
-    matrix: makeTransform([0, -0.01, -0.04], [Math.PI * 0.5, 0, 0]),
-    color: plumageLight,
-    glow: 0.28,
-  });
-  // Hooked beak between & slightly below eyes
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.042, 0.11, 6),
-    matrix: makeTransform([0, -0.06, 0.03], [Math.PI * 0.58, 0, 0]),
-    color: beakCol,
-    glow: 0.35,
-  });
-  // Prominent ear tufts for Great Horned Owl
-  if (hasHorns) {
-    parts.push({
-      geometry: new THREE.ConeGeometry(0.055, 0.22, 6),
-      matrix: makeTransform([-0.15, 0.22, -0.10], [0, 0, 0.42]),
-      color: plumageDark,
-      glow: 0.18,
-    });
-    parts.push({
-      geometry: new THREE.ConeGeometry(0.055, 0.22, 6),
-      matrix: makeTransform([0.15, 0.22, -0.10], [0, 0, -0.42]),
-      color: plumageDark,
-      glow: 0.18,
-    });
-  }
-  // Mossy Douglas fir perch branch
-  parts.push({
-    geometry: new THREE.CylinderGeometry(0.065, 0.085, 1.35, 8),
-    matrix: makeTransform([0.05, -0.72, -0.12], [0, 0, Math.PI * 0.48]),
-    color: branchCol,
-  });
-
-  return mergeSculptParts(parts);
-}
-
-/**
- * Builds a 3D Black-Tailed Deer head, neck, shoulders & branching antlers peeking from ferns.
- * Origin (0,0,0) aligns with the deer's eye center.
- */
-function buildDeerGeometry() {
-  const parts = [];
-  const coatWarm = 0x8f6b4b;
-  const coatLight = 0xc9b497;
-  const snoutDark = 0x2b221c;
-  const antlerBone = 0xe5dcc8;
-
-  // Shoulders & chest peeking above brush
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.42, 12, 10),
-    matrix: makeTransform([0, -0.78, -0.34], [0, 0, 0], [0.95, 1.08, 1.4]),
-    color: coatWarm,
-    glow: 0.14,
-  });
-  // White throat patch
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.18, 10, 8),
-    matrix: makeTransform([0, -0.42, -0.12], [0, 0, 0], [0.85, 1.4, 0.7]),
-    color: coatLight,
-    glow: 0.28,
-  });
-  // Graceful neck
-  parts.push({
-    geometry: new THREE.CylinderGeometry(0.16, 0.25, 0.72, 10),
-    matrix: makeTransform([0, -0.38, -0.22], [0.22, 0, 0]),
-    color: coatWarm,
-    glow: 0.16,
-  });
-  // Sculpted head & tapering muzzle
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.20, 10, 10),
-    matrix: makeTransform([0, -0.02, -0.13], [0, 0, 0], [0.95, 0.92, 1.25]),
-    color: coatWarm,
-    glow: 0.20,
-  });
-  parts.push({
-    geometry: new THREE.CylinderGeometry(0.08, 0.13, 0.30, 8),
-    matrix: makeTransform([0, -0.11, 0.12], [Math.PI * 0.56, 0, 0]),
-    color: coatLight,
-    glow: 0.22,
-  });
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.065, 8, 8),
-    matrix: makeTransform([0, -0.14, 0.27]),
-    color: snoutDark,
-  });
-  // Alert deer ears
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.085, 0.30, 7),
-    matrix: makeTransform([-0.24, 0.16, -0.18], [-0.15, 0, 0.68], [0.65, 1.0, 0.45]),
-    color: coatLight,
-    glow: 0.25,
-  });
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.085, 0.30, 7),
-    matrix: makeTransform([0.24, 0.16, -0.18], [-0.15, 0, -0.68], [0.65, 1.0, 0.45]),
-    color: coatLight,
-    glow: 0.25,
-  });
-  // Branching antlers (main beams + brow tines + upper forks)
-  for (const s of [-1, 1]) {
-    parts.push({
-      geometry: new THREE.CylinderGeometry(0.022, 0.036, 0.58, 7),
-      matrix: makeTransform([s * 0.22, 0.36, -0.14], [-0.18, 0, -s * 0.46]),
-      color: antlerBone,
-      glow: 0.52,
-    });
-    parts.push({
-      geometry: new THREE.CylinderGeometry(0.015, 0.024, 0.42, 7),
-      matrix: makeTransform([s * 0.44, 0.68, -0.06], [0.22, 0, -s * 0.18]),
-      color: antlerBone,
-      glow: 0.58,
-    });
-    parts.push({
-      geometry: new THREE.CylinderGeometry(0.012, 0.022, 0.26, 6),
-      matrix: makeTransform([s * 0.32, 0.54, 0.04], [0.62, 0, -s * 0.12]),
-      color: antlerBone,
-      glow: 0.55,
-    });
-    parts.push({
-      geometry: new THREE.CylinderGeometry(0.012, 0.020, 0.28, 6),
-      matrix: makeTransform([s * 0.50, 0.72, -0.18], [-0.35, 0, -s * 0.42]),
-      color: antlerBone,
-      glow: 0.55,
-    });
-  }
-
-  return mergeSculptParts(parts);
-}
-
-/**
- * Builds a crouched 3D Red Fox with pointed snout, tall dark-tipped ears & bushy white-tipped tail.
- * Origin (0,0,0) aligns with the fox's eye center.
- */
-function buildFoxGeometry() {
-  const parts = [];
-  const russet = 0xc95b26;
-  const russetDark = 0x8f3914;
-  const cream = 0xefe7d8;
-  const earTip = 0x1c1715;
-
-  // Compact crouched torso
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.24, 10, 8),
-    matrix: makeTransform([0, -0.26, -0.34], [0, 0, 0], [0.95, 0.85, 1.65]),
-    color: russet,
-    glow: 0.22,
-  });
-  // White chest bib
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.16, 10, 8),
-    matrix: makeTransform([0, -0.24, -0.06], [0, 0, 0], [0.92, 1.05, 0.65]),
-    color: cream,
-    glow: 0.34,
-  });
-  // Fox head & pointed muzzle
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.15, 10, 8),
-    matrix: makeTransform([0, -0.01, -0.10], [0, 0, 0], [1.12, 0.88, 1.05]),
-    color: russet,
-    glow: 0.26,
-  });
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.085, 0.24, 8),
-    matrix: makeTransform([0, -0.06, 0.11], [Math.PI * 0.54, 0, 0]),
-    color: cream,
-    glow: 0.28,
-  });
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.032, 6, 6),
-    matrix: makeTransform([0, -0.07, 0.23]),
-    color: earTip,
-  });
-  // Tall triangular fox ears with dark tips
-  for (const s of [-1, 1]) {
-    parts.push({
-      geometry: new THREE.ConeGeometry(0.068, 0.22, 6),
-      matrix: makeTransform([s * 0.11, 0.17, -0.10], [0.05, 0, -s * 0.22]),
-      color: russetDark,
-      glow: 0.24,
-    });
-    parts.push({
-      geometry: new THREE.ConeGeometry(0.038, 0.10, 6),
-      matrix: makeTransform([s * 0.13, 0.25, -0.10], [0.05, 0, -s * 0.22]),
-      color: earTip,
-    });
-  }
-  // Curled bushy tail peeking out to the right with white tip
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.13, 10, 8),
-    matrix: makeTransform([0.28, -0.34, -0.42], [0, 0.55, 0], [1.9, 0.82, 0.82]),
-    color: russet,
-    glow: 0.24,
-  });
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.10, 8, 8),
-    matrix: makeTransform([0.48, -0.33, -0.30], [0, 0.4, 0], [1.15, 0.78, 0.78]),
-    color: cream,
-    glow: 0.42,
-  });
-
-  return mergeSculptParts(parts);
-}
-
-/**
- * Builds a crouched 3D Coastal Bobcat with ruffed cheeks, tufted ears & athletic shoulders.
- * Origin (0,0,0) aligns with the bobcat's eye center.
- */
-function buildBobcatGeometry() {
-  const parts = [];
-  const coatTan = 0xa89275;
-  const coatShadow = 0x6b5c4a;
-  const ruffLight = 0xd6cab6;
-  const earBlack = 0x1b1917;
-
-  // Low muscular crouched body
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.28, 10, 8),
-    matrix: makeTransform([0, -0.34, -0.36], [0, 0, 0], [1.0, 0.92, 1.55]),
-    color: coatTan,
-    glow: 0.18,
-  });
-  // Front haunches/shoulders
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.20, 10, 8),
-    matrix: makeTransform([-0.18, -0.32, -0.14], [0, 0, 0], [0.78, 1.15, 0.85]),
-    color: coatShadow,
-    glow: 0.16,
-  });
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.20, 10, 8),
-    matrix: makeTransform([0.18, -0.32, -0.14], [0, 0, 0], [0.78, 1.15, 0.85]),
-    color: coatShadow,
-    glow: 0.16,
-  });
-  // Broad feline head + distinctive lynx/bobcat cheek ruffs
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.17, 10, 10),
-    matrix: makeTransform([0, -0.01, -0.11], [0, 0, 0], [1.15, 0.96, 1.0]),
-    color: coatTan,
-    glow: 0.24,
-  });
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.09, 0.18, 6),
-    matrix: makeTransform([-0.19, -0.08, -0.06], [0, 0, 1.2]),
-    color: ruffLight,
-    glow: 0.30,
-  });
-  parts.push({
-    geometry: new THREE.ConeGeometry(0.09, 0.18, 6),
-    matrix: makeTransform([0.19, -0.08, -0.06], [0, 0, -1.2]),
-    color: ruffLight,
-    glow: 0.30,
-  });
-  // Short feline muzzle
-  parts.push({
-    geometry: new THREE.SphereGeometry(0.085, 8, 8),
-    matrix: makeTransform([0, -0.06, 0.04], [0, 0, 0], [1.1, 0.82, 0.9]),
-    color: ruffLight,
-    glow: 0.26,
-  });
-  // Pointed tufted ears
-  for (const s of [-1, 1]) {
-    parts.push({
-      geometry: new THREE.ConeGeometry(0.062, 0.18, 6),
-      matrix: makeTransform([s * 0.12, 0.16, -0.10], [0, 0, -s * 0.26]),
-      color: coatShadow,
-      glow: 0.22,
-    });
-    parts.push({
-      geometry: new THREE.ConeGeometry(0.022, 0.08, 5),
-      matrix: makeTransform([s * 0.15, 0.25, -0.10], [0, 0, -s * 0.26]),
-      color: earBlack,
-    });
-  }
-
-  return mergeSculptParts(parts);
-}
-
-function buildCritterGeometryForItem(item) {
-  const key = `${item.id || ''} ${item.name || ''}`.toLowerCase();
-  if (key.includes('horned') && key.includes('owl')) return buildOwlGeometry(true);
-  if (key.includes('owl')) return buildOwlGeometry(false);
-  if (key.includes('deer') || key.includes('stag')) return buildDeerGeometry();
-  if (key.includes('fox')) return buildFoxGeometry();
-  if (key.includes('bobcat') || key.includes('cat') || key.includes('lynx')) return buildBobcatGeometry();
-  return buildOwlGeometry(false);
-}
-
-/**
  * High-visibility UV Flashlight reveal ShaderMaterial for 3D treeline figures
  * (Dark Angels, Adeptus Custodes, and 3D woodland critters).
  * Illuminated directly from the active UV flashlight origin so figures read
@@ -945,54 +604,23 @@ function createFigureShaderMaterial(rimColorHex, sharedUvUniforms = null) {
  * Picks natural tapetum eye colors & spacing based on wildlife entry ID/name.
  */
 function getEyeProfile(item, index) {
-  const key = `${item.id || ''} ${item.name || ''}`.toLowerCase();
-  if (key.includes('owl')) {
-    return {
-      color: new THREE.Color(0xfbbf24),
-      spacing: 0.22,
-      radiusX: 0.072,
-      radiusY: 0.056,
-      blinkPeriod: 4.6 + index * 0.65,
-      blinkPhase: index * 1.9,
-    };
-  }
-  if (key.includes('deer')) {
-    return {
-      color: new THREE.Color(0xfde047),
-      spacing: 0.25,
-      radiusX: 0.068,
-      radiusY: 0.044,
-      blinkPeriod: 5.4 + index * 0.55,
-      blinkPhase: index * 2.3,
-    };
-  }
-  if (key.includes('fox')) {
-    return {
-      color: new THREE.Color(0xf59e0b),
-      spacing: 0.15,
-      radiusX: 0.056,
-      radiusY: 0.036,
-      blinkPeriod: 3.7 + index * 0.45,
-      blinkPhase: index * 1.5,
-    };
-  }
-  if (key.includes('bobcat') || key.includes('cat')) {
-    return {
-      color: new THREE.Color(0x86efac),
-      spacing: 0.17,
-      radiusX: 0.060,
-      radiusY: 0.040,
-      blinkPeriod: 4.1 + index * 0.5,
-      blinkPhase: index * 2.7,
-    };
-  }
+  const species = wildlifeSpecies(item);
+  const { x, z, radius } = EYE_LOCATIONS[species];
+  const rhythms = {
+    owl: [0xfbbf24, 4.6, 0.65, 1.9],
+    deer: [0xfde047, 5.4, 0.55, 2.3],
+    fox: [0xf59e0b, 3.7, 0.45, 1.5],
+    bobcat: [0x86efac, 4.1, 0.5, 2.7],
+  };
+  const [color, period, variation, phase] = rhythms[species];
   return {
-    color: new THREE.Color(0xfcd34d),
-    spacing: 0.19,
-    radiusX: 0.062,
-    radiusY: 0.042,
-    blinkPeriod: 4.3 + index * 0.6,
-    blinkPhase: index * 1.7,
+    color: new THREE.Color(color),
+    halfSpace: x * WILDLIFE_SCALE,
+    forward: (z + 0.015) * WILDLIFE_SCALE,
+    radiusX: radius * WILDLIFE_SCALE * 0.74,
+    radiusY: radius * WILDLIFE_SCALE,
+    blinkPeriod: period + index * variation,
+    blinkPhase: index * phase,
   };
 }
 
@@ -1171,13 +799,14 @@ export class EasterEggsSystem {
         this._figureMeshes.push({ mesh, geom, mat });
       } else if (item.type === 'eyes') {
         // Sculpted 3D woodland critter body positioned directly behind its blinking eyes
-        const critterGeom = buildCritterGeometryForItem(item);
-        const critterMat = createFigureShaderMaterial(0xb49cff, this.uvUniforms);
+        const localGround = (getTerrainHeight(basePos.x, basePos.z) - basePos.y) / WILDLIFE_SCALE;
+        const critterGeom = buildWildlifeGeometry(item, localGround);
+        const critterMat = createWildlifeMaterial(this.uvUniforms.uUvOrigin);
         const critterMesh = new THREE.Mesh(critterGeom, critterMat);
         critterMesh.name = `easter-egg-critter-${item.id}`;
         critterMesh.position.copy(basePos);
         critterMesh.rotation.y = rotY;
-        critterMesh.scale.setScalar(1.15);
+        critterMesh.scale.setScalar(WILDLIFE_SCALE);
         critterMesh.visible = false;
         this.group.add(critterMesh);
 
@@ -1216,14 +845,13 @@ export class EasterEggsSystem {
         .makeTranslation(entry.basePos.x, entry.basePos.y, entry.basePos.z)
         .multiply(new THREE.Matrix4().makeRotationY(entry.rotY));
 
-      const halfSpace = profile.spacing * 0.5;
       const sides = [-1, 1];
 
       for (const side of sides) {
         const eyeGeom = createAlmondEyeGeometry(profile.radiusX, profile.radiusY);
         const offsetMat = baseMatrix
           .clone()
-          .multiply(new THREE.Matrix4().makeTranslation(side * halfSpace, 0, 0));
+          .multiply(new THREE.Matrix4().makeTranslation(side * profile.halfSpace, 0, profile.forward));
         eyeGeom.applyMatrix4(offsetMat);
 
         const count = eyeGeom.attributes.position.count;
@@ -1319,6 +947,8 @@ export class EasterEggsSystem {
 
     this._eyesMesh = new THREE.Mesh(this._eyesGeometry, this._eyesMaterial);
     this._eyesMesh.name = 'woods-wildlife-eyes';
+    // Draw glints after the fading fur, retaining depth testing against the faces.
+    this._eyesMesh.renderOrder = 1;
     this._eyesMesh.visible = false;
     this._eyesMesh.frustumCulled = false;
     this.group.add(this._eyesMesh);
@@ -1605,7 +1235,7 @@ export class EasterEggsSystem {
         entry.figureMesh.visible = show;
         if (show) {
           entry.figureMaterial.uniforms.uReveal.value = nextReveal;
-          entry.figureMaterial.uniforms.uTime.value = time;
+          if (entry.figureMaterial.uniforms.uTime) entry.figureMaterial.uniforms.uTime.value = time;
         }
       }
 

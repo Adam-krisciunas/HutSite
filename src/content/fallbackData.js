@@ -586,7 +586,7 @@ export const FALLBACK_DATA = {
         name: 'Red Fox (Rootline)',
         bearingDeg: 162,
         distance: 10.8,
-        elevation: 0.62,
+        elevation: 0.82,
         whisper: 'Low amber eyes flash near the mossy roots behind camp — a red fox checking the perimeter.',
         note: 'Compact, quick, and entirely convinced you left a trail snack unattended near the stump.',
       },

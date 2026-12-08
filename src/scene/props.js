@@ -341,27 +341,23 @@ export class CampProps {
     const halfW = 1.12;
     const halfL = 1.28;
     const ridgeH = 1.56;
-    const slopeLen = Math.hypot(halfW, ridgeH);
-    const slopeAngle = Math.atan2(halfW, ridgeH);
+    // Sample both panels and the UV ink on the same pitched canvas. The ends
+    // stay taut against the poles while the unsupported middle settles slightly.
+    function roofHeight(x, z) {
+      const run = Math.abs(x) / halfW;
+      const slack = 1 - (z / halfL) ** 2;
+      return ridgeH * (1 - run) - slack * (0.028 * (1 - run) + 0.055 * Math.sin(Math.PI * run));
+    }
 
-    // Merged weathered canvas geometry (left/right slopes w/ subtle catenary sag, back gable, parted front flaps, floor cloth)
     const canvasParts = [];
-
     for (const side of [-1, 1]) {
-      const slope = new THREE.PlaneGeometry(slopeLen, halfL * 2, 6, 6);
-      const pos = slope.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i);
-        const vy = pos.getY(i);
-        // Gentle fabric sag between ridge and ground
-        const sagU = 1 - Math.pow(vx / (slopeLen * 0.5), 2);
-        const sagV = 1 - Math.pow(vy / halfL, 2);
-        pos.setZ(i, -sagU * (0.045 + sagV * 0.03));
+      const slope = new THREE.PlaneGeometry(1, 1, 8, 8);
+      const { position, uv } = slope.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const x = (uv.getX(i) + (side < 0 ? -1 : 0)) * halfW;
+        const z = (1 - 2 * uv.getY(i)) * halfL;
+        position.setXYZ(i, x, roofHeight(x, z), z);
       }
-      // Orient plane so local X runs down slope and local Y runs along tent length Z
-      slope.rotateX(-Math.PI / 2);
-      slope.rotateZ(side * (Math.PI / 2 - slopeAngle));
-      slope.translate(side * (halfW * 0.5), ridgeH * 0.5, 0);
       slope.computeVertexNormals();
       canvasParts.push(prepForMerge(slope));
       slope.dispose();
@@ -374,34 +370,32 @@ export class CampProps {
       new THREE.BufferAttribute(
         new Float32Array([
           -halfW, 0, -halfL,
-          halfW, 0, -halfL,
           0, ridgeH, -halfL,
+          halfW, 0, -halfL,
         ]),
         3
       )
     );
-    backGable.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0.5, 1]), 2));
+    backGable.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 0.5, 1, 1, 0]), 2));
     backGable.computeVertexNormals();
     canvasParts.push(prepForMerge(backGable));
     backGable.dispose();
 
     // Parted front flaps pulled outward so warm lantern interior is clearly visible
     for (const side of [-1, 1]) {
-      const flap = new THREE.BufferGeometry();
-      const verts =
-        side < 0
-          ? new Float32Array([
-              -halfW, 0, halfL,
-              -halfW * 0.54, 0.06, halfL + 0.24,
-              0, ridgeH, halfL,
-            ])
-          : new Float32Array([
-              halfW * 0.54, 0.06, halfL + 0.24,
-              halfW, 0, halfL,
-              0, ridgeH, halfL,
-            ]);
-      flap.setAttribute('position', new THREE.BufferAttribute(verts, 3));
-      flap.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 0.5, 0, 0.25, 1]), 2));
+      const flap = new THREE.PlaneGeometry(1, 1, 5, 9);
+      const { position, uv } = flap.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const drop = 1 - uv.getY(i);
+        const across = side < 0 ? uv.getX(i) : 1 - uv.getX(i);
+        const outer = halfW * drop;
+        const tieback = Math.exp(-(((drop - 0.66) / 0.20) ** 2));
+        const inner = outer * (0.51 + 0.33 * tieback);
+        const x = side * THREE.MathUtils.lerp(outer, inner, across);
+        const fold = (0.10 + 0.035 * Math.sin(3 * Math.PI * across)) * drop;
+        position.setXYZ(i, x, ridgeH * (1 - drop) + 0.035 * across * drop,
+          halfL + across * fold);
+      }
       flap.computeVertexNormals();
       canvasParts.push(prepForMerge(flap));
       flap.dispose();
@@ -424,8 +418,8 @@ export class CampProps {
         bumpScale: 0.04,
         roughness: 0.9,
         metalness: 0.02,
-        color: 0x9b9274,
-        emissive: new THREE.Color(0x2e1808),
+        color: 0xb3a487,
+        emissive: new THREE.Color(0x644526),
         emissiveIntensity: 0.24,
         side: THREE.DoubleSide,
       })
@@ -522,20 +516,21 @@ export class CampProps {
     pad.dispose();
 
     // Brass lantern cap & base hanging near front ridge
+    const lanternZ = halfL - 0.10;
     const lanCap = new THREE.ConeGeometry(0.11, 0.09, 10);
-    lanCap.translate(0.14, 1.15, 0.38);
+    lanCap.translate(0.14, 1.15, lanternZ);
     interiorParts.push(prepForMerge(lanCap));
     lanCap.dispose();
 
     const lanBase = new THREE.CylinderGeometry(0.085, 0.095, 0.06, 10);
-    lanBase.translate(0.14, 0.88, 0.38);
+    lanBase.translate(0.14, 0.88, lanternZ);
     interiorParts.push(prepForMerge(lanBase));
     lanBase.dispose();
 
     interiorParts.push(
       makeSegmentCylinder(
-        new THREE.Vector3(0.14, ridgeH - 0.04, 0.38),
-        new THREE.Vector3(0.14, 1.19, 0.38),
+        new THREE.Vector3(0, ridgeH, lanternZ),
+        new THREE.Vector3(0.14, 1.19, lanternZ),
         0.005,
         0.005,
         4
@@ -570,23 +565,27 @@ export class CampProps {
     this._lanternGlassMat = lanGlassMat;
     const lanGlass = new THREE.Mesh(lanGlassGeom, lanGlassMat);
     lanGlass.name = 'tent-lantern-core';
-    lanGlass.position.set(0.14, 1.01, 0.38);
+    lanGlass.position.set(0.14, 1.01, lanternZ);
     tentGroup.add(lanGlass);
 
     const lanternLight = new THREE.PointLight(0xffa644, 2.25, 6.2, 1.65);
-    lanternLight.position.set(0.12, 0.96, 0.44);
+    lanternLight.position.set(0.12, 0.96, lanternZ - 0.08);
     lanternLight.castShadow = false;
     tentGroup.add(lanternLight);
     this._lanternLight = lanternLight;
 
     // Subtle UV-ink wayfarer rune on right canvas slope
-    const uvPatchGeom = this._track(new THREE.PlaneGeometry(0.62, 0.62));
-    uvPatchGeom.rotateX(-Math.PI / 2);
-    uvPatchGeom.rotateZ(Math.PI / 2 - slopeAngle);
+    const uvPatchGeom = this._track(new THREE.PlaneGeometry(1, 1, 6, 6));
+    const { position, uv } = uvPatchGeom.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const x = halfW * 0.5 + (uv.getX(i) - 0.5) * 0.36;
+      const z = 0.28 + (0.5 - uv.getY(i)) * 0.62;
+      position.setXYZ(i, x, roofHeight(x, z) + 0.008, z);
+    }
+    uvPatchGeom.computeVertexNormals();
     const uvPatchMat = this._makeUvInkMaterial(this.textures.uvMarkInk, 0.45);
     const uvPatch = new THREE.Mesh(uvPatchGeom, uvPatchMat);
     uvPatch.name = 'tent-uv-rune';
-    uvPatch.position.set(halfW * 0.5 + 0.02, ridgeH * 0.52, 0.28);
     uvPatch.visible = false;
     this._uvMeshes.push(uvPatch);
     tentGroup.add(uvPatch);
