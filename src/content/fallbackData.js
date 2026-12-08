@@ -555,7 +555,7 @@ export const FALLBACK_DATA = {
         type: 'custodes',
         name: 'Adeptus Custodes — Guardian of the Ten Thousand',
         bearingDeg: 22,
-        distance: 12.0,
+        distance: 8.5,
         elevation: 0.0,
         whisper: 'Auramite crest and guardian spear catch the UV beam. One of the Ten Thousand stands motionless in the cedars.',
         note: 'Nine feet of hand-forged auramite standing utterly still along an unmarked forest ridge. Whether this is a Blood Game infiltration drill or a routine perimeter check, the campfire appears to have passed inspection.',

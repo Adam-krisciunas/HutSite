@@ -11,7 +11,7 @@
   },
   "secrets": {
     "dark-angels-watcher": { "url": "./models/dark-angels-veteran.glb", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
-    "custodes-sentinel": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "custodes-sentinel": { "url": "./models/custodes-guardian.glb", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-barred-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-blacktail-deer": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-red-fox": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
