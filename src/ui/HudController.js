@@ -169,18 +169,10 @@ export class HudController {
     }
   }
 
-  showToast(text, durationMs = 4200) {
-    if (!this.toastEl || !text) return;
-    this.toastEl.textContent = text;
-    this.toastEl.hidden = false;
-    if (this._toastTimer !== null && typeof window !== 'undefined') {
-      window.clearTimeout(this._toastTimer);
-    }
-    if (typeof window !== 'undefined') {
-      this._toastTimer = window.setTimeout(() => {
-        if (this.toastEl) this.toastEl.hidden = true;
-        this._toastTimer = null;
-      }, durationMs);
+  showToast() {
+    if (this.toastEl) {
+      this.toastEl.hidden = true;
+      this.toastEl.textContent = '';
     }
   }
 
