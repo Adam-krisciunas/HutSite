@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import brightStars from '../content/brightStars.json';
+import { createProjection, DEFAULT_OBSERVATION } from './astronomy.js';
 
 export const SKY_DOME_RADIUS = 82;
 export const SKY_STAR_RADIUS = 78;
 const SHOOTING_STAR_RADIUS = 75;
-const BACKGROUND_STAR_COUNT = 850;
 const MAX_SHOOTING_STARS = 4;
 
 /**
@@ -26,14 +27,6 @@ export function sphericalToWorld(azDeg, elDeg, radius = SKY_STAR_RADIUS) {
     radius * Math.sin(elRad),
     -radius * cosEl * Math.cos(azRad),
   ];
-}
-
-function createSeededRandom(seed = 20260719) {
-  let state = seed >>> 0;
-  return () => {
-    state = (1664525 * state + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
 }
 
 function smoothstep(edge0, edge1, x) {
@@ -102,7 +95,7 @@ function createConstellationLabelTexture(name, subtitle) {
  * 3D Night Sky, Unified Starfield, UV-Revealed Constellations, and Random Shooting Stars.
  */
 export class SkySystem {
-  constructor(scene, constellationsData, uvUniforms) {
+  constructor(scene, constellationsData, uvUniforms, observation = DEFAULT_OBSERVATION) {
     this.scene = scene;
     this.uvUniforms = uvUniforms || {
       uUvActive:   { value: 0.0 },
@@ -142,17 +135,20 @@ export class SkySystem {
     this._tmpSide = new THREE.Vector3();
     this._tmpPos = new THREE.Vector3();
 
+    this.project = createProjection(observation);
     this._buildSkyDome();
     this._buildStarsAndConstellations(rawList);
     this._buildShootingStars();
   }
 
   _buildSkyDome() {
+    const pole = this.project(192.85948, 27.12825); // ICRS north galactic pole
     this._domeGeometry = new THREE.SphereGeometry(SKY_DOME_RADIUS, 32, 20);
     this._domeMaterial = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
+        uGalacticPole: { value: new THREE.Vector3(pole.east, pole.up, -pole.north) },
         uUvActive:   this.uvUniforms.uUvActive,
         uUvOrigin:   this.uvUniforms.uUvOrigin,
         uUvDir:      this.uvUniforms.uUvDir,
@@ -171,6 +167,7 @@ export class SkySystem {
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform vec3 uGalacticPole;
         uniform float uUvActive;
         uniform vec3 uUvOrigin;
         uniform vec3 uUvDir;
@@ -200,8 +197,7 @@ export class SkySystem {
           skyCol = mix(skyCol, zenithCol, smoothstep(0.28, 0.92, h));
 
           // Faint Milky Way dust band arching diagonally across the upper sky
-          vec3 mwAxis = normalize(vec3(0.55, 0.35, -0.76));
-          float mwDist = abs(dot(dir, mwAxis));
+          float mwDist = abs(dot(dir, uGalacticPole));
           float mwBand = exp(-mwDist * mwDist * 14.0) * smoothstep(0.06, 0.38, h);
           float mwRipple = 0.72 + 0.28 * sin(dir.x * 9.0 + dir.z * 7.0 + dir.y * 5.0);
           skyCol += vec3(0.032, 0.044, 0.082) * mwBand * mwRipple;
@@ -232,149 +228,58 @@ export class SkySystem {
   }
 
   _buildStarsAndConstellations(constellationsList) {
-    const rng = createSeededRandom(40921);
+    // All visible stars share one buffer and one draw, including every figure endpoint.
+    const members = new Set(constellationsList.flatMap(item => item.stars));
+    const visibleMembers = new Map();
+    const starPositions = [], starColors = [], starSizes = [], starPhases = [], starIsConstellation = [];
+    const blue = new THREE.Color(0xbacfff), white = new THREE.Color(0xfffaf5);
+    const orange = new THREE.Color(0xffbd87), color = new THREE.Color();
 
-    // 1. Pre-compute exact 3D coordinates for every constellation star
-    let totalConstellationStars = 0;
+    for (const [hip, ra, dec, mag, bv] of brightStars) {
+      const { east, north, up } = this.project(ra, dec);
+      if (up <= 0) continue;
+      const xyz = [east * SKY_STAR_RADIUS, up * SKY_STAR_RADIUS, -north * SKY_STAR_RADIUS];
+      const member = members.has(hip);
+      if (member) visibleMembers.set(hip, xyz);
+      starPositions.push(...xyz);
+      const index = bv ?? 0.55;
+      if (index < 0.55) color.lerpColors(blue, white, THREE.MathUtils.clamp((index + 0.35) / 0.9, 0, 1));
+      else color.lerpColors(white, orange, THREE.MathUtils.clamp((index - 0.55) / 1.25, 0, 1));
+      // Compress visual magnitudes into the usable brightness range of a screen.
+      const brightness = Math.min(1, 1.15 * Math.pow(10, -0.09 * mag));
+      starColors.push(color.r * brightness, color.g * brightness, color.b * brightness);
+      starSizes.push(2.2 + 5.8 * Math.pow(10, -0.16 * mag));
+      starPhases.push(hip % 628 / 100);
+      starIsConstellation.push(member ? 1 : 0);
+    }
+
     let totalEdgeVerts = 0;
-
     for (const item of constellationsList) {
-      if (!item || !item.id || !Array.isArray(item.stars) || item.stars.length === 0) {
-        continue;
-      }
-
-      const coords = [];
-      const vectors = [];
-      const centroid = new THREE.Vector3();
-
-      for (const star of item.stars) {
-        const azDeg = Number(star[0]) || 0;
-        const elDeg = Number(star[1]) || 30;
-        const mag = Number.isFinite(star[2]) ? star[2] : 1.8;
-        const xyz = sphericalToWorld(azDeg, elDeg, SKY_STAR_RADIUS);
-        coords.push(xyz);
-        const vec = new THREE.Vector3(xyz[0], xyz[1], xyz[2]);
-        vectors.push({ vec, mag });
-        centroid.add(vec);
-      }
-
-      // Project centroid onto exact sky star sphere radius so angular queries match cleanly
-      centroid.divideScalar(vectors.length).normalize().multiplyScalar(SKY_STAR_RADIUS);
-
-      const edges = Array.isArray(item.edges)
-        ? item.edges.filter(
-            (e) =>
-              Array.isArray(e) &&
-              e.length >= 2 &&
-              e[0] >= 0 &&
-              e[0] < coords.length &&
-              e[1] >= 0 &&
-              e[1] < coords.length
-          )
-        : [];
-
-      const entry = {
-        id: item.id,
-        name: item.name || item.id,
-        subtitle: item.subtitle || '',
-        lore: item.lore || '',
-        coords,
-        starVectors: vectors,
-        edges,
-        center: centroid,
-        reveal: 0.0,
-        edgeVertexStart: totalEdgeVerts,
-        edgeVertexCount: edges.length * 2,
-        sprite: null,
-      };
-
-      this._constellations.push(entry);
-      this._constellationCoords.set(item.id, coords);
-      this._constellationCenters.set(item.id, centroid);
-
-      totalConstellationStars += coords.length;
+      const coords = item.stars.map(hip => visibleMembers.get(hip));
+      const visible = coords.filter(Boolean);
+      if (!visible.length) continue;
+      const starVectors = visible.map(xyz => new THREE.Vector3(...xyz));
+      const center = new THREE.Vector3();
+      for (const vec of starVectors) center.add(vec);
+      center.normalize().multiplyScalar(SKY_STAR_RADIUS);
+      const edges = item.edges.filter(([a, b]) => coords[a] && coords[b]);
+      this._constellations.push({
+        ...item, coords, starVectors, center, edges, reveal: 0, sprite: null,
+        edgeVertexStart: totalEdgeVerts, edgeVertexCount: edges.length * 2,
+      });
+      this._constellationCoords.set(item.id, visible);
+      this._constellationCenters.set(item.id, center);
       totalEdgeVerts += edges.length * 2;
     }
 
-    // 2. Build unified starfield THREE.Points (all constellation stars + 850 background stars)
-    const totalStars = totalConstellationStars + BACKGROUND_STAR_COUNT;
-    const starPositions = new Float32Array(totalStars * 3);
-    const starColors = new Float32Array(totalStars * 3);
-    const starSizes = new Float32Array(totalStars);
-    const starPhases = new Float32Array(totalStars);
-    const starIsConstellation = new Float32Array(totalStars);
-
-    let sIdx = 0;
-
-    // 2a. Constellation stars (brighter & crisper, exact vertex match with LineSegments)
-    const brightPalette = [
-      new THREE.Color(0xf6f9ff),
-      new THREE.Color(0xdcebff),
-      new THREE.Color(0xfff1d6),
-      new THREE.Color(0xe6dcff),
-    ];
-
-    for (const c of this._constellations) {
-      for (let i = 0; i < c.starVectors.length; i++) {
-        const { vec, mag } = c.starVectors[i];
-        starPositions[sIdx * 3] = vec.x;
-        starPositions[sIdx * 3 + 1] = vec.y;
-        starPositions[sIdx * 3 + 2] = vec.z;
-
-        const col = brightPalette[(sIdx + i) % brightPalette.length];
-        starColors[sIdx * 3] = col.r;
-        starColors[sIdx * 3 + 1] = col.g;
-        starColors[sIdx * 3 + 2] = col.b;
-
-        // Lower magnitude => brighter star
-        const magFactor = THREE.MathUtils.clamp((3.0 - mag) / 2.0, 0.25, 1.0);
-        starSizes[sIdx] = 5.4 + magFactor * 4.4;
-        starPhases[sIdx] = rng() * Math.PI * 2.0;
-        starIsConstellation[sIdx] = 1.0;
-        sIdx++;
-      }
-    }
-
-    // 2b. Procedural background stars evenly distributed over upper hemisphere (el > 4.5°)
-    const minSinEl = Math.sin(THREE.MathUtils.degToRad(4.5));
-    const maxSinEl = Math.sin(THREE.MathUtils.degToRad(88.5));
-    const bgPalette = [
-      new THREE.Color(0xdbe8ff),
-      new THREE.Color(0xf4f7ff),
-      new THREE.Color(0xffe8cc),
-      new THREE.Color(0xc5dbff),
-    ];
-
-    for (let i = 0; i < BACKGROUND_STAR_COUNT; i++) {
-      const azDeg = rng() * 360.0;
-      const sinEl = minSinEl + rng() * (maxSinEl - minSinEl);
-      const elDeg = THREE.MathUtils.radToDeg(Math.asin(sinEl));
-      const [x, y, z] = sphericalToWorld(azDeg, elDeg, SKY_STAR_RADIUS);
-
-      starPositions[sIdx * 3] = x;
-      starPositions[sIdx * 3 + 1] = y;
-      starPositions[sIdx * 3 + 2] = z;
-
-      const brightness = 0.42 + Math.pow(rng(), 2.2) * 0.58;
-      const col = bgPalette[Math.floor(rng() * bgPalette.length)];
-      starColors[sIdx * 3] = col.r * brightness;
-      starColors[sIdx * 3 + 1] = col.g * brightness;
-      starColors[sIdx * 3 + 2] = col.b * brightness;
-
-      starSizes[sIdx] = 2.0 + Math.pow(rng(), 2.6) * 4.2;
-      starPhases[sIdx] = rng() * Math.PI * 2.0;
-      starIsConstellation[sIdx] = 0.0;
-      sIdx++;
-    }
-
     this._starGeometry = new THREE.BufferGeometry();
-    this._starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    this._starGeometry.setAttribute('aColor', new THREE.BufferAttribute(starColors, 3));
-    this._starGeometry.setAttribute('aSize', new THREE.BufferAttribute(starSizes, 1));
-    this._starGeometry.setAttribute('aPhase', new THREE.BufferAttribute(starPhases, 1));
+    this._starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+    this._starGeometry.setAttribute('aColor', new THREE.Float32BufferAttribute(starColors, 3));
+    this._starGeometry.setAttribute('aSize', new THREE.Float32BufferAttribute(starSizes, 1));
+    this._starGeometry.setAttribute('aPhase', new THREE.Float32BufferAttribute(starPhases, 1));
     this._starGeometry.setAttribute(
       'aIsConstellation',
-      new THREE.BufferAttribute(starIsConstellation, 1)
+      new THREE.Float32BufferAttribute(starIsConstellation, 1)
     );
 
     this._starMaterial = new THREE.ShaderMaterial({
@@ -408,7 +313,7 @@ export class SkySystem {
 
         void main() {
           vec4 worldPos = modelMatrix * vec4(position, 1.0);
-          float twinkle = 0.80 + 0.20 * sin(uTime * (1.3 + fract(aPhase) * 1.4) + aPhase);
+          float twinkle = 0.94 + 0.06 * sin(uTime * (1.3 + fract(aPhase) * 1.4) + aPhase);
 
           float uvBoost = 0.0;
           if (uUvActive > 0.01 && aIsConstellation > 0.5) {
@@ -441,10 +346,10 @@ export class SkySystem {
           if (d > 1.0) discard;
 
           float core = exp(-d * d * 7.5);
-          float halo = smoothstep(1.0, 0.0, d) * (0.28 + vUvBoost * 0.35);
+          float halo = (1.0 - smoothstep(0.0, 1.0, d)) * (0.28 + vUvBoost * 0.35);
           float intensity = clamp(core + halo, 0.0, 1.0) * vAlpha;
 
-          gl_FragColor = vec4(vColor * intensity, intensity);
+          gl_FragColor = vec4(vColor, intensity);
         }
       `,
     });
@@ -603,7 +508,7 @@ export class SkySystem {
       });
     }
 
-    this._nextAutoSpawnTimer = 7.0 + Math.random() * 6.0;
+    this._nextAutoSpawnTimer = 60.0 + Math.random() * 240.0;
     this._reducedMotion = false;
 
     // 4 tapered quads = 16 vertices, 24 indices (1 draw call total when active)
@@ -842,11 +747,11 @@ export class SkySystem {
           targetReveal = uvActive;
         } else if (uvOrigin && uvDir) {
           // Check centroid and member stars against UV beam cone
-          this._tmpDir.copy(c.center).sub(uvOrigin).normalize();
+          this._tmpDir.copy(c.center).add(this.group.position).sub(uvOrigin).normalize();
           let bestDot = this._tmpDir.dot(uvDir);
 
           for (let i = 0; i < c.starVectors.length; i++) {
-            this._tmpVec.copy(c.starVectors[i].vec).sub(uvOrigin).normalize();
+            this._tmpVec.copy(c.starVectors[i]).add(this.group.position).sub(uvOrigin).normalize();
             const d = this._tmpVec.dot(uvDir);
             if (d > bestDot) bestDot = d;
           }
@@ -902,7 +807,7 @@ export class SkySystem {
     if (!this._reducedMotion) {
       this._nextAutoSpawnTimer -= clampedDt;
       if (this._nextAutoSpawnTimer <= 0) {
-        this._nextAutoSpawnTimer = 7.0 + Math.random() * 9.0; // 7..16s interval
+        this._nextAutoSpawnTimer = 60.0 + Math.random() * 240.0;
         if (this.getActiveShootingStarCount() < MAX_SHOOTING_STARS) {
           this.triggerShootingStar();
         }
@@ -950,7 +855,7 @@ export class SkySystem {
 
   getConstellationCenter(constellationId) {
     const center = this._constellationCenters.get(constellationId);
-    return center ? center.clone() : null;
+    return center ? center.clone().add(this.group.position) : null;
   }
 
   dispose() {

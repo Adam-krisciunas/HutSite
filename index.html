@@ -64,6 +64,26 @@
       <button id="btn-quality" class="nav-pill nav-ctrl" type="button" data-quality="auto" title="Cycle graphics quality (Auto, High, Eco)">
         <span class="ctrl-label">Auto</span>
       </button>
+      <details id="star-chart" class="star-chart">
+        <summary class="nav-pill nav-ctrl">Star chart</summary>
+        <section class="chart-sheet" aria-label="Observing chart">
+          <form id="chart-form">
+            <div class="chart-coordinates">
+              <label>Latitude (°N)<input name="latitude" type="number" min="-90" max="90" step="any" required></label>
+              <label>Longitude (°E)<input name="longitude" type="number" min="-180" max="180" step="any" required></label>
+            </div>
+            <label>Date and time (UTC)<input name="utc" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" required></label>
+            <div class="chart-actions"><button type="submit" class="btn-ghost">Update sky</button><button id="chart-now" type="button" class="btn-ghost">Use current time</button></div>
+          </form>
+          <p id="chart-observation" aria-live="polite"></p>
+          <label>Find a star<select id="chart-star"></select></label>
+          <p id="chart-bearing" aria-live="polite"></p>
+          <button id="chart-look" type="button" class="btn-ghost">Look toward star</button>
+          <p id="chart-tip" class="chart-note"></p>
+          <p class="chart-note">Measure altitude up from a level horizon. Bearings start at true north and increase clockwise. The chart shows star positions even in daylight.</p>
+          <p class="chart-note">Stars through magnitude 5.5 · Hipparcos / XHIP</p>
+        </section>
+      </details>
     </div>
   </header>
 

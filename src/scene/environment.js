@@ -58,27 +58,40 @@ function prepForMerge(geom) {
   return g;
 }
 
-/**
- * Builds a slightly scalloped pine bough cone for stylized organic evergreen silhouettes.
- */
-function buildScallopedCone(radius, height, yOffset, radialSegs = 9, droop = 0.08) {
-  const cone = new THREE.ConeGeometry(radius, height, radialSegs, 2, false);
-  const pos = cone.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    const vz = pos.getZ(i);
-    const rr = Math.hypot(vx, vz);
-    if (rr > 0.05) {
-      const ang = Math.atan2(vz, vx);
-      const wave = 1.0 + Math.sin(ang * 5) * 0.08 + Math.cos(ang * 3) * 0.05;
-      const lowerWeight = Math.max(0, 1 - (vy + height * 0.5) / height);
-      pos.setXYZ(i, vx * wave, vy - lowerWeight * droop, vz * wave);
+// Each whorl has a drooping outer ring, a crown and a dark underside. Rotate
+// successive rings so the branch tips do not line up into vertical columns.
+function buildPineCanopy() {
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const tiers = [
+    { y: 1.44, height: 2.65, radius: 1.85, tips: 10, color: 0x385440 },
+    { y: 2.96, height: 2.61, radius: 1.50, tips: 10, color: 0x3d5946 },
+    { y: 4.52, height: 2.51, radius: 1.11, tips: 9, color: 0x486551 },
+    { y: 6.05, height: 1.98, radius: 0.71, tips: 8, color: 0x536f5b },
+  ];
+  for (const [tier, { y, height, radius, tips, color }] of tiers.entries()) {
+    const needle = new THREE.Color(color);
+    const tip = positions.length / 3;
+    positions.push(0.035 * tier, y + height, -0.025 * tier, 0, y + 0.20, 0);
+    colors.push(needle.r, needle.g, needle.b, needle.r * 0.48, needle.g * 0.48, needle.b * 0.48);
+    for (let i = 0; i < tips; i++) {
+      const angle = (i / tips) * Math.PI * 2 + tier * 1.17;
+      const reach = radius * (1 + 0.09 * Math.cos(angle * 3) + 0.05 * Math.sin(angle * 5));
+      const droop = 0.16 * Math.cos(angle * 3 - tier);
+      positions.push(reach * Math.cos(angle), y - droop, reach * Math.sin(angle));
+      colors.push(needle.r * 0.81, needle.g * 0.82, needle.b * 0.78);
+      const here = tip + 2 + i;
+      const next = tip + 2 + (i + 1) % tips;
+      indices.push(tip, next, here, tip + 1, here, next);
     }
   }
-  cone.translate(0, yOffset, 0);
-  cone.computeVertexNormals();
-  return prepForMerge(cone);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 export class CampEnvironment {
@@ -280,41 +293,14 @@ export class CampEnvironment {
       color: 0xb8a08a,
     });
 
-    // Geometry 2: Lower + lower-mid tiered boughs (merged -> 1 InstancedMesh)
-    const tier1 = buildScallopedCone(1.85, 2.5, 2.65, 9, 0.16);
-    const tier2 = buildScallopedCone(1.48, 2.25, 4.25, 9, 0.13);
-    const lowerBoughsGeom = mergeGeometries([tier1, tier2], false);
-    tier1.dispose();
-    tier2.dispose();
-
-    const lowerBoughsMat = new THREE.MeshLambertMaterial({
-      color: 0x2a4a39,
-      flatShading: true,
-    });
-
-    // Geometry 3: Upper-mid + crown spire boughs (merged -> 1 InstancedMesh)
-    const tier3 = buildScallopedCone(1.08, 2.0, 5.75, 8, 0.09);
-    const tier4 = buildScallopedCone(0.68, 1.75, 7.15, 7, 0.05);
-    const upperBoughsGeom = mergeGeometries([tier3, tier4], false);
-    tier3.dispose();
-    tier4.dispose();
-
-    const upperBoughsMat = new THREE.MeshLambertMaterial({
-      color: 0x355b48,
-      flatShading: true,
-    });
-
+    const canopyGeom = buildPineCanopy();
+    const canopyMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const trunkMesh = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
-    const lowerMesh = new THREE.InstancedMesh(lowerBoughsGeom, lowerBoughsMat, count);
-    const upperMesh = new THREE.InstancedMesh(upperBoughsGeom, upperBoughsMat, count);
-
+    const canopyMesh = new THREE.InstancedMesh(canopyGeom, canopyMat, count);
     trunkMesh.name = 'forest-pine-trunks';
-    lowerMesh.name = 'forest-pine-boughs-lower';
-    upperMesh.name = 'forest-pine-boughs-upper';
-
+    canopyMesh.name = 'forest-pine-canopy';
     trunkMesh.receiveShadow = true;
-    lowerMesh.receiveShadow = true;
-    upperMesh.receiveShadow = false;
+    canopyMesh.receiveShadow = true;
 
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
@@ -327,34 +313,21 @@ export class CampEnvironment {
       dummy.updateMatrix();
 
       trunkMesh.setMatrixAt(i, dummy.matrix);
-      lowerMesh.setMatrixAt(i, dummy.matrix);
-      upperMesh.setMatrixAt(i, dummy.matrix);
+      canopyMesh.setMatrixAt(i, dummy.matrix);
 
       // Subtle natural per-tree hue/value variation
       color.setHSL(0.07 + (rng() - 0.5) * 0.02, 0.24, 0.34 * p.shade);
       trunkMesh.setColorAt(i, color);
 
-      color.setHSL(0.39 + (rng() - 0.5) * 0.04, 0.28 + rng() * 0.12, 0.22 * p.shade);
-      lowerMesh.setColorAt(i, color);
-
-      color.setHSL(0.41 + (rng() - 0.5) * 0.04, 0.26 + rng() * 0.1, 0.28 * p.shade);
-      upperMesh.setColorAt(i, color);
+      color.setHSL(0.39 + (rng() - 0.5) * 0.04, 0.24 + rng() * 0.10, 0.28 * p.shade);
+      canopyMesh.setColorAt(i, color);
     }
 
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    lowerMesh.instanceMatrix.needsUpdate = true;
-    upperMesh.instanceMatrix.needsUpdate = true;
-    if (trunkMesh.instanceColor) trunkMesh.instanceColor.needsUpdate = true;
-    if (lowerMesh.instanceColor) lowerMesh.instanceColor.needsUpdate = true;
-    if (upperMesh.instanceColor) upperMesh.instanceColor.needsUpdate = true;
-
-    this.group.add(trunkMesh, lowerMesh, upperMesh);
+    this.group.add(trunkMesh, canopyMesh);
     this._track(trunkGeom);
     this._track(trunkMat);
-    this._track(lowerBoughsGeom);
-    this._track(lowerBoughsMat);
-    this._track(upperBoughsGeom);
-    this._track(upperBoughsMat);
+    this._track(canopyGeom);
+    this._track(canopyMat);
   }
 
   _buildMountainRidge() {

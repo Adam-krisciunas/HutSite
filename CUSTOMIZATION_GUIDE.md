@@ -261,11 +261,14 @@ Contains `"entries"` with **20 objects** numbered `"roll": 1` through `"roll": 2
 ### Sky Constellations & UV Treeline Secrets (`public/content/secrets.json`)
 - **`constellations`**: Array of sky patterns drawn over the real normal-mode stars when the UV beam hits them:
   - `id`, `name`, `subtitle`, `lore`
-  - `stars`: list of `[azDeg, elDeg, mag]` points:
-    - `azDeg`: compass direction around the clearing (`0` = North across the fire, `90` = East, `180` = South, `270` = West)
-    - `elDeg`: height above the horizon (`24` to `68` stays cleanly above the pines)
-    - `mag`: astronomical brightness (`1.0` = brightest, `2.4` = softer)
-  - `edges`: list of `[starIndexA, starIndexB]` zero-based pairs connecting stars with glowing UV lines
+  - `stars` lists Hipparcos (HIP) identifiers in drawing order. Each must exist in the bundled catalog.
+  - `edges` lists zero-based pairs of indices into that pattern's stars. Lines appear when both endpoints are above the geometric horizon.
+  - The Big and Little Dippers are asterisms in Ursa Major and Ursa Minor. Cassiopeia, Orion and Auriga use familiar stick figures.
+
+The **Star chart** opens at Snoqualmie Pass, Washington (47.42° N, 121.41° W), at midnight PST on December 9, 2026. Set latitude, east-positive longitude and UTC time to match an observing session. **Use current time** updates the snapshot. The scene looks north across the campfire. Azimuth increases clockwise from true north. Altitude is measured from a level horizon. Trees, weather, daylight and light pollution affect which stars you can see outside.
+
+`src/content/brightStars.json` contains 2,851 catalog entries through visual magnitude 5.5. Each row holds HIP ID, J2000 right ascension and declination in degrees, apparent visual magnitude, and B−V color index. Positions use precession and Greenwich mean sidereal time. The chart omits proper motion, atmospheric refraction, planets, and the Moon. The Milky Way glow follows the galactic equator. Meteor animations are decorative. Catalog sources are [XHIP, Anderson & Francis (2012)](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=V/137D) and the [D3-Celestial distribution](https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json). Its license is in `public/licenses/d3-celestial.txt`.
+
 - **`woodsSecrets`**: Array of treeline discoveries revealed by the 3D UV beam:
   - `id`: unique lowercase identifier (e.g., `"dark-angels-watcher"`, `"custodes-sentinel"`, `"eyes-barred-owl"`)
   - `type`: `"dark_angels"`, `"custodes"`, `"eyes"`, or `"foxfire"`
