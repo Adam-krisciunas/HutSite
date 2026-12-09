@@ -64,7 +64,9 @@ function sculpt() {
     return g;
   }
   function oval(pos, scale, color, roll = 0, pitch = 0) {
-    const g = new THREE.SphereGeometry(1, 12, 8);
+    // Crests, markings and toes occupy only a few pixels at the treeline.
+    const small = Math.max(...scale) < 0.15;
+    const g = new THREE.SphereGeometry(1, small ? 8 : 12, small ? 5 : 8);
     g.scale(...scale).rotateZ(roll).rotateX(pitch).translate(...pos);
     return add(g, color);
   }

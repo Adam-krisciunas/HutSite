@@ -674,7 +674,6 @@ export class EasterEggsSystem {
     this._discoverCallbacks = new Set();
 
     // Draw-call batched systems & individual sculpted figures
-    this._figureMeshes = [];
     this._hitboxGeometries = [];
     this._hitboxMaterial = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -768,36 +767,11 @@ export class EasterEggsSystem {
       this._entries.push(entry);
       this._entryById.set(entry.id, entry);
 
-      if (item.type === 'dark_angels') {
-        const geom = buildDarkAngelsGeometry();
-        const mat = createFigureShaderMaterial(0x52e0a8, this.uvUniforms);
-        const mesh = new THREE.Mesh(geom, mat);
-        mesh.name = `easter-egg-${item.id}`;
-        mesh.position.copy(basePos);
-        mesh.scale.setScalar(1.12);
-        // Slight natural cant as if peeking from behind pine trunks
-        mesh.rotation.y = rotY + 0.12;
-        mesh.visible = false;
-        this.group.add(mesh);
-
-        entry.figureMesh = mesh;
-        entry.figureMaterial = mat;
-        this._figureMeshes.push({ mesh, geom, mat });
-      } else if (item.type === 'custodes') {
-        const geom = buildCustodesGeometry();
-        const mat = createFigureShaderMaterial(0xf5cb62, this.uvUniforms);
-        const mesh = new THREE.Mesh(geom, mat);
-        mesh.name = `easter-egg-${item.id}`;
-        mesh.position.copy(basePos);
-        mesh.scale.setScalar(1.10);
-        mesh.rotation.y = rotY - 0.10;
-        mesh.visible = false;
-        this.group.add(mesh);
-
-        entry.figureMesh = mesh;
-        entry.figureMaterial = mat;
-        this._figureMeshes.push({ mesh, geom, mat });
-      } else if (item.type === 'eyes') {
+      // The GLB normally arrives before a guardian is revealed. Defer its
+      // procedural fallback until the beam actually needs it.
+      if (item.type === 'dark_angels') entry.buildGuardian = buildDarkAngelsGeometry;
+      if (item.type === 'custodes') entry.buildGuardian = buildCustodesGeometry;
+      if (item.type === 'eyes') {
         // Sculpted 3D woodland critter body positioned directly behind its blinking eyes
         const localGround = (getTerrainHeight(basePos.x, basePos.z) - basePos.y) / WILDLIFE_SCALE;
         const critterGeom = buildWildlifeGeometry(item, localGround);
@@ -812,7 +786,6 @@ export class EasterEggsSystem {
 
         entry.figureMesh = critterMesh;
         entry.figureMaterial = critterMat;
-        this._figureMeshes.push({ mesh: critterMesh, geom: critterGeom, mat: critterMat });
         eyeItems.push(entry);
       } else if (item.type === 'foxfire') {
         foxfireItems.push(entry);
@@ -1213,27 +1186,18 @@ export class EasterEggsSystem {
       entry.reveal = nextReveal;
       entry.hitbox.userData.revealed = nextReveal > 0.35;
 
-      // Update visuals per type
+      const show = nextReveal > 0.005;
       if (entry.customModel) {
-        const show = nextReveal > 0.005;
         entry.customModel.visible = show;
-        if (show) {
-          entry.customModel.traverse((child) => {
-            if (child.isMesh && child.material) {
-              const mats = Array.isArray(child.material) ? child.material : [child.material];
-              for (const m of mats) {
-                if ('opacity' in m) {
-                  m.transparent = true;
-                  m.opacity = THREE.MathUtils.smoothstep(nextReveal, 0.0, 0.65);
-                }
-              }
-            }
-          });
+        const opacity = THREE.MathUtils.smoothstep(nextReveal, 0.0, 0.65);
+        if (show && opacity !== entry.customOpacity) {
+          for (const material of entry.customMaterials) material.opacity = opacity;
+          entry.customOpacity = opacity;
         }
-      } else if (entry.figureMesh && entry.figureMaterial) {
-        const show = nextReveal > 0.005;
-        entry.figureMesh.visible = show;
-        if (show) {
+      } else {
+        if (show && entry.buildGuardian && !entry.figureMesh) this._buildGuardian(entry);
+        if (entry.figureMesh) entry.figureMesh.visible = show;
+        if (show && entry.figureMaterial) {
           entry.figureMaterial.uniforms.uReveal.value = nextReveal;
           if (entry.figureMaterial.uniforms.uTime) entry.figureMaterial.uniforms.uTime.value = time;
         }
@@ -1311,6 +1275,19 @@ export class EasterEggsSystem {
     }
   }
 
+  _buildGuardian(entry) {
+    const veteran = entry.type === 'dark_angels';
+    const material = createFigureShaderMaterial(veteran ? 0x52e0a8 : 0xf5cb62, this.uvUniforms);
+    const mesh = new THREE.Mesh(entry.buildGuardian(), material);
+    mesh.name = `easter-egg-${entry.id}`;
+    mesh.position.copy(entry.basePos);
+    mesh.scale.setScalar(veteran ? 1.12 : 1.10);
+    mesh.rotation.y = entry.rotY + (veteran ? 0.12 : -0.10);
+    this.group.add(mesh);
+    entry.figureMesh = mesh;
+    entry.figureMaterial = material;
+  }
+
   /**
    * Swaps a procedural treeline figure or critter for a loaded GLTF/GLB model while
    * preserving its compass placement, UV reveal behavior, and click hitbox.
@@ -1319,13 +1296,31 @@ export class EasterEggsSystem {
     const entry = this._entryById.get(secretId);
     if (!entry || !modelRoot) return false;
     if (entry.figureMesh) {
-      entry.figureMesh.visible = false;
+      entry.figureMesh.removeFromParent();
+      entry.figureMesh.geometry.dispose();
+      entry.figureMaterial.dispose();
+      entry.figureMesh = null;
+      entry.figureMaterial = null;
     }
     const wrapper = new THREE.Group();
     wrapper.name = `custom-easter-egg-${secretId}`;
     wrapper.position.copy(entry.basePos);
     wrapper.rotation.y = entry.rotY;
-    wrapper.visible = false;
+    wrapper.visible = entry.reveal > 0.005;
+    entry.customModel?.removeFromParent();
+    const materials = new Set();
+    modelRoot.traverse(child => {
+      if (!child.isMesh) return;
+      for (const m of Array.isArray(child.material) ? child.material : [child.material]) {
+        if (m && 'opacity' in m) materials.add(m);
+      }
+    });
+    entry.customMaterials = [...materials];
+    entry.customOpacity = THREE.MathUtils.smoothstep(entry.reveal, 0.0, 0.65);
+    for (const material of materials) {
+      material.transparent = true;
+      material.opacity = entry.customOpacity;
+    }
     wrapper.add(modelRoot);
     this.group.add(wrapper);
     entry.customModel = wrapper;
@@ -1385,11 +1380,10 @@ export class EasterEggsSystem {
       this.scene.remove(this.group);
     }
 
-    for (const fig of this._figureMeshes) {
-      fig.geom.dispose();
-      fig.mat.dispose();
+    for (const entry of this._entries) {
+      entry.figureMesh?.geometry.dispose();
+      entry.figureMaterial?.dispose();
     }
-    this._figureMeshes.length = 0;
 
     if (this._eyesGeometry) this._eyesGeometry.dispose();
     if (this._eyesMaterial) this._eyesMaterial.dispose();
