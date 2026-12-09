@@ -188,8 +188,8 @@ export class CampEnvironment {
     // 1. Deliberate framing trunks on both sides of the two hero sentinel alcoves (348° & 22°)
     const heroFraming = [
       { deg: 339.5, r: 10.6, scale: 1.16 },
-      { deg: 356.5, r: 10.9, scale: 1.12 },
-      { deg: 13.5, r: 10.8, scale: 1.18 },
+      { deg: 354.5, r: 11.2, scale: 0.88 },
+      { deg: 14.8, r: 11.2, scale: 0.9 },
       { deg: 30.5, r: 10.5, scale: 1.1 },
     ];
     for (const f of heroFraming) {
@@ -223,6 +223,9 @@ export class CampEnvironment {
             : 19.4 + rng() * 6.8; // deep treeline silhouette
 
       const deg = rng() * 360;
+
+      // Keep a clear northern valley vista framed by pines so distant Baldy Mountain is unmistakable
+      if (angularDiffDeg(deg, 4.5) < 7.5) continue;
 
       // Respect alcove sightlines along the inner perimeter so M3 easter eggs peek cleanly between trunks
       if (r < 14.2) {
@@ -401,6 +404,101 @@ export class CampEnvironment {
     const ridge = new THREE.Mesh(geom, mat);
     ridge.name = 'distant-mountain-ridge';
     this.group.add(ridge);
+
+    this._track(geom);
+    this._track(mat);
+
+    this._buildBaldyMountain();
+  }
+
+  _buildBaldyMountain() {
+    // Iconic distant Baldy Mountain (Philmont, Sangre de Cristo Range, NM)
+    // Broad Sangre de Cristo massif rising cleanly above the northern pine treeline
+    // with dark forested lower slopes and a distinct moonlit treeless ("bald") granite crown.
+    const cols = 38;
+    const rows = 16;
+    const width = 68;
+    const depth = 22;
+    const geom = new THREE.PlaneGeometry(width, depth, cols, rows);
+    geom.rotateX(-Math.PI / 2);
+
+    const pos = geom.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+
+    const baseCol = new THREE.Color(0x09111e);
+    const timberCol = new THREE.Color(0x0f1a29);
+    const screeShadowCol = new THREE.Color(0x1f2e44);
+    const baldMoonCol = new THREE.Color(0x3a4e6b);
+    const summitRimCol = new THREE.Color(0x556c8e);
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i); // -34..+34
+      const z = pos.getZ(i); // -11..+11
+
+      const nx = x / (width * 0.5); // -1..1
+      const nz = z / (depth * 0.5); // -1..1
+
+      // Broad iconic Baldy dome centered over the northern clearing,
+      // flanked by sweeping Sangre de Cristo ridges tapering into the distant treeline.
+      const dMain = Math.hypot((nx + 0.02) * 1.4, nz * 1.25);
+      const mainDome = Math.pow(Math.max(0, 1 - dMain), 1.42) * 33.0;
+      // Gently round the upper crest so it reads as Baldy's broad bare summit dome
+      const cappedMain = mainDome > 26.0 ? 26.0 + (mainDome - 26.0) * 0.56 : mainDome;
+
+      const dShoulderE = Math.hypot((nx - 0.48) * 1.85, (nz - 0.06) * 1.5);
+      const shoulderE = Math.pow(Math.max(0, 1 - dShoulderE), 1.6) * 19.5;
+
+      const dShoulderW = Math.hypot((nx + 0.52) * 1.95, (nz + 0.04) * 1.55);
+      const shoulderW = Math.pow(Math.max(0, 1 - dShoulderW), 1.65) * 17.5;
+
+      // Natural alpine gullies & rocky ribs along the mountain face
+      const ridgeNoise =
+        (Math.sin(x * 0.34 + z * 0.28) * 0.85 +
+          Math.cos(x * 0.72 - z * 0.54) * 0.4) *
+        Math.max(0, 1 - dMain * 0.85);
+
+      const edgeFade = Math.max(0, 1 - Math.pow(Math.max(Math.abs(nx), Math.abs(nz)), 3.2));
+      const h = Math.max(0, (Math.max(cappedMain, shoulderE, shoulderW) + ridgeNoise) * edgeFade);
+      const finalY = -1.5 + h;
+
+      pos.setXYZ(i, x, finalY, z);
+
+      // Timberline transition (~y = 16.5 -> 22.5): dark pine flanks below, pale bare granite above
+      const heightT = THREE.MathUtils.clamp((finalY + 1.0) / 30.0, 0, 1);
+      const aboveTimber = THREE.MathUtils.smoothstep(finalY, 16.5, 22.5);
+
+      // Soft western moonlight grazing the bare upper dome and front ridges
+      const moonSide = THREE.MathUtils.clamp(0.54 - nx * 0.52 + nz * 0.26, 0, 1);
+
+      tmp.copy(baseCol).lerp(timberCol, THREE.MathUtils.smoothstep(heightT, 0.08, 0.56));
+      if (aboveTimber > 0) {
+        const screeTone = screeShadowCol.clone().lerp(baldMoonCol, moonSide * 0.88);
+        tmp.lerp(screeTone, aboveTimber);
+        const crestRim = THREE.MathUtils.smoothstep(finalY, 24.0, 29.0) * (0.35 + moonSide * 0.65);
+        tmp.lerp(summitRimCol, crestRim * 0.55);
+      }
+
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+
+    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geom.computeVertexNormals();
+
+    const mat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      fog: false,
+    });
+
+    const baldy = new THREE.Mesh(geom, mat);
+    baldy.name = 'baldy-mountain-peak';
+    const bearingRad = THREE.MathUtils.degToRad(4.5);
+    const dist = 62.0;
+    baldy.position.set(Math.sin(bearingRad) * dist, 0, -Math.cos(bearingRad) * dist);
+    baldy.rotation.y = -bearingRad;
+    this.group.add(baldy);
 
     this._track(geom);
     this._track(mat);

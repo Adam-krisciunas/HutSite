@@ -643,6 +643,150 @@ export const FALLBACK_DATA = {
     ],
   },
 
+  hikes: {
+    atlasTitle: 'US Trail Atlas',
+    atlasSubtitle:
+      'Click any state to zoom in by region and park, or filter between completed hikes and trails still on the wishlist.',
+    hikes: [
+      {
+        id: 'philmont-baldy',
+        state: 'NM',
+        area: 'Philmont Scout Ranch',
+        title: 'Philmont Backcountry & Baldy Mountain',
+        status: 'done',
+        lat: 36.6298,
+        lon: -105.2136,
+        elevation: '12,441 ft',
+        distance: 'Backcountry Trek',
+        region: 'Sangre de Cristo Mountains, NM',
+        summary:
+          "High-country trek through ponderosa pine valleys, alpine meadows, and up the treeless granite dome of Baldy Mountain — the highest peak on Philmont Scout Ranch.",
+        highlights: [
+          "Climbed above timberline to the broad, windswept summit of Baldy Mountain (12,441 ft)",
+          'Campsites tucked under tall ponderosas with crisp high-desert night skies',
+          "The inspiration for the lone distant peak rising past this site's campfire treeline",
+        ],
+        tags: ['Backcountry', 'High Country', '12er', 'Sangre de Cristo'],
+        uvNote:
+          "Look north through the clearing pines to spot Baldy Mountain's moonlit bald crown on the horizon.",
+      },
+      {
+        id: 'zion-canyon',
+        state: 'UT',
+        area: 'Zion National Park',
+        title: 'Zion Canyon & Sandstone Cliffs',
+        status: 'done',
+        lat: 37.2982,
+        lon: -113.0263,
+        elevation: '5,790 ft',
+        distance: 'Canyon & Rim Trails',
+        region: 'Southwestern Utah',
+        summary:
+          'Towering Navajo sandstone walls rising straight off the Virgin River floor, with steep switchbacks, narrow slot canyons, and sweeping canyon overlooks.',
+        highlights: [
+          'Dramatic vertical relief from cottonwood riverbanks to high red-rock slickrock ledges',
+          'Switchbacks carved directly into sheer sandstone faces',
+        ],
+        tags: ['National Park', 'Red Rock', 'Canyon', 'Utah'],
+      },
+      {
+        id: 'bryce-canyon-amphitheater',
+        state: 'UT',
+        area: 'Bryce Canyon National Park',
+        title: 'Bryce Amphitheater & Hoodoo Trails',
+        status: 'done',
+        lat: 37.593,
+        lon: -112.1871,
+        elevation: '8,000+ ft',
+        distance: 'Rim & Canyon Loop',
+        region: 'Paunsaugunt Plateau, UT',
+        summary:
+          'High-elevation limestone amphitheaters packed with thousands of crimson and ochre hoodoo spires, framed by ponderosa pines along the rim.',
+        highlights: [
+          'Descended from the 8,000-ft pine rim straight into the labyrinth of hoodoos below',
+          'One of the finest certified International Dark Sky parks in the American West',
+        ],
+        tags: ['National Park', 'Hoodoos', 'Dark Sky', 'Utah'],
+      },
+      {
+        id: 'grand-canyon-rim',
+        state: 'AZ',
+        area: 'Grand Canyon National Park',
+        title: 'Grand Canyon Rim & Inner Gorge Trails',
+        status: 'done',
+        lat: 36.1069,
+        lon: -112.1129,
+        elevation: '7,000 ft Rim',
+        distance: 'Corridor & Rim Trails',
+        region: 'Colorado Plateau, AZ',
+        summary:
+          'A mile-deep slice through two billion years of exposed geology where every switchback down changes the rock layer, temperature, and scale of the horizon.',
+        highlights: [
+          'Massive layered walls of Kaibab limestone, Coconino sandstone, and Redwall cliffs',
+          'Reverse-mountain hiking where the toughest climb waits at the end of the day',
+        ],
+        tags: ['National Park', 'Canyon', 'Southwest', 'Arizona'],
+      },
+      {
+        id: 'smoky-mountains-ridge',
+        state: 'TN',
+        area: 'Great Smoky Mountains National Park',
+        title: 'Great Smoky Mountains Ridges & Valleys',
+        status: 'done',
+        lat: 35.6118,
+        lon: -83.4895,
+        elevation: '6,643 ft',
+        distance: 'Appalachian Ridge Trails',
+        region: 'Tennessee / North Carolina Border',
+        summary:
+          'Ancient blue-hazed Appalachian peaks draped in dense spruce-fir forests, cascading creeks, and mossy cove hardwoods.',
+        highlights: [
+          'Layered blue ridges rolling out in every direction from the high Appalachian crest',
+          'Lush creek-side trails, old-growth hemlocks, and misty ridge-line weather',
+        ],
+        tags: ['National Park', 'Appalachians', 'Forest', 'Tennessee'],
+      },
+      {
+        id: 'mammoth-cave-trails',
+        state: 'KY',
+        area: 'Mammoth Cave National Park',
+        title: 'Mammoth Cave Passages & Green River Bluffs',
+        status: 'done',
+        lat: 37.187,
+        lon: -86.1005,
+        elevation: '740 ft',
+        distance: 'Subterranean & Surface Trails',
+        region: 'South-Central Kentucky',
+        summary:
+          "The world's longest known cave system paired with quiet karst woodlands, sinkholes, and forested bluffs winding above the Green River.",
+        highlights: [
+          'Explored vast limestone caverns, domes, and labyrinthine underground avenues',
+          'Quiet surface loops through rolling oak-hickory hills and limestone springs',
+        ],
+        tags: ['National Park', 'Caves', 'Karst', 'Kentucky'],
+      },
+      {
+        id: 'new-river-gorge-rim',
+        state: 'WV',
+        area: 'New River Gorge National Park',
+        title: 'New River Gorge Overlooks & Sandstone Rim',
+        status: 'done',
+        lat: 38.0684,
+        lon: -81.0825,
+        elevation: '1,600 ft',
+        distance: 'Gorge Rim & Endless Wall',
+        region: 'Appalachian Plateau, WV',
+        summary:
+          'Rugged Nuttall sandstone cliffs carved by one of the oldest rivers in North America, lined with rhododendron tunnels and dramatic bridge-to-river overlooks.',
+        highlights: [
+          'Exposed sandstone rim trails looking straight down into the winding forested gorge',
+          'Lush hemlock hollows, boulders, and sweeping views of the New River below',
+        ],
+        tags: ['National Park', 'Gorge', 'Appalachians', 'West Virginia'],
+      },
+    ],
+  },
+
   writingsIndex: {
     posts: [
       {

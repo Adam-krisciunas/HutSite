@@ -727,8 +727,54 @@ img.img-broken {
 }
 
 /* ==========================================================================
-   Panel 4: Interactive Topo Map (Projects, Trails & Curiosities)
+   Panel 4: Interactive US Trail Atlas & Camp Topo Map
    ========================================================================== */
+
+.map-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.map-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 17, 15, 0.72);
+}
+
+.map-view-tab {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-mist);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.map-view-tab:hover {
+  color: var(--text-bone);
+}
+
+.map-view-tab.is-active {
+  background: rgba(224, 122, 56, 0.18);
+  border-color: var(--border-warm);
+  color: var(--ember-bright);
+}
 
 .map-toolbar {
   display: flex;
@@ -743,11 +789,20 @@ img.img-broken {
   margin-bottom: 0;
 }
 
+.filter-count {
+  opacity: 0.72;
+  font-size: 0.9em;
+}
+
 .map-layout {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
   gap: var(--space-5);
   align-items: start;
+}
+
+.map-layout--atlas {
+  grid-template-columns: 1.48fr 1fr;
 }
 
 .topo-stage {
@@ -760,12 +815,310 @@ img.img-broken {
   overflow: hidden;
 }
 
+.topo-stage--atlas {
+  aspect-ratio: 16 / 10;
+  background: radial-gradient(circle at 46% 44%, #13221d 0%, #0a1210 68%, #070d0c 100%);
+}
+
 .topo-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* Interactive 50-state US SVG Atlas */
+.us-atlas-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.us-state {
+  fill: rgba(28, 43, 38, 0.74);
+  stroke: rgba(218, 206, 184, 0.24);
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill var(--dur-fast) ease, stroke var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+
+.us-state:hover,
+.us-state:focus-visible {
+  fill: rgba(54, 78, 68, 0.88);
+  stroke: rgba(244, 174, 100, 0.72);
+  outline: none;
+}
+
+.us-state.has-wishlist {
+  fill: rgba(44, 62, 76, 0.78);
+  stroke: rgba(154, 198, 224, 0.45);
+}
+
+.us-state.has-done {
+  fill: rgba(84, 62, 42, 0.68);
+  stroke: rgba(232, 152, 86, 0.52);
+}
+
+.us-state.has-done:hover,
+.us-state.has-done:focus-visible {
+  fill: rgba(114, 79, 49, 0.82);
+  stroke: var(--ember-bright);
+}
+
+.us-state.is-dimmed {
+  opacity: 0.26;
+}
+
+.us-state.is-dimmed:hover {
+  opacity: 0.55;
+}
+
+.us-state.is-selected {
+  fill: rgba(96, 70, 46, 0.54);
+  stroke: var(--ember-bright);
+}
+
+.topo-stage--atlas.is-uv-layer .us-state.has-done,
+.topo-stage--atlas.is-uv-layer .us-state.is-selected {
+  stroke: rgba(82, 242, 200, 0.68);
+}
+
+.us-state-label {
+  fill: rgba(234, 226, 213, 0.66);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.us-state-label.is-zoomed {
+  fill: rgba(234, 226, 213, 0.16);
+  letter-spacing: 0.18em;
+}
+
+.us-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.us-pin-halo {
+  fill: transparent;
+  transition: fill var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+
+.us-pin--done .us-pin-halo {
+  fill: rgba(224, 122, 56, 0.24);
+}
+
+.us-pin--wishlist .us-pin-halo {
+  fill: rgba(140, 198, 226, 0.16);
+}
+
+.us-pin--done .us-pin-dot {
+  fill: var(--ember-bright);
+  stroke: #130e09;
+}
+
+.us-pin--wishlist .us-pin-dot {
+  fill: #0d161b;
+  stroke: #9cd2ee;
+}
+
+.us-pin:hover .us-pin-halo,
+.us-pin:focus-visible .us-pin-halo,
+.us-pin.is-selected .us-pin-halo {
+  fill: rgba(244, 174, 100, 0.42);
+}
+
+.us-pin.is-selected .us-pin-dot {
+  stroke: var(--text-bone);
+}
+
+.topo-stage--atlas.is-uv-layer .us-pin--done .us-pin-halo {
+  fill: rgba(82, 242, 200, 0.34);
+}
+
+.us-pin-label {
+  fill: var(--text-bone);
+  stroke: rgba(9, 15, 13, 0.9);
+  paint-order: stroke;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.us-stage-caption {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: rgba(8, 14, 12, 0.72);
+  border: 1px solid rgba(234, 226, 213, 0.1);
+  color: rgba(214, 206, 192, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+.us-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.us-crumb-btn {
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ember-bright);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.us-crumb-btn:hover {
+  background: rgba(224, 122, 56, 0.14);
+  text-decoration: underline;
+}
+
+.us-crumb-sep {
+  color: var(--text-moss);
+}
+
+.us-crumb-current {
+  color: var(--text-bone);
+}
+
+.us-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-mist);
+}
+
+.us-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.us-mini-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.us-mini-dot.is-done {
+  background: var(--ember-bright);
+  box-shadow: 0 0 8px var(--ember-glow);
+}
+
+.us-mini-dot.is-wishlist {
+  background: #0d161b;
+  border: 1.5px solid #9cd2ee;
+}
+
+.us-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.us-status-badge.is-done {
+  background: rgba(224, 122, 56, 0.18);
+  border: 1px solid var(--border-warm);
+  color: var(--ember-bright);
+}
+
+.us-status-badge.is-wishlist {
+  background: rgba(156, 210, 238, 0.12);
+  border: 1px solid rgba(156, 210, 238, 0.4);
+  color: #b8e1f7;
+}
+
+.us-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.us-status-pill.is-done {
+  background: rgba(224, 122, 56, 0.16);
+  color: var(--ember-bright);
+}
+
+.us-status-pill.is-wishlist {
+  background: rgba(156, 210, 238, 0.12);
+  color: #b8e1f7;
+}
+
+.map-waypoint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.us-list-btn {
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  min-height: 40px;
+  gap: 10px;
+}
+
+.us-list-btn.is-current {
+  border-color: var(--border-warm);
+  background: rgba(224, 122, 56, 0.12);
+}
+
+.us-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.us-list-main strong {
+  font-weight: 500;
+  color: var(--text-bone);
+  font-size: 0.88rem;
+}
+
+.us-list-main small {
+  color: var(--text-moss);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.us-sublist {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .map-pin {

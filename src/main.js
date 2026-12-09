@@ -104,7 +104,11 @@ function parseRouteFromHash(rawHash) {
   if (head === 'writings') {
     return { panelId: 'writings', slug: parts[1] ? safeDecodeUriComponent(parts[1]) : null };
   }
-  if (head === 'resume' || head === 'personal' || head === 'map' || head === 'dice') {
+  if (head === 'map') {
+    const sub = parts[1] ? safeDecodeUriComponent(parts[1]).toLowerCase() : null;
+    return { panelId: 'map', slug: sub === 'topo' ? 'topo' : null };
+  }
+  if (head === 'resume' || head === 'personal' || head === 'dice') {
     return { panelId: head, slug: null };
   }
   return null;
@@ -323,12 +327,15 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('map');
       const body = modal.open({
         panelId: 'map',
-        kicker: 'TOPOGRAPHICAL MAP // PROJECTS & TRAILS',
-        title: content.projects?.mapTitle || 'Field & Project Topo',
+        kicker: 'TRAIL ATLAS & CAMP TOPO',
+        title: content.hikes?.atlasTitle || 'US Trail Atlas',
       });
-      if (updateHash) setUrlHash('#map');
+      const initialView = slug === 'topo' ? 'topo' : 'atlas';
+      if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
       renderMapPanel(body, {
         projects: content.projects,
+        hikes: content.hikes,
+        initialView,
         initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
         onNavigateHash: (hash) => {
           const route = parseRouteFromHash(hash);
