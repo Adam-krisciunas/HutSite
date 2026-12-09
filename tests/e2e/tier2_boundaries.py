@@ -954,17 +954,15 @@ def test_t2_f12_2_full_uv_illuminates_all_constellations(ctx: TestContext) -> No
     )
 
 
-def test_t2_f12_3_constellation_stars_above_horizon_bounds(ctx: TestContext) -> None:
+def test_t2_f12_3_constellation_catalog_ids(ctx: TestContext) -> None:
     secrets = load_dist_json(ctx.dist_dir, "content/secrets.json")
-    for c in secrets["constellations"]:
-        stars = c.get("stars", [])
-        assert len(stars) >= 3, f"Constellation '{c['id']}' has <3 stars"
-        for s in stars:
-            assert len(s) >= 3, f"Malformed star tuple in '{c['id']}': {s!r}"
-            az, el, mag = float(s[0]), float(s[1]), float(s[2])
-            assert math.isfinite(az) and math.isfinite(el) and math.isfinite(mag)
-            assert 0.0 < el <= 90.0, f"Star elevation out of sky bounds in '{c['id']}': el={el}"
-            assert mag > 0.0, f"Star magnitude must be > 0 in '{c['id']}': mag={mag}"
+    rows = json.loads((ctx.project_root / "src/content/brightStars.json").read_text())
+    catalog = {row[0] for row in rows}
+    assert len(catalog) == len(rows)
+    for figure in secrets["constellations"]:
+        stars = figure["stars"]
+        assert len(set(stars)) == len(stars) >= 3
+        assert set(stars) <= catalog, f"Unknown HIP star in {figure['id']}"
 
 
 def test_t2_f12_4_repeated_uv_sweeps_stable(ctx: TestContext) -> None:
@@ -1865,7 +1863,7 @@ def get_tests() -> list[TestCase]:
         # F12
         TestCase("T2_F12_1", 2, ("F12",), "Sweeping UV away smoothly fades constellation reveal down", test_t2_f12_1_moving_uv_away_fades_constellation_down, "desktop"),
         TestCase("T2_F12_2", 2, ("F12",), "Full UV mode illuminates all 5 constellations simultaneously", test_t2_f12_2_full_uv_illuminates_all_constellations, "desktop"),
-        TestCase("T2_F12_3", 2, ("F12",), "All constellation stars in secrets.json have elDeg in (0, 90]", test_t2_f12_3_constellation_stars_above_horizon_bounds, "static"),
+        TestCase("T2_F12_3", 2, ("F12",), "All constellation stars identify unique catalog entries", test_t2_f12_3_constellation_catalog_ids, "static"),
         TestCase("T2_F12_4", 2, ("F12",), "Repeated UV reveal/fade sweeps stay stable & error-free", test_t2_f12_4_repeated_uv_sweeps_stable, "desktop"),
         TestCase("T2_F12_5", 2, ("F12",), "All constellation edges reference valid distinct star indices", test_t2_f12_5_constellation_edges_valid_star_indices, "static"),
         # F13

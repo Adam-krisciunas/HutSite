@@ -12,6 +12,7 @@ import { CampEnvironment } from './scene/environment.js';
 import { CampfireSystem } from './scene/campfire.js';
 import { CampProps } from './scene/props.js';
 import { UvSystem, uvUniforms } from './scene/uvSystem.js';
+import { initStarChart } from './ui/starChart.js';
 import { SkySystem } from './scene/sky.js';
 import { EasterEggsSystem } from './scene/easterEggs.js';
 import { loadCustomModels } from './scene/modelLoader.js';
@@ -571,6 +572,14 @@ async function bootstrapNightCamp() {
     });
   }
 
+  initStarChart(observation => {
+    if (!sky) return;
+    sky.dispose();
+    sky = new SkySystem(sceneManager.scene, content.secrets.constellations, uvUniforms, observation);
+    sky.group.position.copy(sceneManager.camera.position);
+    sceneManager.markActive();
+  }, webglAvailable ? setCameraAngles : null);
+
   // Build 3D scene if WebGL is available, otherwise show accessible 2D overview fallback
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
@@ -666,6 +675,7 @@ async function bootstrapNightCamp() {
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
       props.update(dt, elapsed);
       uvSystem.update(dt, elapsed, sceneManager.camera);
+      sky.group.position.copy(sceneManager.camera.position);
       sky.update(dt, elapsed, uvUniforms, reduced);
       easterEggs.update(dt, elapsed, uvUniforms);
     };

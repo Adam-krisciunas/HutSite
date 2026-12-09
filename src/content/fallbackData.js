@@ -1,3 +1,4 @@
+import defaultSecrets from '../../public/content/secrets.json';
 /**
  * Embedded fallback data mirroring public/content/* 1:1.
  * Used when fetch() is unavailable (e.g., opening dist/index.html over file://)
@@ -431,114 +432,7 @@ export const FALLBACK_DATA = {
   },
 
   secrets: {
-    constellations: [
-      {
-        id: 'the-wayfarer',
-        name: "The Wayfarer's Compass",
-        subtitle: 'North-Northeast · Navigation',
-        lore: 'A four-point trail diamond anchored by a bright northern guide star — the first pattern hikers pick out once camp settles down.',
-        stars: [
-          [22, 58, 1.1],
-          [12, 46, 1.7],
-          [22, 46, 1.4],
-          [32, 46, 1.7],
-          [22, 34, 1.5],
-          [8, 52, 2.3],
-          [36, 40, 2.2],
-        ],
-        edges: [
-          [0, 1], [1, 4], [4, 3], [3, 0],
-          [0, 2], [2, 4], [1, 2], [2, 3],
-          [1, 5], [3, 6],
-        ],
-      },
-      {
-        id: 'the-winged-blade',
-        name: 'The Winged Blade',
-        subtitle: 'East-Southeast · Vigil',
-        lore: 'An upright sword flanked by swept pinions in the eastern sky — an old heraldic silhouette remembered from forest worlds far beyond this ridge.',
-        stars: [
-          [104, 60, 1.2],
-          [104, 48, 1.6],
-          [104, 38, 1.3],
-          [104, 28, 1.8],
-          [94, 40, 1.9],
-          [82, 47, 2.1],
-          [88, 35, 2.4],
-          [114, 40, 1.9],
-          [126, 47, 2.1],
-        ],
-        edges: [
-          [0, 1], [1, 2], [2, 3],
-          [2, 4], [4, 5], [4, 6],
-          [2, 7], [7, 8],
-        ],
-      },
-      {
-        id: 'the-icosahedron',
-        name: 'The Twenty-Faced Crown',
-        subtitle: 'South · Chance & Craft',
-        lore: 'A crisp geometric hex enclosing an inner triad — the patron constellation of late-night tabletop campaigns and improbable natural twenties.',
-        stars: [
-          [180, 62, 1.3],
-          [164, 53, 1.8],
-          [164, 39, 1.9],
-          [180, 32, 1.5],
-          [196, 39, 1.9],
-          [196, 53, 1.8],
-          [173, 49, 1.6],
-          [187, 49, 1.6],
-          [180, 40, 1.4],
-        ],
-        edges: [
-          [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0],
-          [6, 7], [7, 8], [8, 6],
-          [0, 6], [0, 7], [1, 6], [5, 7], [2, 8], [4, 8], [3, 8],
-        ],
-      },
-      {
-        id: 'the-night-owl',
-        name: 'The Cedar Owl',
-        subtitle: 'West-Southwest · Quiet Watch',
-        lore: 'Two twin amber-bright stars set above broad silent wings — spotted whenever the valley wind drops to nothing.',
-        stars: [
-          [249, 54, 1.2],
-          [256, 54, 1.2],
-          [252, 47, 1.7],
-          [242, 44, 1.8],
-          [232, 35, 2.0],
-          [262, 44, 1.8],
-          [272, 35, 2.0],
-          [252, 26, 1.9],
-        ],
-        edges: [
-          [0, 1], [0, 2], [1, 2],
-          [2, 3], [3, 4], [2, 5], [5, 6],
-          [2, 7], [3, 7], [5, 7],
-        ],
-      },
-      {
-        id: 'the-lantern',
-        name: 'The Ridge Lantern',
-        subtitle: 'North-Northwest · Focus',
-        lore: 'A hanging brass lantern framed around the brightest star in the northern clearing — a reminder to light the next six feet well.',
-        stars: [
-          [328, 64, 1.4],
-          [321, 56, 1.8],
-          [335, 56, 1.8],
-          [315, 44, 1.6],
-          [341, 44, 1.6],
-          [328, 45, 1.0],
-          [320, 32, 1.9],
-          [336, 32, 1.9],
-        ],
-        edges: [
-          [0, 1], [0, 2], [1, 2],
-          [1, 3], [2, 4], [3, 6], [4, 7], [6, 7],
-          [1, 5], [2, 5], [5, 6], [5, 7],
-        ],
-      },
-    ],
+    constellations: defaultSecrets.constellations,
     woodsSecrets: [
       {
         id: 'dark-angels-watcher',
