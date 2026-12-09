@@ -99,14 +99,14 @@ async function fetchJsonWithFallback(url, fallbackValue, validator) {
 }
 
 /**
- * Fetch all 6 site JSON content files in parallel with per-section fallback to FALLBACK_DATA.
+ * Fetch all site JSON content files in parallel with per-section fallback to FALLBACK_DATA.
  * @param {string} [baseUrl]
- * @returns {Promise<{ site: object, resume: object, projects: object, dice: object, secrets: object, writingsIndex: object }>}
+ * @returns {Promise<{ site: object, resume: object, projects: object, hikes: object, dice: object, secrets: object, writingsIndex: object }>}
  */
 export async function loadSiteContent(baseUrl = './content') {
   const base = String(baseUrl || './content').replace(/\/+$/, '');
 
-  const [site, resume, projects, dice, secrets, writingsIndex] = await Promise.all([
+  const [site, resume, projects, hikes, dice, secrets, writingsIndex] = await Promise.all([
     fetchJsonWithFallback(
       `${base}/site.json`,
       FALLBACK_DATA.site,
@@ -121,6 +121,11 @@ export async function loadSiteContent(baseUrl = './content') {
       `${base}/projects.json`,
       FALLBACK_DATA.projects,
       (d) => Boolean(d && Array.isArray(d.pins))
+    ),
+    fetchJsonWithFallback(
+      `${base}/hikes.json`,
+      FALLBACK_DATA.hikes,
+      (d) => Boolean(d && Array.isArray(d.hikes))
     ),
     fetchJsonWithFallback(
       `${base}/dice.json`,
@@ -143,6 +148,7 @@ export async function loadSiteContent(baseUrl = './content') {
     site,
     resume,
     projects,
+    hikes,
     dice,
     secrets,
     writingsIndex,

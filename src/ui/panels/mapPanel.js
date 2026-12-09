@@ -1,4 +1,11 @@
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
+import {
+  US_ATLAS_HEIGHT,
+  US_ATLAS_WIDTH,
+  US_STATES,
+  US_STATE_BY_CODE,
+  projectUsLatLon,
+} from '../../data/usAtlas.js';
 
 const MAP_CATEGORIES = [
   { id: 'all', label: 'All' },
@@ -12,6 +19,54 @@ const TYPE_LABELS = {
   trail: 'Trail',
   curiosity: 'Curiosity',
 };
+
+const HIKE_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'done', label: 'Completed' },
+  { id: 'wishlist', label: 'Want to Do' },
+];
+
+function computeStateViewBox(stateObj) {
+  if (!stateObj || !Array.isArray(stateObj.bbox)) {
+    return { x: 0, y: 0, w: US_ATLAS_WIDTH, h: US_ATLAS_HEIGHT };
+  }
+
+  let [minX, minY, maxX, maxY] = stateObj.bbox;
+
+  // Keep Alaska focused cleanly on mainland + southeast panhandle rather than far Aleutian outliers
+  if (stateObj.code === 'AK') {
+    minX = 24;
+    minY = 460;
+    maxX = 208;
+    maxY = 602;
+  }
+
+  const rawW = Math.max(26, maxX - minX);
+  const rawH = Math.max(20, maxY - minY);
+  const padX = Math.max(22, rawW * 0.34);
+  const padY = Math.max(18, rawH * 0.34);
+
+  let w = rawW + padX * 2;
+  let h = rawH + padY * 2;
+
+  const targetAspect = US_ATLAS_WIDTH / US_ATLAS_HEIGHT;
+  if (w / h > targetAspect) {
+    h = w / targetAspect;
+  } else {
+    w = h * targetAspect;
+  }
+
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  let x = cx - w * 0.5;
+  let y = cy - h * 0.5;
+
+  // Keep viewBox inside reasonable bounds around the map
+  x = Math.max(-24, Math.min(US_ATLAS_WIDTH - w + 24, x));
+  y = Math.max(-20, Math.min(US_ATLAS_HEIGHT - h + 20, y));
+
+  return { x, y, w, h };
+}
 
 function buildTopoSvgMarkup(uvLayerOn) {
   const uvOpacity = uvLayerOn ? '0.92' : '0';
@@ -79,31 +134,579 @@ function buildTopoSvgMarkup(uvLayerOn) {
   `;
 }
 
+function normalizeHikes(hikesData) {
+  const raw = Array.isArray(hikesData?.hikes) ? hikesData.hikes : [];
+  return raw
+    .map((h, idx) => {
+      const state = String(h.state || '').trim().toUpperCase();
+      const stateObj = US_STATE_BY_CODE.get(state) || null;
+      const projected = projectUsLatLon(h.lat, h.lon) || (stateObj ? stateObj.labelPos : null);
+      if (!stateObj || !projected) return null;
+      return {
+        ...h,
+        id: String(h.id || `hike-${idx + 1}`),
+        state,
+        stateName: stateObj.name,
+        area: String(h.area || h.title || 'Trail Area').trim(),
+        status: h.status === 'wishlist' ? 'wishlist' : 'done',
+        x: projected[0],
+        y: projected[1],
+      };
+    })
+    .filter(Boolean);
+}
+
 /**
- * Render the Interactive Topographical Map panel (from flat boulder topo map prop).
+ * Render the Map panel with two tabs:
+ *  - US Trail Atlas (default): 50-state Albers USA SVG map with State -> Area -> Hike drill-down
+ *  - Camp Topo: interactive clearing contour map with projects, trails, curiosities & UV ink layer
  */
 export function renderMapPanel(
   container,
-  { projects, initialUvOn = false, onNavigateHash }
+  { projects, hikes, initialView = 'atlas', initialUvOn = false, onNavigateHash }
 ) {
   if (!container) return;
 
-  const data = projects || {};
-  const allPins = Array.isArray(data.pins) ? data.pins : [];
+  const topoData = projects || {};
+  const allTopoPins = Array.isArray(topoData.pins) ? topoData.pins : [];
 
-  let activeCategory = 'all';
+  const atlasData = hikes || {};
+  const allHikes = normalizeHikes(atlasData);
+
+  // View state
+  let activeView = initialView === 'topo' ? 'topo' : 'atlas';
   let uvLayerOn = Boolean(initialUvOn);
+
+  // Camp Topo state
+  let activeCategory = 'all';
   let selectedPinId = null;
 
-  const getVisiblePins = () =>
-    allPins.filter((pin) => {
+  // US Trail Atlas state
+  let hikeStatusFilter = 'all'; // 'all' | 'done' | 'wishlist'
+  let selectedStateCode = null;
+  let selectedAreaName = null;
+  let selectedHikeId = null;
+
+  const getVisibleTopoPins = () =>
+    allTopoPins.filter((pin) => {
       if (pin.uvOnly && !uvLayerOn) return false;
       if (activeCategory !== 'all' && pin.type !== activeCategory) return false;
       return true;
     });
 
-  const renderDetailHtml = () => {
-    const visiblePins = getVisiblePins();
+  const getVisibleHikes = () =>
+    allHikes.filter((h) => {
+      if (hikeStatusFilter !== 'all' && h.status !== hikeStatusFilter) return false;
+      return true;
+    });
+
+  const groupAreasInState = (stateHikes) => {
+    const map = new Map();
+    for (const h of stateHikes) {
+      const key = h.area;
+      if (!map.has(key)) {
+        map.set(key, {
+          name: key,
+          hikes: [],
+          doneCount: 0,
+          wishlistCount: 0,
+          x: 0,
+          y: 0,
+        });
+      }
+      const grp = map.get(key);
+      grp.hikes.push(h);
+      if (h.status === 'done') grp.doneCount += 1;
+      else grp.wishlistCount += 1;
+      grp.x += h.x;
+      grp.y += h.y;
+    }
+    const list = Array.from(map.values()).map((g) => ({
+      ...g,
+      x: g.x / g.hikes.length,
+      y: g.y / g.hikes.length,
+    }));
+    list.sort((a, b) => b.doneCount - a.doneCount || a.name.localeCompare(b.name));
+    return list;
+  };
+
+  /* ------------------------------------------------------------------------
+   * US Trail Atlas rendering
+   * ---------------------------------------------------------------------- */
+  const buildUsAtlasSvg = (visibleHikes) => {
+    const stateObj = selectedStateCode ? US_STATE_BY_CODE.get(selectedStateCode) : null;
+    const vb = computeStateViewBox(stateObj);
+    const zoomRatio = vb.w / US_ATLAS_WIDTH; // 1.0 at full US, ~0.18..0.35 when zoomed into a state
+    const isZoomed = Boolean(stateObj);
+
+    // Aggregate per-state counts for styling
+    const stateStats = new Map();
+    for (const h of visibleHikes) {
+      const cur = stateStats.get(h.state) || { done: 0, wishlist: 0, total: 0 };
+      cur.total += 1;
+      if (h.status === 'done') cur.done += 1;
+      else cur.wishlist += 1;
+      stateStats.set(h.state, cur);
+    }
+
+    const strokeW = (isZoomed ? 1.15 : 0.95) * zoomRatio;
+    const selectedStrokeW = 2.1 * zoomRatio;
+
+    const statesPaths = US_STATES.map((st) => {
+      const stats = stateStats.get(st.code);
+      const isSelected = st.code === selectedStateCode;
+      const classes = ['us-state'];
+      if (stats?.done > 0) classes.push('has-done');
+      if (stats?.wishlist > 0) classes.push('has-wishlist');
+      if (isSelected) classes.push('is-selected');
+      if (isZoomed && !isSelected) classes.push('is-dimmed');
+
+      const summaryLabel = stats
+        ? `${st.name} (${stats.done} completed${stats.wishlist ? `, ${stats.wishlist} want to do` : ''})`
+        : `${st.name} (no hikes logged yet)`;
+
+      return `
+        <path
+          class="${classes.join(' ')}"
+          d="${st.d}"
+          data-us-state="${st.code}"
+          tabindex="0"
+          role="button"
+          aria-label="${escapeHtml(summaryLabel)}"
+          aria-pressed="${isSelected}"
+          stroke-width="${(isSelected ? selectedStrokeW : strokeW).toFixed(2)}"
+        >
+          <title>${escapeHtml(summaryLabel)}</title>
+        </path>
+      `;
+    }).join('');
+
+    // Subtle state code labels (for active states in US view, or selected state in zoom view)
+    const stateLabels = US_STATES.filter((st) =>
+      isZoomed ? st.code === selectedStateCode : stateStats.has(st.code)
+    )
+      .map((st) => {
+        const fontSize = (isZoomed ? 14 : 10.5) * zoomRatio;
+        const [lx, ly] = st.labelPos;
+        return `
+          <text
+            class="us-state-label${isZoomed ? ' is-zoomed' : ''}"
+            x="${lx.toFixed(1)}"
+            y="${ly.toFixed(1)}"
+            font-size="${fontSize.toFixed(2)}"
+            text-anchor="middle"
+            dominant-baseline="central"
+            pointer-events="none"
+          >${escapeHtml(isZoomed ? st.name.toUpperCase() : st.code)}</text>
+        `;
+      })
+      .join('');
+
+    // Render pins: in US view show all visible hikes; in State view show pins for selected state with crisp area labels
+    const pinsToPlot = isZoomed
+      ? visibleHikes.filter((h) => h.state === selectedStateCode)
+      : visibleHikes;
+
+    const pinR = (isZoomed ? 7.2 : 6.4) * zoomRatio;
+    const hitR = (isZoomed ? 16 : 13) * zoomRatio;
+    const labelFontSize = 11.2 * zoomRatio;
+    const labelOffsetX = 11.5 * zoomRatio;
+
+    // Compute clean non-overlapping label positions for zoomed state pins
+    const labelMetaById = new Map();
+    if (isZoomed && pinsToPlot.length > 0) {
+      const sorted = [...pinsToPlot].sort((a, b) => a.y - b.y || a.x - b.x);
+      const minGapY = 14.5 * zoomRatio;
+      const placed = [];
+      for (const h of sorted) {
+        // Prefer placing label to the left if pin is in right third OR has another pin just to its right
+        const hasRightNeighbor = sorted.some(
+          (o) => o.id !== h.id && o.x > h.x && o.x - h.x < 115 * zoomRatio && Math.abs(o.y - h.y) < 30 * zoomRatio
+        );
+        const placeLeft = h.x > vb.x + vb.w * 0.64 || hasRightNeighbor;
+        let ly = h.y + 0.8 * zoomRatio;
+        for (const p of placed) {
+          if (p.placeLeft === placeLeft && Math.abs(ly - p.ly) < minGapY && Math.abs(h.x - p.x) < 110 * zoomRatio) {
+            ly = p.ly + minGapY;
+          }
+        }
+        placed.push({ x: h.x, ly, placeLeft });
+        labelMetaById.set(h.id, {
+          textAnchor: placeLeft ? 'end' : 'start',
+          lx: placeLeft ? h.x - labelOffsetX : h.x + labelOffsetX,
+          ly,
+        });
+      }
+    }
+
+    const pinsMarkup = pinsToPlot
+      .map((h) => {
+        const isDone = h.status === 'done';
+        const isSelected = h.id === selectedHikeId || (selectedAreaName && h.area === selectedAreaName);
+        const cls = [
+          'us-pin',
+          isDone ? 'us-pin--done' : 'us-pin--wishlist',
+          isSelected ? 'is-selected' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        const lm = labelMetaById.get(h.id) || {
+          textAnchor: 'start',
+          lx: h.x + labelOffsetX,
+          ly: h.y + 0.8 * zoomRatio,
+        };
+
+        return `
+          <g
+            class="${cls}"
+            data-us-hike="${escapeHtml(h.id)}"
+            data-us-hike-state="${escapeHtml(h.state)}"
+            data-us-hike-area="${escapeHtml(h.area)}"
+            tabindex="0"
+            role="button"
+            aria-label="${escapeHtml(`${h.area} — ${h.title} (${isDone ? 'Completed' : 'Want to Do'})`)}"
+          >
+            <title>${escapeHtml(`${h.area} (${h.state}) · ${isDone ? 'Completed' : 'Want to Do'}`)}</title>
+            <circle class="us-pin-hit" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="${hitR.toFixed(2)}" fill="transparent" />
+            <circle
+              class="us-pin-halo"
+              cx="${h.x.toFixed(1)}"
+              cy="${h.y.toFixed(1)}"
+              r="${(pinR * 1.85).toFixed(2)}"
+            />
+            <circle
+              class="us-pin-dot"
+              cx="${h.x.toFixed(1)}"
+              cy="${h.y.toFixed(1)}"
+              r="${pinR.toFixed(2)}"
+              stroke-width="${(1.8 * zoomRatio).toFixed(2)}"
+            />
+            ${
+              isZoomed
+                ? `<text
+                    class="us-pin-label"
+                    x="${lm.lx.toFixed(1)}"
+                    y="${lm.ly.toFixed(1)}"
+                    font-size="${labelFontSize.toFixed(2)}"
+                    text-anchor="${lm.textAnchor}"
+                    dominant-baseline="central"
+                    stroke-width="${(3.2 * zoomRatio).toFixed(2)}"
+                  >${escapeHtml(h.area)}</text>`
+                : ''
+            }
+          </g>
+        `;
+      })
+      .join('');
+
+    const gridStep = (isZoomed ? 24 : 56);
+
+    return `
+      <svg
+        class="us-atlas-svg${isZoomed ? ' is-zoomed' : ''}"
+        viewBox="${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="${escapeHtml(stateObj ? `${stateObj.name} trail map` : 'United States interactive trail map')}"
+      >
+        <defs>
+          <pattern id="us-topo-grid" width="${gridStep}" height="${gridStep}" patternUnits="userSpaceOnUse">
+            <path d="M ${gridStep} 0 L 0 0 0 ${gridStep}" fill="none" stroke="rgba(234,226,213,0.045)" stroke-width="${(0.8 * zoomRatio).toFixed(2)}" />
+          </pattern>
+        </defs>
+        <rect x="${(vb.x - 40).toFixed(1)}" y="${(vb.y - 40).toFixed(1)}" width="${(vb.w + 80).toFixed(1)}" height="${(vb.h + 80).toFixed(1)}" fill="url(#us-topo-grid)" />
+        <g class="us-states-layer">${statesPaths}</g>
+        <g class="us-labels-layer">${stateLabels}</g>
+        <g class="us-pins-layer">${pinsMarkup}</g>
+      </svg>
+    `;
+  };
+
+  const renderUsAtlasSidebar = (visibleHikes) => {
+    const stateObj = selectedStateCode ? US_STATE_BY_CODE.get(selectedStateCode) : null;
+    const totalDone = allHikes.filter((h) => h.status === 'done').length;
+    const totalWishlist = allHikes.filter((h) => h.status === 'wishlist').length;
+    const completedStatesCount = new Set(
+      allHikes.filter((h) => h.status === 'done').map((h) => h.state)
+    ).size;
+
+    // Level 3: Specific hike selected
+    const selectedHike = selectedHikeId
+      ? visibleHikes.find((h) => h.id === selectedHikeId) || null
+      : null;
+
+    if (selectedHike && stateObj) {
+      const isDone = selectedHike.status === 'done';
+      const stateHikes = visibleHikes.filter((h) => h.state === stateObj.code);
+      const areaHikes = stateHikes.filter((h) => h.area === selectedHike.area);
+      const otherAreas = groupAreasInState(stateHikes).filter((a) => a.name !== selectedHike.area);
+      const imgSrc = sanitizeUrl(selectedHike.image, { allowMailto: false });
+      const highlights = Array.isArray(selectedHike.highlights) ? selectedHike.highlights : [];
+      const tags = Array.isArray(selectedHike.tags) ? selectedHike.tags : [];
+      const showUvNote = Boolean(selectedHike.uvNote && uvLayerOn);
+
+      return `
+        <aside class="pin-detail us-sidebar" data-selected-hike="${escapeHtml(selectedHike.id)}" aria-live="polite">
+          <div class="us-breadcrumb">
+            <button class="us-crumb-btn" type="button" data-us-reset>All US</button>
+            <span class="us-crumb-sep" aria-hidden="true">/</span>
+            <button class="us-crumb-btn" type="button" data-us-select-state="${escapeHtml(stateObj.code)}">${escapeHtml(stateObj.name)}</button>
+            <span class="us-crumb-sep" aria-hidden="true">/</span>
+            <span class="us-crumb-current">${escapeHtml(selectedHike.area)}</span>
+          </div>
+
+          <div class="resume-item-head" style="margin-bottom: 8px; align-items:center;">
+            <span class="us-status-badge ${isDone ? 'is-done' : 'is-wishlist'}">
+              ${isDone ? 'Completed' : 'Want to Do'}
+            </span>
+            <span class="resume-meta">${escapeHtml(selectedHike.state)} · ${selectedHike.lat.toFixed(2)}°N, ${Math.abs(selectedHike.lon).toFixed(2)}°W</span>
+          </div>
+
+          ${
+            imgSrc
+              ? `<img class="pin-image" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(selectedHike.title)}" loading="lazy" decoding="async" />`
+              : ''
+          }
+
+          <h3 class="resume-headline" style="margin-bottom:4px;">${escapeHtml(selectedHike.title)}</h3>
+          <div class="resume-meta" style="margin-bottom:12px;">
+            <span>${escapeHtml(selectedHike.area)}</span>
+            ${selectedHike.elevation ? ` · <span>${escapeHtml(selectedHike.elevation)}</span>` : ''}
+            ${selectedHike.distance ? ` · <span>${escapeHtml(selectedHike.distance)}</span>` : ''}
+          </div>
+
+          <p class="interest-detail" style="color:var(--text-bone); margin-bottom:12px;">${escapeHtml(selectedHike.summary || '')}</p>
+
+          ${
+            highlights.length
+              ? `<ul class="resume-points" style="margin-bottom:12px;">${highlights.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}</ul>`
+              : ''
+          }
+
+          ${
+            tags.length
+              ? `<div class="chip-row" style="margin-bottom:12px;">${tags.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join('')}</div>`
+              : ''
+          }
+
+          ${
+            showUvNote
+              ? `<div class="pin-uv-note" style="margin-bottom:12px;"><strong>UV Margin Note:</strong> ${escapeHtml(selectedHike.uvNote)}</div>`
+              : ''
+          }
+
+          ${
+            areaHikes.length > 1
+              ? `
+                <div class="us-sublist">
+                  <span class="panel-kicker">MORE TRAILS IN ${escapeHtml(selectedHike.area.toUpperCase())}</span>
+                  <div class="map-waypoint-list">
+                    ${areaHikes
+                      .map(
+                        (ah) => `
+                          <button class="btn-ghost us-list-btn${ah.id === selectedHike.id ? ' is-current' : ''}" type="button" data-us-open-hike="${escapeHtml(ah.id)}">
+                            <span>${escapeHtml(ah.title)}</span>
+                            <span class="us-mini-dot ${ah.status === 'done' ? 'is-done' : 'is-wishlist'}"></span>
+                          </button>
+                        `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              `
+              : ''
+          }
+
+          ${
+            otherAreas.length > 0
+              ? `
+                <div class="us-sublist">
+                  <span class="panel-kicker">OTHER AREAS IN ${escapeHtml(stateObj.name.toUpperCase())}</span>
+                  <div class="map-waypoint-list">
+                    ${otherAreas
+                      .map(
+                        (a) => `
+                          <button class="btn-ghost us-list-btn" type="button" data-us-open-area="${escapeHtml(a.name)}">
+                            <span>${escapeHtml(a.name)}</span>
+                            <span class="resume-meta">${a.hikes.length} ${a.hikes.length === 1 ? 'pin' : 'pins'}</span>
+                          </button>
+                        `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              `
+              : ''
+          }
+        </aside>
+      `;
+    }
+
+    // Level 2: State selected (showing Areas inside this state, or Area drill-down if multi-hike area selected)
+    if (stateObj) {
+      const stateHikes = visibleHikes.filter((h) => h.state === stateObj.code);
+      const areas = groupAreasInState(stateHikes);
+
+      if (selectedAreaName) {
+        const areaHikes = stateHikes.filter((h) => h.area === selectedAreaName);
+        if (areaHikes.length > 0) {
+          return `
+            <aside class="pin-detail us-sidebar" aria-live="polite">
+              <div class="us-breadcrumb">
+                <button class="us-crumb-btn" type="button" data-us-reset>All US</button>
+                <span class="us-crumb-sep" aria-hidden="true">/</span>
+                <button class="us-crumb-btn" type="button" data-us-select-state="${escapeHtml(stateObj.code)}">${escapeHtml(stateObj.name)}</button>
+                <span class="us-crumb-sep" aria-hidden="true">/</span>
+                <span class="us-crumb-current">${escapeHtml(selectedAreaName)}</span>
+              </div>
+              <span class="panel-kicker">${escapeHtml(stateObj.name.toUpperCase())} AREA</span>
+              <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(selectedAreaName)}</h3>
+              <div class="map-waypoint-list" style="margin-top:12px;">
+                ${areaHikes
+                  .map(
+                    (h) => `
+                      <button class="btn-ghost us-list-btn" type="button" data-us-open-hike="${escapeHtml(h.id)}">
+                        <span>${escapeHtml(h.title)}</span>
+                        <span class="us-status-pill ${h.status === 'done' ? 'is-done' : 'is-wishlist'}">${h.status === 'done' ? 'Done' : 'Wishlist'}</span>
+                      </button>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </aside>
+          `;
+        }
+      }
+
+      const doneInState = stateHikes.filter((h) => h.status === 'done').length;
+      const wishInState = stateHikes.filter((h) => h.status === 'wishlist').length;
+
+      return `
+        <aside class="pin-detail us-sidebar" data-selected-state="${escapeHtml(stateObj.code)}" aria-live="polite">
+          <div class="us-breadcrumb">
+            <button class="us-crumb-btn" type="button" data-us-reset>← All 50 States</button>
+            <span class="us-crumb-sep" aria-hidden="true">/</span>
+            <span class="us-crumb-current">${escapeHtml(stateObj.name)}</span>
+          </div>
+
+          <span class="panel-kicker">STATE TRAIL LOG · ${escapeHtml(stateObj.code)}</span>
+          <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(stateObj.name)}</h3>
+
+          ${
+            areas.length > 0
+              ? `
+                <div class="chip-row" style="margin-bottom:12px;">
+                  ${doneInState ? `<span class="chip">${doneInState} completed</span>` : ''}
+                  ${wishInState ? `<span class="chip">${wishInState} want to do</span>` : ''}
+                  <span class="chip">${areas.length} ${areas.length === 1 ? 'area' : 'areas'}</span>
+                </div>
+                <p class="interest-detail" style="margin-bottom:10px;">Select an area or park on the map or below to inspect trail notes:</p>
+                <div class="map-waypoint-list" style="margin-bottom:12px;">
+                  ${areas
+                    .map(
+                      (a) => `
+                        <button class="btn-ghost us-list-btn" type="button" data-us-open-area="${escapeHtml(a.name)}">
+                          <span class="us-list-main">
+                            <strong>${escapeHtml(a.name)}</strong>
+                            ${a.hikes[0]?.elevation ? `<small>${escapeHtml(a.hikes[0].elevation)}</small>` : ''}
+                          </span>
+                          <span class="us-status-pill ${a.doneCount > 0 ? 'is-done' : 'is-wishlist'}">
+                            ${a.doneCount > 0 && a.wishlistCount > 0 ? `${a.doneCount}✓ / ${a.wishlistCount}◎` : a.doneCount > 0 ? 'Done' : 'Want to Do'}
+                          </span>
+                        </button>
+                      `
+                    )
+                    .join('')}
+                </div>
+              `
+              : `
+                <p class="interest-detail" style="margin:10px 0 14px;">
+                  No ${hikeStatusFilter === 'all' ? '' : hikeStatusFilter === 'done' ? 'completed ' : 'wishlist '}trails logged in ${escapeHtml(stateObj.name)} yet.
+                </p>
+                <p class="resume-meta" style="margin:0 0 12px;">
+                  Add a hike anytime in <code>public/content/hikes.json</code> using <code>"state": "${escapeHtml(stateObj.code)}"</code> with its lat/lon coordinates.
+                </p>
+                <button class="btn-ghost" type="button" data-us-reset>← Back to Full US Map</button>
+              `
+          }
+        </aside>
+      `;
+    }
+
+    // Level 1: National US Overview
+    const byState = new Map();
+    for (const h of visibleHikes) {
+      if (!byState.has(h.state)) {
+        byState.set(h.state, {
+          code: h.state,
+          name: h.stateName,
+          areas: new Set(),
+          done: 0,
+          wishlist: 0,
+        });
+      }
+      const entry = byState.get(h.state);
+      entry.areas.add(h.area);
+      if (h.status === 'done') entry.done += 1;
+      else entry.wishlist += 1;
+    }
+
+    const activeStates = Array.from(byState.values()).sort(
+      (a, b) => (b.done > 0) - (a.done > 0) || b.done - a.done || a.name.localeCompare(b.name)
+    );
+
+    return `
+      <aside class="pin-detail us-sidebar" aria-live="polite">
+        <span class="panel-kicker">UNITED STATES TRAIL LOG</span>
+        <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(atlasData.atlasTitle || 'US Trail Atlas')}</h3>
+        <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml(atlasData.atlasSubtitle || 'Click any state to zoom in by area, or select a trail pin directly.')}</p>
+
+        <div class="chip-row" style="margin-bottom:12px;">
+          <span class="chip">${totalDone} completed</span>
+          <span class="chip">${totalWishlist} want to do</span>
+          <span class="chip">${completedStatesCount} states hiked</span>
+        </div>
+
+        <div class="us-legend" style="margin-bottom:12px;">
+          <span class="us-legend-item"><span class="us-mini-dot is-done"></span>Completed</span>
+          <span class="us-legend-item"><span class="us-mini-dot is-wishlist"></span>Want to Do</span>
+        </div>
+
+        <div class="map-waypoint-list" style="margin-bottom:12px;">
+          ${activeStates
+            .map(
+              (st) => `
+                <button
+                  class="btn-ghost us-list-btn"
+                  type="button"
+                  data-us-select-state="${escapeHtml(st.code)}"
+                >
+                  <span class="us-list-main">
+                    <strong>${escapeHtml(st.name)}</strong>
+                    <small>${escapeHtml(Array.from(st.areas).join(' · '))}</small>
+                  </span>
+                  <span class="us-status-pill ${st.done > 0 ? 'is-done' : 'is-wishlist'}">
+                    ${st.done > 0 ? `${st.done} Done` : `${st.wishlist} Plan`}
+                  </span>
+                </button>
+              `
+            )
+            .join('')}
+        </div>
+
+        <p class="resume-meta" style="margin:0;">
+          Tip: Click any of the 50 states to zoom in, then pick an area or park pin. Add new hikes in <code>public/content/hikes.json</code>.
+        </p>
+      </aside>
+    `;
+  };
+
+  /* ------------------------------------------------------------------------
+   * Camp Topo rendering (existing clearing map with projects + UV layer)
+   * ---------------------------------------------------------------------- */
+  const renderTopoDetailHtml = () => {
+    const visiblePins = getVisibleTopoPins();
     const selected = visiblePins.find((p) => p.id === selectedPinId) || null;
 
     if (!selected) {
@@ -126,8 +729,8 @@ export function renderMapPanel(
       return `
         <aside class="pin-detail" aria-live="polite">
           <span class="panel-kicker">TOPOGRAPHIC FIELD MAP</span>
-          <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(data.mapTitle || 'Camp Topo Map')}</h3>
-          <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml(data.mapSubtitle || 'Select any contour pin to inspect projects, trails, and field curiosities.')}</p>
+          <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(topoData.mapTitle || 'Camp Topo Map')}</h3>
+          <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml(topoData.mapSubtitle || 'Select any contour pin to inspect projects, trails, and field curiosities.')}</p>
           <div class="chip-row" style="margin-bottom:12px;">
             <span class="chip">${visiblePins.length} pins visible</span>
             <span class="chip">${uvLayerOn ? 'UV ink layer active' : 'Standard ink layer'}</span>
@@ -211,8 +814,207 @@ export function renderMapPanel(
     `;
   };
 
+  /* ------------------------------------------------------------------------
+   * Main render & event wiring
+   * ---------------------------------------------------------------------- */
+  const openState = (code) => {
+    if (!US_STATE_BY_CODE.has(code)) return;
+    selectedStateCode = code;
+    selectedAreaName = null;
+    selectedHikeId = null;
+    render();
+  };
+
+  const openArea = (areaName) => {
+    const visibleHikes = getVisibleHikes();
+    const matches = visibleHikes.filter(
+      (h) => (!selectedStateCode || h.state === selectedStateCode) && h.area === areaName
+    );
+    if (matches.length === 0) return;
+    selectedStateCode = matches[0].state;
+    selectedAreaName = areaName;
+    selectedHikeId = matches.length === 1 ? matches[0].id : null;
+    render();
+  };
+
+  const openHike = (hikeId) => {
+    const target = getVisibleHikes().find((h) => h.id === hikeId);
+    if (!target) return;
+    selectedStateCode = target.state;
+    selectedAreaName = target.area;
+    selectedHikeId = target.id;
+    render();
+  };
+
   const render = () => {
-    const visiblePins = getVisiblePins();
+    const viewSwitcherHtml = `
+      <div class="map-view-tabs" role="tablist" aria-label="Map view mode">
+        <button
+          class="map-view-tab${activeView === 'atlas' ? ' is-active' : ''}"
+          type="button"
+          role="tab"
+          data-map-view="atlas"
+          aria-selected="${activeView === 'atlas'}"
+        >
+          US Trail Atlas
+        </button>
+        <button
+          class="map-view-tab${activeView === 'topo' ? ' is-active' : ''}"
+          type="button"
+          role="tab"
+          data-map-view="topo"
+          aria-selected="${activeView === 'topo'}"
+        >
+          Camp Topo
+        </button>
+      </div>
+    `;
+
+    if (activeView === 'atlas') {
+      const visibleHikes = getVisibleHikes();
+      if (selectedHikeId && !visibleHikes.some((h) => h.id === selectedHikeId)) {
+        selectedHikeId = null;
+      }
+
+      const doneCount = allHikes.filter((h) => h.status === 'done').length;
+      const wishCount = allHikes.filter((h) => h.status === 'wishlist').length;
+
+      const statusFiltersHtml = HIKE_FILTERS.map((f) => {
+        const active = f.id === hikeStatusFilter;
+        const count =
+          f.id === 'all' ? allHikes.length : f.id === 'done' ? doneCount : wishCount;
+        return `<button class="filter-pill${active ? ' is-active' : ''}" type="button" data-hike-filter="${f.id}" aria-pressed="${active}">${escapeHtml(f.label)} <span class="filter-count">(${count})</span></button>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="map-header-row">
+          ${viewSwitcherHtml}
+          <button
+            class="btn-uv"
+            type="button"
+            data-map-uv-toggle
+            aria-pressed="${uvLayerOn}"
+          >
+            ${uvLayerOn ? 'UV Trail Layer: On' : 'UV Trail Layer'}
+          </button>
+        </div>
+
+        <div class="map-toolbar">
+          <div class="filter-bar" role="group" aria-label="Filter hikes by completion status">
+            ${statusFiltersHtml}
+          </div>
+          ${
+            selectedStateCode
+              ? `<button class="btn-ghost" type="button" data-us-reset style="min-height:34px; padding:5px 12px;">← Full US Map</button>`
+              : ''
+          }
+        </div>
+
+        <div class="map-layout map-layout--atlas">
+          <div class="topo-stage topo-stage--atlas${uvLayerOn ? ' is-uv-layer' : ''}" data-us-atlas-stage role="region" aria-label="Interactive United States trail map">
+            ${buildUsAtlasSvg(visibleHikes)}
+            <div class="us-stage-caption">
+              ${
+                selectedStateCode
+                  ? `${escapeHtml(US_STATE_BY_CODE.get(selectedStateCode)?.name || selectedStateCode)} · Click a pin or area to inspect`
+                  : 'ALBERS USA · Click any state to zoom in'
+              }
+            </div>
+          </div>
+          ${renderUsAtlasSidebar(visibleHikes)}
+        </div>
+      `;
+
+      attachImageFallbacks(container);
+
+      container.querySelectorAll('[data-map-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeView = btn.getAttribute('data-map-view') === 'topo' ? 'topo' : 'atlas';
+          render();
+        });
+      });
+
+      container.querySelectorAll('[data-hike-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hikeStatusFilter = btn.getAttribute('data-hike-filter') || 'all';
+          render();
+        });
+      });
+
+      const uvBtn = container.querySelector('[data-map-uv-toggle]');
+      if (uvBtn) {
+        uvBtn.addEventListener('click', () => {
+          uvLayerOn = !uvLayerOn;
+          render();
+        });
+      }
+
+      container.querySelectorAll('[data-us-reset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedStateCode = null;
+          selectedAreaName = null;
+          selectedHikeId = null;
+          render();
+        });
+      });
+
+      container.querySelectorAll('[data-us-select-state]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-us-select-state');
+          if (code) openState(code);
+        });
+      });
+
+      container.querySelectorAll('[data-us-open-area]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const areaName = btn.getAttribute('data-us-open-area');
+          if (areaName) openArea(areaName);
+        });
+      });
+
+      container.querySelectorAll('[data-us-open-hike]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hid = btn.getAttribute('data-us-open-hike');
+          if (hid) openHike(hid);
+        });
+      });
+
+      const atlasStage = container.querySelector('[data-us-atlas-stage]');
+      if (atlasStage) {
+        const handleStageActivate = (target) => {
+          const hikeEl = target?.closest?.('[data-us-hike]');
+          if (hikeEl) {
+            const hid = hikeEl.getAttribute('data-us-hike');
+            if (hid) openHike(hid);
+            return;
+          }
+          const stateEl = target?.closest?.('[data-us-state]');
+          if (stateEl) {
+            const code = stateEl.getAttribute('data-us-state');
+            if (code) openState(code);
+          }
+        };
+
+        atlasStage.addEventListener('click', (e) => {
+          handleStageActivate(e.target);
+        });
+
+        atlasStage.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            const interactive = e.target?.closest?.('[data-us-hike], [data-us-state]');
+            if (interactive) {
+              e.preventDefault();
+              handleStageActivate(interactive);
+            }
+          }
+        });
+      }
+
+      return;
+    }
+
+    // Camp Topo tab
+    const visiblePins = getVisibleTopoPins();
     if (selectedPinId && !visiblePins.some((p) => p.id === selectedPinId)) {
       selectedPinId = null;
     }
@@ -222,7 +1024,7 @@ export function renderMapPanel(
       return `<button class="filter-pill${active ? ' is-active' : ''}" type="button" data-map-filter="${cat.id}" aria-pressed="${active}">${escapeHtml(cat.label)}</button>`;
     }).join('');
 
-    const pinsHtml = allPins
+    const pinsHtml = allTopoPins
       .map((pin) => {
         const matchesCat = activeCategory === 'all' || pin.type === activeCategory;
         if (!matchesCat) return '';
@@ -258,10 +1060,8 @@ export function renderMapPanel(
       .join('');
 
     container.innerHTML = `
-      <div class="map-toolbar">
-        <div class="filter-bar" role="group" aria-label="Filter map pins by category">
-          ${filtersHtml}
-        </div>
+      <div class="map-header-row">
+        ${viewSwitcherHtml}
         <button
           class="btn-uv"
           type="button"
@@ -272,16 +1072,29 @@ export function renderMapPanel(
         </button>
       </div>
 
+      <div class="map-toolbar">
+        <div class="filter-bar" role="group" aria-label="Filter map pins by category">
+          ${filtersHtml}
+        </div>
+      </div>
+
       <div class="map-layout">
         <div class="topo-stage${uvLayerOn ? ' is-uv-layer' : ''}" data-topo-stage role="region" aria-label="Interactive topographic map">
           ${buildTopoSvgMarkup(uvLayerOn)}
           ${pinsHtml}
         </div>
-        ${renderDetailHtml()}
+        ${renderTopoDetailHtml()}
       </div>
     `;
 
     attachImageFallbacks(container);
+
+    container.querySelectorAll('[data-map-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeView = btn.getAttribute('data-map-view') === 'topo' ? 'topo' : 'atlas';
+        render();
+      });
+    });
 
     container.querySelectorAll('[data-map-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {

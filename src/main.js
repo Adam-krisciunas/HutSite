@@ -12,6 +12,7 @@ import { CampEnvironment } from './scene/environment.js';
 import { CampfireSystem } from './scene/campfire.js';
 import { CampProps } from './scene/props.js';
 import { UvSystem, uvUniforms } from './scene/uvSystem.js';
+import { initStarChart } from './ui/starChart.js';
 import { SkySystem } from './scene/sky.js';
 import { EasterEggsSystem } from './scene/easterEggs.js';
 import { loadCustomModels } from './scene/modelLoader.js';
@@ -104,7 +105,11 @@ function parseRouteFromHash(rawHash) {
   if (head === 'writings') {
     return { panelId: 'writings', slug: parts[1] ? safeDecodeUriComponent(parts[1]) : null };
   }
-  if (head === 'resume' || head === 'personal' || head === 'map' || head === 'dice') {
+  if (head === 'map') {
+    const sub = parts[1] ? safeDecodeUriComponent(parts[1]).toLowerCase() : null;
+    return { panelId: 'map', slug: sub === 'topo' ? 'topo' : null };
+  }
+  if (head === 'resume' || head === 'personal' || head === 'dice') {
     return { panelId: head, slug: null };
   }
   return null;
@@ -323,12 +328,15 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('map');
       const body = modal.open({
         panelId: 'map',
-        kicker: 'TOPOGRAPHICAL MAP // PROJECTS & TRAILS',
-        title: content.projects?.mapTitle || 'Field & Project Topo',
+        kicker: 'TRAIL ATLAS & CAMP TOPO',
+        title: content.hikes?.atlasTitle || 'US Trail Atlas',
       });
-      if (updateHash) setUrlHash('#map');
+      const initialView = slug === 'topo' ? 'topo' : 'atlas';
+      if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
       renderMapPanel(body, {
         projects: content.projects,
+        hikes: content.hikes,
+        initialView,
         initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
         onNavigateHash: (hash) => {
           const route = parseRouteFromHash(hash);
@@ -571,6 +579,14 @@ async function bootstrapNightCamp() {
     });
   }
 
+  initStarChart(observation => {
+    if (!sky) return;
+    sky.dispose();
+    sky = new SkySystem(sceneManager.scene, content.secrets.constellations, uvUniforms, observation);
+    sky.group.position.copy(sceneManager.camera.position);
+    sceneManager.markActive();
+  }, webglAvailable ? setCameraAngles : null);
+
   // Build 3D scene if WebGL is available, otherwise show accessible 2D overview fallback
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
@@ -666,6 +682,7 @@ async function bootstrapNightCamp() {
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
       props.update(dt, elapsed);
       uvSystem.update(dt, elapsed, sceneManager.camera);
+      sky.group.position.copy(sceneManager.camera.position);
       sky.update(dt, elapsed, uvUniforms, reduced);
       easterEggs.update(dt, elapsed, uvUniforms);
     };

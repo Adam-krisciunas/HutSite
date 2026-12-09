@@ -587,3 +587,31 @@ body[data-fire-state="stoked"] #whisper-bar {
   box-shadow: 0 0 24px rgba(224, 122, 56, 0.16);
 }
 
+
+.star-chart summary { cursor: pointer; list-style: none; }
+.star-chart summary::-webkit-details-marker { display: none; }
+.chart-sheet {
+  position: absolute;
+  top: 100%;
+  right: var(--space-3);
+  width: min(21rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 9rem - var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  color: #f3eee4;
+  background: #121b19;
+  border: 1px solid #56615a;
+  border-radius: .85rem;
+  font-size: .87rem;
+  line-height: 1.45;
+}
+.chart-coordinates, .chart-actions { display: flex; gap: .6rem; }
+.chart-sheet label { display: grid; flex: 1; min-width: 0; gap: .2rem; margin-bottom: .55rem; }
+.chart-sheet input, .chart-sheet select {
+  width: 100%; min-width: 0; padding: .45rem; color-scheme: dark;
+  color: #f3eee4; background: #0b1311; border: 1px solid #52645a; border-radius: .3rem;
+}
+.chart-sheet p { margin: .7rem 0; }
+.chart-sheet .chart-note { font-size: .78rem; color: #c4cbc6; }
+@media print { .star-chart { display: none; } }

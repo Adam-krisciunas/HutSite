@@ -3,7 +3,7 @@
   "moniker": "AFTER THE TREELINE",
   "name": "Your Name",
   "tagline": "Software engineer, trail wanderer, and student of quiet systems.",
-  "location": "Pacific Northwest · Elev. 1,420 ft",
+  "location": "High Country Clearing · Sangre de Cristo Vibe",
   "status": "Open to thoughtful engineering work & interesting conversations",
   "email": "hello@yourdomain.com",
   "links": [
@@ -24,15 +24,15 @@
     }
   ],
   "bioParagraphs": [
-    "I build resilient web software, hike steep coastal trails in bad weather, and keep field notes on engineering craft, philosophy, and stories that stay with me longer than they should.",
-    "This clearing is my corner of the internet — part portfolio, part reading log, and part interactive workshop for ideas that deserve more texture than a static landing page.",
-    "When I step away from the keyboard, you will usually find me planning an overnight ridge loop, slowly glazing a 28mm miniature at a quiet desk, or prepping a wilderness hex-crawl for Thursday night tabletop sessions."
+    "I build resilient web software, chase steep ridge trails from Appalachian gorges to high-country Western canyons, and keep field notes on engineering craft, philosophy, and stories that stay with me longer than they should.",
+    "This clearing is my corner of the internet — part portfolio, part reading log, and part interactive workshop inspired by starry backcountry nights under tall pines with Baldy Mountain rising past the treeline.",
+    "When I step away from the keyboard, you will usually find me planning the next national park loop, slowly glazing a 28mm miniature at a quiet desk, or prepping a wilderness hex-crawl for Thursday night tabletop sessions."
   ],
   "interests": [
     {
       "label": "Trail Log",
-      "value": "PNW Ridges & Alpine Loops",
-      "detail": "Long switchbacks, mossy cedar basins, and thermos coffee above 4,000 ft in coastal mist."
+      "value": "Philmont High Country, Canyons & Appalachian Ridges",
+      "detail": "From Baldy Mountain in New Mexico to Zion, Bryce, Grand Canyon, the Smokies, Mammoth Cave, and New River Gorge."
     },
     {
       "label": "Warhammer 40k",
@@ -58,15 +58,15 @@
   "gallery": [
     {
       "src": "./images/gallery-cascade-ridge.svg",
-      "alt": "Layered alpine ridge silhouettes emerging through morning mist above timberline",
-      "caption": "Early climb above the marine layer — the switchbacks always make sense once the pines thin out.",
-      "location": "North Cascades, WA · 5,140 ft"
+      "alt": "Layered mountain ridge silhouettes emerging through morning mist above timberline",
+      "caption": "Climbing past the last ponderosas toward bare alpine scree — the switchbacks always make sense once the trees thin out.",
+      "location": "Baldy Mountain, Philmont NM · 12,441 ft"
     },
     {
       "src": "./images/gallery-starlight-camp.svg",
-      "alt": "Warm canvas A-frame tent glowing beneath tall hemlocks and a starry night sky",
-      "caption": "Camp pitched just past dusk with clear air, dry cedar kindling, and a Perseid streak overhead.",
-      "location": "Cedar Basin Bivouac · 3,420 ft"
+      "alt": "Warm canvas A-frame tent glowing beneath tall pines and a starry night sky",
+      "caption": "Camp pitched just past dusk with thin high-country air, dry kindling, and a Perseid streak overhead.",
+      "location": "Sangre de Cristo High Country · 9,800 ft"
     },
     {
       "src": "./images/gallery-miniatures.svg",
@@ -76,9 +76,9 @@
     },
     {
       "src": "./images/gallery-foxfire-trail.svg",
-      "alt": "Small bioluminescent forest mushrooms glowing softly along mossy cedar roots in the dark",
-      "caption": "Faint green foxfire glowing on damp cedar bark after an autumn storm — the seed idea for this site's UV flashlight.",
-      "location": "Olympic Peninsula · 1,180 ft"
+      "alt": "Small bioluminescent forest mushrooms glowing softly along mossy roots in the dark",
+      "caption": "Faint green foxfire glowing on damp Appalachian timber after an autumn storm — the seed idea for this site's UV flashlight.",
+      "location": "Great Smoky Mountains · 3,400 ft"
     }
   ]
 }
