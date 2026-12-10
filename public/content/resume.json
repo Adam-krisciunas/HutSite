@@ -1,30 +1,36 @@
 {
-  "headline": "Software Engineer & Systems Builder",
-  "summary": "Product-minded software engineer focused on resilient web architecture, interactive interfaces, and crisp developer tooling. Experienced taking ambiguous ideas from architecture sketches to fast, maintainable production systems.",
-  "location": "Pacific Northwest (Open to Remote & Hybrid)",
-  "email": "hello@yourdomain.com",
+  "headline": "Data Engineer & Systems Builder",
+  "summary": "Product minded, interested in robust systems and learning to be better",
+  "location": "Cincinnati, OH (Open to Remote & Hybrid)",
+  "email": "agkrisciunas@gmail.com",
   "experience": [
     {
-      "period": "2024 — Present",
-      "role": "Software Engineer",
-      "org": "Your Current Company / Studio",
-      "location": "Seattle, WA",
+      "period": "2026 — Present",
+      "role": "Data Engineer",
+      "org": "Fifth Third Bank",
+      "location": "Cincinnati, OH",
       "points": [
-        "Architected core interactive web workflows and reduced median page load latency by 45% through bundle splitting and rendering optimizations.",
-        "Led a shared design-system and accessibility overhaul across a team of 6 engineers, cutting UI regressions and improving keyboard navigation coverage.",
+        "Maintain critical business systems, understanding legacy code and design and implementing automation within old systems.",
+        "Production support for real time ETL flows, covering data ingestion and transfer, tracking failures and fixing them quickly",
         "Built internal observability dashboards and rapid prototyping tools adopted across three product engineering squads."
       ]
     },
     {
-      "period": "2022 — 2024",
-      "role": "Full-Stack Developer",
-      "org": "Previous Company / Engineering Team",
-      "location": "Portland, OR",
+      "period": "2023 — 2026",
+      "role": "Data Analyst",
+      "org": "Kroger",
+      "location": "Cincinnati, OH",
       "points": [
-        "Designed and shipped offline-tolerant sync pipelines and real-time collaborative workspaces backed by PostgreSQL and WebSockets.",
-        "Partnered closely with product designers to deliver responsive Canvas and SVG data visualizations running smoothly on mobile and desktop.",
-        "Automated release verification and end-to-end smoke checks, cutting production hotfixes by more than half."
-      ]
+        "Generated $195M in sales and $30M in EBITDA improvement by implementing Power BI dashboards used by stakeholders across finance and operations teams to track performance across 2400+ stores",
+        "Drove $22M sales improvement from in-stock increase and $12M shrink reduction by writing complex SQL queries to analyze enterprise datasets (10M+ rows) to uncover inefficiencies and support cost-reduction initiatives",
+        "Cataloged 20+ reports during organizational restructuring, documenting data sources, ownership, refresh cadence, definitions and dependencies to establish data governance and prevent knowledge loss",
+        "Contributed to initiatives that increased sales by 2% by performing statistical analysis including difference-in-difference modeling to identify operational patterns and outliers across stores",
+        "Redesigned and optimized recurring reports across multiple business units to save 8+hrs per week across analyst teams and operations managers",
+        "Developed one-page visual dashboards providing enterprise-wide visibility into store performance, used by stakeholders from store managers to the CEO to guide operational and strategic decisions",
+        "Built web scraping tools in python to collect and standardize data from vendor websites and eliminate manual collection",
+        "Directed cross-functional reporting initiatives to establish a single source of truth, standardize processes, and ensure teams accessed the most accurate data without delays",
+        "Developed machine learning classification models to identify similar store performance patterns beyond traditional groupings to improve accuracy in test vs control experiments and explore labor inefficiencies"
+  ]
     },
     {
       "period": "2021 — 2022",
