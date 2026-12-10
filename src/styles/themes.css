@@ -1,0 +1,1069 @@
+/* ==========================================================================
+   Diegetic Physical Object Themes:
+   1. Open Leather Field Journal (paperwhite rag pages, stitched spine)
+   2. Folded Cartographic Paper Map (USGS / NatGeo archival paper + fold creases)
+   3. Inside the Canvas Tent (woven duck canvas, A-frame flaps, pinned prints)
+   4. Live 3D Leather Dice Tray (unobstructed 3D view + right-docked leather card)
+   ========================================================================== */
+
+/* Subtle inline paper grain / canvas weave patterns (100% offline CSS) */
+/* ==========================================================================
+   1. LEATHER FIELD JOURNAL — Open Paperwhite Book
+   ========================================================================== */
+
+#panel-overlay[data-panel="journal"],
+#panel-overlay[data-panel="resume"],
+#panel-overlay[data-panel="writings"] {
+  background: rgba(5, 7, 6, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+#panel-overlay[data-panel="journal"] .panel-sheet,
+#panel-overlay[data-panel="resume"] .panel-sheet,
+#panel-overlay[data-panel="writings"] .panel-sheet {
+  position: relative;
+  width: min(900px, 100%);
+  border-radius: 10px 14px 14px 10px;
+  border: 3px solid #4a2e1c;
+  background: linear-gradient(155deg, #3c2416 0%, #2b190f 55%, #20120a 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 178, 124, 0.24),
+    inset 0 0 0 6px rgba(32, 18, 10, 0.55),
+    0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+/* Burgundy silk bookmark ribbon peeking from top-right of the leather cover */
+#panel-overlay[data-panel="journal"] .panel-sheet::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 126px;
+  width: 14px;
+  height: 36px;
+  background: linear-gradient(180deg, #7d2525 0%, #5c1919 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 4;
+}
+
+#panel-overlay[data-panel="journal"] .panel-header {
+  background: linear-gradient(180deg, #331f13 0%, #27160d 100%);
+  border-bottom: 1px dashed rgba(218, 172, 118, 0.28);
+}
+
+#panel-overlay[data-panel="journal"] .panel-kicker {
+  color: #d6a267;
+}
+
+#panel-overlay[data-panel="journal"] .panel-title {
+  color: #f6ead6;
+}
+
+#panel-overlay[data-panel="journal"] #panel-close {
+  background: rgba(66, 42, 26, 0.72);
+  border-color: rgba(218, 172, 118, 0.34);
+  color: #f0e2ca;
+}
+
+#panel-overlay[data-panel="journal"] #panel-close:hover {
+  background: rgba(90, 58, 36, 0.88);
+  color: #ffffff;
+}
+
+#panel-overlay[data-panel="journal"] #panel-close .nav-kbd {
+  border-color: rgba(240, 226, 202, 0.25);
+  color: #d6c2a2;
+}
+
+#panel-overlay[data-panel="journal"] #panel-body {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 178, 0.06), transparent 60%),
+    linear-gradient(90deg, #24140b 0%, #341f13 5%, #2b190f 100%);
+  padding: var(--space-5);
+}
+
+/* Folio bar above the open paper sheet */
+#panel-overlay[data-panel="journal"] .journal-folio-bar {
+  border-bottom-color: rgba(218, 172, 118, 0.22);
+  padding-bottom: 10px;
+}
+
+#panel-overlay[data-panel="journal"] .journal-tab {
+  background: rgba(244, 236, 218, 0.1);
+  border-color: rgba(218, 172, 118, 0.28);
+  color: #e2d1b6;
+}
+
+#panel-overlay[data-panel="journal"] .journal-tab:hover {
+  background: rgba(244, 236, 218, 0.2);
+  color: #ffffff;
+}
+
+#panel-overlay[data-panel="journal"] .journal-tab.is-active {
+  background: #f6f1e6;
+  border-color: #f6f1e6;
+  color: #2b1c12;
+  font-weight: 600;
+}
+
+#panel-overlay[data-panel="journal"] .journal-folio-num {
+  color: #ccb799;
+}
+
+/* The physical paperwhite rag journal page with stacked page-leaf edges */
+#panel-overlay[data-panel="journal"] .journal-sheet {
+  border-radius: 3px 10px 10px 3px;
+  border: 1px solid #d4c8b0;
+  background:
+    linear-gradient(90deg, rgba(46, 28, 14, 0.16) 0px, rgba(46, 28, 14, 0.05) 14px, transparent 34px),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(128, 112, 92, 0.055) 31px,
+      rgba(128, 112, 92, 0.055) 32px
+    ),
+    radial-gradient(ellipse at 72% 18%, #fbf8f1 0%, #f5efe2 58%, #ede4d1 100%);
+  color: #211c17;
+  box-shadow:
+    3px 0 0 #ebe3d0,
+    4px 0 0 rgba(54, 36, 20, 0.24),
+    7px 0 0 #e3d9c3,
+    8px 0 0 rgba(54, 36, 20, 0.2),
+    0 14px 28px rgba(0, 0, 0, 0.42);
+  margin-right: 8px;
+}
+
+#panel-overlay[data-panel="journal"] .journal-spine {
+  width: 10px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #6c4328 0px,
+    #6c4328 7px,
+    #3d2415 7px,
+    #3d2415 16px
+  );
+  border-right: 1px solid rgba(52, 32, 18, 0.32);
+}
+
+/* Paper ink palette inside the open journal page */
+#panel-overlay[data-panel="journal"] .journal-sheet .panel-kicker,
+#panel-overlay[data-panel="journal"] .journal-sheet .journal-toc-heading,
+#panel-overlay[data-panel="journal"] .journal-sheet .panel-section-title,
+#panel-overlay[data-panel="journal"] .journal-sheet .journal-toc-page,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-org {
+  color: #8f3d1a;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet h1,
+#panel-overlay[data-panel="journal"] .journal-sheet h2,
+#panel-overlay[data-panel="journal"] .journal-sheet h3,
+#panel-overlay[data-panel="journal"] .journal-sheet h4,
+#panel-overlay[data-panel="journal"] .journal-sheet .journal-cover-title,
+#panel-overlay[data-panel="journal"] .journal-sheet .journal-toc-title,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-headline,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-role,
+#panel-overlay[data-panel="journal"] .journal-sheet .skill-group-title,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-article-title {
+  color: #1c1713;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet p,
+#panel-overlay[data-panel="journal"] .journal-sheet li,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-summary,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-prose,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-prose p,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-prose li {
+  color: #2b241d;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .interest-detail,
+#panel-overlay[data-panel="journal"] .journal-sheet .journal-toc-excerpt,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-points {
+  color: #463d34;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-meta,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-period,
+#panel-overlay[data-panel="journal"] .journal-sheet .journal-toc-meta,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-card-meta,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-figure figcaption {
+  color: #6b5f52;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet a {
+  color: #8a3a18;
+}
+
+#panel-overlay[data-panel="journal"] .journal-toc-cover,
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-header {
+  border-bottom-color: rgba(68, 52, 36, 0.2);
+}
+
+#panel-overlay[data-panel="journal"] .journal-toc-row {
+  background: rgba(255, 252, 245, 0.55);
+  border-color: rgba(74, 56, 38, 0.18);
+  color: #1c1713;
+}
+
+#panel-overlay[data-panel="journal"] .journal-toc-row:hover {
+  background: rgba(255, 253, 248, 0.95);
+  border-color: rgba(143, 61, 26, 0.52);
+}
+
+#panel-overlay[data-panel="journal"] .journal-toc-row--featured {
+  background: rgba(168, 84, 38, 0.08);
+  border-color: rgba(143, 61, 26, 0.34);
+}
+
+#panel-overlay[data-panel="journal"] .journal-toc-dots {
+  border-bottom-color: rgba(74, 56, 38, 0.32);
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .filter-pill {
+  background: rgba(255, 252, 244, 0.65);
+  border-color: rgba(74, 56, 38, 0.22);
+  color: #4a3f34;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .filter-pill.is-active {
+  background: #2b2119;
+  border-color: #2b2119;
+  color: #f8f3e8;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-timeline {
+  border-left-color: rgba(74, 56, 38, 0.24);
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .resume-item::before {
+  background: #8f3d1a;
+  box-shadow: 0 0 0 3px #f6f1e6;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .skill-group,
+#panel-overlay[data-panel="journal"] .journal-sheet .education-item,
+#panel-overlay[data-panel="journal"] .journal-sheet .bookshelf-item,
+#panel-overlay[data-panel="journal"] .journal-sheet .panel-card {
+  background: rgba(255, 252, 246, 0.72);
+  border-color: rgba(74, 56, 38, 0.16);
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .chip {
+  background: rgba(74, 56, 38, 0.08);
+  border-color: rgba(74, 56, 38, 0.2);
+  color: #3a3128;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .btn-ember {
+  background: #8f3d1a;
+  border-color: #722e12;
+  color: #faf6ee;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .btn-ember:hover {
+  background: #732f12;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-prose blockquote {
+  background: rgba(143, 61, 26, 0.07);
+  border-left-color: #8f3d1a;
+  color: #2b241d;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-prose code,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-prose pre {
+  background: #eae2d0;
+  border-color: rgba(74, 56, 38, 0.22);
+  color: #241d17;
+}
+
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-cover,
+#panel-overlay[data-panel="journal"] .journal-sheet .writing-figure img {
+  border-color: rgba(74, 56, 38, 0.22);
+}
+
+/* Bottom page-turn bar resting on the leather cover margin */
+#panel-overlay[data-panel="journal"] .journal-turn-bar {
+  border-top-color: rgba(218, 172, 118, 0.22);
+}
+
+#panel-overlay[data-panel="journal"] .journal-turn-btn,
+#panel-overlay[data-panel="journal"] .journal-toc-btn {
+  background: rgba(244, 236, 218, 0.1);
+  border-color: rgba(218, 172, 118, 0.28);
+  color: #f4e7d2;
+}
+
+#panel-overlay[data-panel="journal"] .journal-turn-btn:hover:not(:disabled),
+#panel-overlay[data-panel="journal"] .journal-toc-btn:hover {
+  background: rgba(244, 236, 218, 0.2);
+  border-color: rgba(244, 198, 138, 0.55);
+}
+
+#panel-overlay[data-panel="journal"] .journal-turn-dir {
+  color: #e4ab6c;
+}
+
+#panel-overlay[data-panel="journal"] .journal-turn-title {
+  color: #f6ead6;
+}
+
+#panel-overlay[data-panel="journal"] .journal-folio-hint {
+  color: #bfa98b;
+}
+
+/* ==========================================================================
+   2. FOLDED CARTOGRAPHIC PAPER MAP (USGS / Archival Atlas)
+   ========================================================================== */
+
+#panel-overlay[data-panel="map"] {
+  background: rgba(5, 7, 6, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+#panel-overlay[data-panel="map"] .panel-sheet {
+  width: min(1000px, 100%);
+  border-radius: 6px;
+  border: 3px solid #49392a;
+  background: #ede5d2;
+  color: #1f2321;
+  box-shadow:
+    inset 0 0 0 1px rgba(68, 54, 38, 0.25),
+    0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+#panel-overlay[data-panel="map"] .panel-header {
+  background: linear-gradient(180deg, #e5dbc3 0%, #ded2b7 100%);
+  border-bottom: 2px double rgba(54, 44, 34, 0.34);
+}
+
+#panel-overlay[data-panel="map"] .panel-kicker {
+  color: #8a3c1c;
+}
+
+#panel-overlay[data-panel="map"] .panel-title {
+  color: #1c201e;
+}
+
+#panel-overlay[data-panel="map"] #panel-close {
+  background: #f5efe1;
+  border-color: rgba(54, 44, 34, 0.3);
+  color: #2c2822;
+}
+
+#panel-overlay[data-panel="map"] #panel-close:hover {
+  background: #ffffff;
+  color: #121413;
+}
+
+#panel-overlay[data-panel="map"] #panel-close .nav-kbd {
+  border-color: rgba(54, 44, 34, 0.25);
+  color: #5e5447;
+}
+
+#panel-overlay[data-panel="map"] #panel-body {
+  background:
+    radial-gradient(ellipse at 50% 0%, #f5efe0 0%, #ede5d2 65%, #e5dac2 100%);
+}
+
+#panel-overlay[data-panel="map"] .map-header-row {
+  border-bottom-color: rgba(54, 44, 34, 0.18);
+}
+
+#panel-overlay[data-panel="map"] .map-view-tabs {
+  background: #dfd5be;
+  border-color: rgba(54, 44, 34, 0.24);
+}
+
+#panel-overlay[data-panel="map"] .map-view-tab {
+  color: #4c4438;
+}
+
+#panel-overlay[data-panel="map"] .map-view-tab:hover {
+  color: #1a1e1c;
+}
+
+#panel-overlay[data-panel="map"] .map-view-tab.is-active {
+  background: #f8f4ea;
+  border-color: rgba(54, 44, 34, 0.28);
+  color: #8a3c1c;
+  box-shadow: 0 1px 3px rgba(34, 24, 14, 0.15);
+}
+
+#panel-overlay[data-panel="map"] .filter-pill {
+  background: #f5efe2;
+  border-color: rgba(54, 44, 34, 0.24);
+  color: #3f382f;
+}
+
+#panel-overlay[data-panel="map"] .filter-pill:hover {
+  background: #ffffff;
+  color: #1b1f1d;
+}
+
+#panel-overlay[data-panel="map"] .filter-pill.is-active {
+  background: #2c3a3e;
+  border-color: #2c3a3e;
+  color: #f6f1e6;
+}
+
+#panel-overlay[data-panel="map"] .btn-uv {
+  background: #f5efe2;
+  border-color: rgba(46, 74, 84, 0.35);
+  color: #284b58;
+}
+
+#panel-overlay[data-panel="map"] .btn-uv[aria-pressed="true"] {
+  background: #14222e;
+  border-color: var(--uv-cyan);
+  color: var(--uv-cyan);
+}
+
+/* Folded archival US map paper (pale cartographic ocean wash + subtle fold creases) */
+#panel-overlay[data-panel="map"] .topo-stage {
+  border: 2px solid #594b3b;
+  border-radius: 3px;
+  background: radial-gradient(circle at 48% 52%, #f4eddc 0%, #eadfc7 100%);
+  box-shadow:
+    inset 0 0 0 3px #f4eddc,
+    inset 0 0 0 4px rgba(54, 44, 34, 0.28),
+    0 6px 18px rgba(42, 32, 20, 0.16);
+}
+
+#panel-overlay[data-panel="map"] .topo-stage--atlas {
+  background: radial-gradient(circle at 46% 44%, #d3e0e5 0%, #c1d2da 68%, #b2c5cf 100%);
+}
+
+/* Subtle paper map fold creases across the map sheet */
+#panel-overlay[data-panel="map"] .topo-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 33%, rgba(44, 32, 18, 0.065) 33.4%, rgba(255, 255, 255, 0.14) 33.8%, transparent 34.4%),
+    linear-gradient(90deg, transparent 66.2%, rgba(44, 32, 18, 0.06) 66.6%, rgba(255, 255, 255, 0.12) 67%, transparent 67.6%),
+    linear-gradient(180deg, transparent 49.4%, rgba(44, 32, 18, 0.07) 49.8%, rgba(255, 255, 255, 0.14) 50.3%, transparent 51%);
+}
+
+/* US states in archival paper cartography */
+#panel-overlay[data-panel="map"] .us-state {
+  fill: #efe8d5;
+  stroke: #7b878a;
+}
+
+#panel-overlay[data-panel="map"] .us-state:hover,
+#panel-overlay[data-panel="map"] .us-state:focus-visible {
+  fill: #f8f3e5;
+  stroke: #3c4b4e;
+}
+
+#panel-overlay[data-panel="map"] .us-state.has-wishlist {
+  fill: #d7e3e4;
+  stroke: #3b697d;
+}
+
+#panel-overlay[data-panel="map"] .us-state.has-done {
+  fill: #e2c59c;
+  stroke: #8f431d;
+}
+
+#panel-overlay[data-panel="map"] .us-state.has-done:hover,
+#panel-overlay[data-panel="map"] .us-state.has-done:focus-visible {
+  fill: #d9b583;
+  stroke: #6f2f10;
+}
+
+#panel-overlay[data-panel="map"] .us-state.is-dimmed {
+  opacity: 0.42;
+}
+
+#panel-overlay[data-panel="map"] .us-state.is-selected {
+  fill: #e7cda6;
+  stroke: #8a3916;
+}
+
+#panel-overlay[data-panel="map"] .us-state-label {
+  fill: rgba(34, 38, 36, 0.72);
+}
+
+#panel-overlay[data-panel="map"] .us-state-label.is-zoomed {
+  fill: rgba(34, 38, 36, 0.16);
+}
+
+#panel-overlay[data-panel="map"] .us-pin--done .us-pin-halo {
+  fill: rgba(168, 62, 26, 0.22);
+}
+
+#panel-overlay[data-panel="map"] .us-pin--done .us-pin-dot {
+  fill: #b4431d;
+  stroke: #faf5e9;
+}
+
+#panel-overlay[data-panel="map"] .us-pin--wishlist .us-pin-halo {
+  fill: rgba(38, 86, 110, 0.18);
+}
+
+#panel-overlay[data-panel="map"] .us-pin--wishlist .us-pin-dot {
+  fill: #f8f4e8;
+  stroke: #245770;
+}
+
+#panel-overlay[data-panel="map"] .us-pin-label {
+  fill: #1b201e;
+  stroke: rgba(248, 243, 231, 0.92);
+}
+
+#panel-overlay[data-panel="map"] .us-stage-caption {
+  background: rgba(247, 242, 230, 0.9);
+  border-color: rgba(54, 44, 34, 0.28);
+  color: #3b342b;
+}
+
+/* Camp Topo pins in archival ink */
+#panel-overlay[data-panel="map"] .map-pin {
+  background: #f8f4e8;
+  border-color: #8f3e1b;
+  color: #231e19;
+  box-shadow: 0 2px 6px rgba(34, 24, 14, 0.25);
+}
+
+#panel-overlay[data-panel="map"] .map-pin--trail {
+  border-color: #2f5b6b;
+}
+
+#panel-overlay[data-panel="map"] .map-pin.is-selected {
+  background: #8f3e1b;
+  color: #faf6ee;
+  box-shadow: 0 0 0 4px rgba(143, 62, 27, 0.24), 0 4px 12px rgba(34, 24, 14, 0.3);
+}
+
+/* When UV Trail Layer is turned ON: realistic blacklight-over-paper dim */
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer {
+  background: radial-gradient(circle at 48% 50%, #162133 0%, #0c121e 100%);
+  border-color: rgba(82, 242, 200, 0.55);
+  box-shadow: inset 0 0 24px rgba(82, 242, 200, 0.12);
+}
+
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .us-state {
+  fill: #192535;
+  stroke: rgba(130, 174, 196, 0.28);
+}
+
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .us-state.has-done,
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .us-state.is-selected {
+  fill: #203344;
+  stroke: rgba(82, 242, 200, 0.72);
+}
+
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .us-state-label {
+  fill: rgba(206, 232, 240, 0.6);
+}
+
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .us-pin-label {
+  fill: #e8faf4;
+  stroke: rgba(10, 16, 26, 0.92);
+}
+
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .us-stage-caption {
+  background: rgba(12, 20, 32, 0.88);
+  border-color: rgba(82, 242, 200, 0.35);
+  color: #a8ece0;
+}
+
+#panel-overlay[data-panel="map"] .topo-stage.is-uv-layer .map-pin {
+  background: rgba(14, 22, 34, 0.92);
+  color: #e6f4f0;
+}
+
+/* Printed Paper Map Sidebar / Gazetteer Legend */
+#panel-overlay[data-panel="map"] .pin-detail {
+  background: #f6f1e4;
+  border: 1px solid rgba(54, 44, 34, 0.24);
+  border-radius: 4px;
+  color: #202422;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .panel-kicker {
+  color: #8a3c1c;
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .resume-headline,
+#panel-overlay[data-panel="map"] .pin-detail .us-list-main strong,
+#panel-overlay[data-panel="map"] .pin-detail .us-crumb-current {
+  color: #1b1f1d;
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .interest-detail,
+#panel-overlay[data-panel="map"] .pin-detail .resume-points {
+  color: #36322b !important;
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .resume-meta,
+#panel-overlay[data-panel="map"] .pin-detail .us-list-main small,
+#panel-overlay[data-panel="map"] .pin-detail .us-legend {
+  color: #5e5548;
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .chip {
+  background: rgba(54, 44, 34, 0.08);
+  border-color: rgba(54, 44, 34, 0.2);
+  color: #353028;
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .btn-ghost {
+  background: rgba(255, 253, 248, 0.72);
+  border-color: rgba(54, 44, 34, 0.22);
+  color: #21201d;
+}
+
+#panel-overlay[data-panel="map"] .pin-detail .btn-ghost:hover {
+  background: #ffffff;
+  border-color: rgba(138, 60, 28, 0.55);
+}
+
+.topo-waypoint-code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #8a3c1c;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#panel-overlay[data-panel="map"] .us-crumb-btn {
+  color: #8a3c1c;
+}
+
+#panel-overlay[data-panel="map"] .us-status-badge.is-done,
+#panel-overlay[data-panel="map"] .us-status-pill.is-done {
+  background: rgba(168, 68, 28, 0.14);
+  border-color: rgba(143, 56, 22, 0.35);
+  color: #863414;
+}
+
+#panel-overlay[data-panel="map"] .us-status-badge.is-wishlist,
+#panel-overlay[data-panel="map"] .us-status-pill.is-wishlist {
+  background: rgba(36, 87, 112, 0.12);
+  border-color: rgba(36, 87, 112, 0.34);
+  color: #214e65;
+}
+
+#panel-overlay[data-panel="map"] .us-mini-dot.is-done {
+  background: #b4431d;
+  box-shadow: none;
+}
+
+#panel-overlay[data-panel="map"] .us-mini-dot.is-wishlist {
+  background: #f6f1e4;
+  border-color: #245770;
+}
+
+#panel-overlay[data-panel="map"] .pin-uv-note {
+  background: #14222c;
+  border-color: rgba(82, 242, 200, 0.45);
+  color: #b4f5e8;
+}
+
+/* ==========================================================================
+   3. INSIDE THE CANVAS TENT (Personal / About Panel)
+   ========================================================================== */
+
+#panel-overlay[data-panel="personal"] {
+  background: radial-gradient(circle at 50% 35%, rgba(28, 19, 10, 0.62), rgba(5, 6, 5, 0.84));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#panel-overlay[data-panel="personal"] .panel-sheet {
+  position: relative;
+  width: min(940px, 100%);
+  border-radius: 14px 14px 8px 8px;
+  border: 3px solid #6b5236;
+  background: #e6dac2;
+  color: #231c15;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 240, 210, 0.4),
+    0 24px 64px rgba(0, 0, 0, 0.74);
+}
+
+/* Draped darker oiled-canvas A-frame tent flap edges framing left & right */
+#panel-overlay[data-panel="personal"] .panel-sheet::before,
+#panel-overlay[data-panel="personal"] .panel-sheet::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#panel-overlay[data-panel="personal"] .panel-sheet::before {
+  left: 0;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(56, 38, 20, 0.12) 0px,
+      rgba(56, 38, 20, 0.12) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(90deg, #5d452c 0%, #7d6040 55%, rgba(125, 96, 64, 0) 100%);
+  border-right: 1px dashed rgba(242, 224, 192, 0.34);
+}
+
+#panel-overlay[data-panel="personal"] .panel-sheet::after {
+  right: 0;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(56, 38, 20, 0.12) 0px,
+      rgba(56, 38, 20, 0.12) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(270deg, #5d452c 0%, #7d6040 55%, rgba(125, 96, 64, 0) 100%);
+  border-left: 1px dashed rgba(242, 224, 192, 0.34);
+}
+
+/* Ridge-pole tent header with warm lantern light */
+#panel-overlay[data-panel="personal"] .panel-header {
+  background:
+    radial-gradient(ellipse 52% 120% at 50% 0%, rgba(255, 212, 134, 0.26) 0%, transparent 72%),
+    linear-gradient(180deg, #4f3a24 0%, #3d2c1b 100%);
+  border-bottom: 2px dashed rgba(236, 212, 174, 0.28);
+  padding-inline: 44px;
+}
+
+#panel-overlay[data-panel="personal"] .panel-kicker {
+  color: #e8be82;
+}
+
+#panel-overlay[data-panel="personal"] .panel-title {
+  color: #fbf3e3;
+}
+
+#panel-overlay[data-panel="personal"] #panel-close {
+  background: rgba(88, 64, 38, 0.72);
+  border-color: rgba(236, 212, 174, 0.34);
+  color: #f6ead4;
+}
+
+#panel-overlay[data-panel="personal"] #panel-close:hover {
+  background: rgba(114, 84, 52, 0.9);
+  color: #ffffff;
+}
+
+/* Woven warm lantern-lit cotton duck canvas interior */
+#panel-overlay[data-panel="personal"] #panel-body {
+  padding: var(--space-6) 44px;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(255, 232, 184, 0.52) 0%, transparent 70%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(94, 72, 46, 0.045) 0px,
+      rgba(94, 72, 46, 0.045) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(94, 72, 46, 0.045) 0px,
+      rgba(94, 72, 46, 0.045) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #eee4cf 0%, #e4d6ba 60%, #d8c6a5 100%);
+}
+
+#panel-overlay[data-panel="personal"] .resume-header {
+  border-bottom-color: rgba(74, 54, 32, 0.22);
+}
+
+#panel-overlay[data-panel="personal"] .resume-headline,
+#panel-overlay[data-panel="personal"] .interest-value,
+#panel-overlay[data-panel="personal"] .resume-role {
+  color: #211912;
+}
+
+#panel-overlay[data-panel="personal"] .personal-bio p {
+  color: #2f251b;
+}
+
+#panel-overlay[data-panel="personal"] .panel-section-title,
+#panel-overlay[data-panel="personal"] .interest-label {
+  color: #8c3f1a;
+}
+
+#panel-overlay[data-panel="personal"] .resume-meta,
+#panel-overlay[data-panel="personal"] .interest-detail {
+  color: #544637;
+}
+
+#panel-overlay[data-panel="personal"] .interest-card,
+#panel-overlay[data-panel="personal"] .link-card {
+  background: rgba(252, 247, 237, 0.78);
+  border: 1px solid rgba(92, 68, 42, 0.24);
+  box-shadow: 0 3px 10px rgba(48, 32, 14, 0.08);
+}
+
+#panel-overlay[data-panel="personal"] .link-card:hover {
+  background: #fffcf5;
+  border-color: rgba(140, 63, 26, 0.5);
+}
+
+/* Gallery photos styled like physical white-bordered matte prints pinned to tent canvas */
+#panel-overlay[data-panel="personal"] .gallery-item {
+  position: relative;
+  background: #faf6ed;
+  border: 1px solid rgba(92, 68, 42, 0.25);
+  border-radius: 3px;
+  padding: 9px 9px 12px;
+  box-shadow: 0 8px 18px rgba(44, 28, 12, 0.2);
+  transform: rotate(-0.8deg);
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+#panel-overlay[data-panel="personal"] .gallery-item:nth-child(even) {
+  transform: rotate(0.9deg);
+}
+
+#panel-overlay[data-panel="personal"] .gallery-item:hover {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow: 0 12px 24px rgba(44, 28, 12, 0.26);
+}
+
+#panel-overlay[data-panel="personal"] .gallery-item::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e7c07d, #8d5c2b);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+
+#panel-overlay[data-panel="personal"] .gallery-item img {
+  border-radius: 2px;
+  border: 1px solid rgba(54, 40, 24, 0.16);
+}
+
+#panel-overlay[data-panel="personal"] .gallery-caption {
+  padding: 8px 2px 0;
+  color: #362c22;
+}
+
+#panel-overlay[data-panel="personal"] .gallery-location {
+  color: #824422;
+}
+
+@media (max-width: 680px) {
+  #panel-overlay[data-panel="personal"] .panel-sheet::before,
+  #panel-overlay[data-panel="personal"] .panel-sheet::after {
+    width: 14px;
+  }
+
+  #panel-overlay[data-panel="personal"] .panel-header,
+  #panel-overlay[data-panel="personal"] #panel-body {
+    padding-inline: 22px;
+  }
+}
+
+/* ==========================================================================
+   4. LIVE 3D LEATHER DICE TRAY — Non-Blocking Right-Docked Leather Field Card
+   ========================================================================== */
+
+#panel-overlay[data-panel="dice"] {
+  background: radial-gradient(circle at 36% 54%, transparent 0%, transparent 40%, rgba(5, 8, 7, 0.38) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  justify-content: flex-end;
+  align-items: center;
+  padding: calc(var(--nav-height) + var(--space-3)) var(--space-5) var(--space-5);
+}
+
+#panel-overlay[data-panel="dice"] .panel-sheet {
+  width: min(370px, 100%);
+  max-height: min(calc(100vh - var(--nav-height) - 36px), 680px);
+  border-radius: 12px;
+  border: 2px solid #5c3a22;
+  background: linear-gradient(160deg, #352115 0%, #24150d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 178, 124, 0.24),
+    0 20px 52px rgba(0, 0, 0, 0.65);
+}
+
+#panel-overlay[data-panel="dice"] .panel-header {
+  background: rgba(34, 20, 12, 0.92);
+  border-bottom: 1px dashed rgba(218, 172, 118, 0.28);
+  padding: 14px 18px;
+}
+
+#panel-overlay[data-panel="dice"] .panel-kicker {
+  color: #dca568;
+}
+
+#panel-overlay[data-panel="dice"] .panel-title {
+  color: #f6ead6;
+  font-size: 1.25rem;
+}
+
+#panel-overlay[data-panel="dice"] #panel-close {
+  background: rgba(74, 48, 28, 0.72);
+  border-color: rgba(218, 172, 118, 0.3);
+  color: #f2e4cc;
+  min-height: 34px;
+  padding: 4px 10px;
+}
+
+#panel-overlay[data-panel="dice"] #panel-body {
+  padding: 16px 18px 18px;
+}
+
+.dice-dock-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dice-dock-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dice-stamp {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1.5px solid rgba(218, 172, 118, 0.45);
+  background: #f5efe2;
+  color: #1f1a15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 3px rgba(143, 61, 26, 0.14);
+}
+
+.dice-stamp.is-crit-20 {
+  border-color: #e8a44e;
+  background: #fdf4df;
+  box-shadow: 0 0 18px rgba(232, 164, 78, 0.35), inset 0 0 0 3px rgba(196, 118, 34, 0.25);
+}
+
+.dice-stamp-label {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  color: #8a3d1c;
+}
+
+.dice-stamp-num {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.05;
+  color: #1c1611;
+}
+
+.dice-dock-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dice-roll-cta {
+  width: 100%;
+  justify-content: center;
+  background: #a44a22;
+  border-color: #c97848;
+  color: #fbf5ea;
+}
+
+.dice-roll-cta:hover:not(:disabled) {
+  background: #bc5729;
+}
+
+.dice-tray-hint {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #ccb79b;
+  line-height: 1.35;
+}
+
+#panel-overlay[data-panel="dice"] .daily-roll-banner {
+  margin-bottom: 0;
+  background: rgba(245, 238, 222, 0.1);
+  border-color: rgba(218, 172, 118, 0.3);
+}
+
+#panel-overlay[data-panel="dice"] .daily-roll-summary {
+  color: #f6ead6;
+}
+
+#panel-overlay[data-panel="dice"] .oracle-card {
+  background: #f5efe2;
+  border: 1px solid #d4c6ac;
+  border-radius: 6px;
+  padding: 14px 16px;
+  color: #211c17;
+}
+
+#panel-overlay[data-panel="dice"] .oracle-card .panel-kicker,
+#panel-overlay[data-panel="dice"] .oracle-card .panel-section-title {
+  color: #8a3d1c;
+}
+
+#panel-overlay[data-panel="dice"] .oracle-card .resume-summary {
+  color: #241e18;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+#panel-overlay[data-panel="dice"] .oracle-card .resume-meta {
+  color: #675a4c;
+}
+
+#panel-overlay[data-panel="dice"] .oracle-card .chip {
+  background: rgba(143, 61, 26, 0.12);
+  border-color: rgba(143, 61, 26, 0.32);
+  color: #7d3314;
+}
+
+#panel-overlay[data-panel="dice"] .roll-pill {
+  background: rgba(54, 40, 26, 0.08);
+  border-color: rgba(54, 40, 26, 0.22);
+  color: #3d3328;
+}
+
+#panel-overlay[data-panel="dice"] .roll-pill.is-crit-pill {
+  background: rgba(164, 74, 34, 0.14);
+  border-color: rgba(143, 61, 26, 0.45);
+  color: #843414;
+}
+
+@media (max-width: 768px) {
+  #panel-overlay[data-panel="dice"] {
+    align-items: flex-end;
+    justify-content: center;
+    padding: calc(var(--nav-height) + var(--space-2)) var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+  }
+
+  #panel-overlay[data-panel="dice"] .panel-sheet {
+    width: 100%;
+    max-height: 46dvh;
+  }
+}

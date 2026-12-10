@@ -2,6 +2,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
+import './styles/themes.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -523,10 +524,16 @@ async function bootstrapNightCamp() {
         sky?.triggerShootingStar();
         audio.playCrit20();
       }
+      if (activePanel === 'dice' && props && webglAvailable) {
+        cameraRig.focusPreset(props.getPropFocusPreset('diceCloseup'), 'dice');
+      }
       dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: false, dailyRoll });
     };
 
     if (props && webglAvailable) {
+      if (activePanel === 'dice') {
+        cameraRig.focusPreset(props.getPropFocusPreset('dice'), 'dice');
+      }
       const started = props.rollD20(finalVal, finishRollEffects);
       if (started) {
         isRolling = true;

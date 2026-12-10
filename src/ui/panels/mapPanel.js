@@ -69,18 +69,26 @@ function computeStateViewBox(stateObj) {
 }
 
 function buildTopoSvgMarkup(uvLayerOn) {
-  const uvOpacity = uvLayerOn ? '0.92' : '0';
+  const uvOpacity = uvLayerOn ? '0.95' : '0';
+  const gridStroke = uvLayerOn ? 'rgba(130,210,224,0.07)' : 'rgba(68,56,42,0.08)';
+  const contourStroke = uvLayerOn ? 'rgba(148,176,204,0.2)' : 'rgba(148,108,66,0.44)';
+  const creekStroke = uvLayerOn ? 'rgba(98,176,214,0.36)' : 'rgba(62,126,158,0.62)';
+  const trailStroke = uvLayerOn ? 'rgba(214,132,72,0.42)' : 'rgba(166,64,34,0.72)';
+  const compassStroke = uvLayerOn ? 'rgba(206,222,232,0.5)' : 'rgba(54,48,40,0.62)';
+  const compassFill = uvLayerOn ? 'rgba(82,242,200,0.88)' : 'rgba(166,64,34,0.9)';
+  const textFill = uvLayerOn ? 'rgba(176,204,212,0.72)' : 'rgba(64,56,46,0.74)';
+
   return `
     <svg class="topo-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <pattern id="topo-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(234,226,213,0.05)" stroke-width="0.7" />
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="${gridStroke}" stroke-width="0.75" />
         </pattern>
       </defs>
       <rect width="400" height="300" fill="url(#topo-grid)" />
 
       <!-- Stylized elevation contour rings -->
-      <g fill="none" stroke="rgba(218,199,165,0.22)" stroke-width="1">
+      <g fill="none" stroke="${contourStroke}" stroke-width="1.05">
         <path d="M 28 74 C 58 24, 152 16, 198 54 C 242 90, 224 148, 174 166 C 122 184, 52 156, 30 116 C 18 96, 18 86, 28 74 Z" />
         <path d="M 54 78 C 78 42, 146 38, 176 66 C 204 92, 190 132, 154 144 C 116 156, 66 138, 52 108 C 44 92, 46 88, 54 78 Z" />
         <path d="M 80 86 C 98 62, 140 60, 156 78 C 172 96, 160 118, 134 124 C 106 130, 74 114, 74 96 Z" />
@@ -97,16 +105,16 @@ function buildTopoSvgMarkup(uvLayerOn) {
       <path
         d="M 18 154 C 76 144, 138 164, 196 148 C 252 132, 314 146, 386 122"
         fill="none"
-        stroke="rgba(125,180,210,0.28)"
-        stroke-width="1.6"
+        stroke="${creekStroke}"
+        stroke-width="1.8"
       />
 
       <!-- Standard dotted hiking trail -->
       <path
         d="M 80 78 Q 145 70, 184 66 T 296 90 Q 250 155, 200 156 T 88 198 Q 160 232, 256 228 T 320 186"
         fill="none"
-        stroke="rgba(224,122,56,0.48)"
-        stroke-width="1.5"
+        stroke="${trailStroke}"
+        stroke-width="1.6"
         stroke-dasharray="4 4"
       />
 
@@ -115,21 +123,21 @@ function buildTopoSvgMarkup(uvLayerOn) {
         class="topo-uv-trail"
         d="M 128 120 Q 170 112, 200 156 T 264 138 Q 290 110, 244 82"
         fill="none"
-        stroke="rgba(82,242,200,0.9)"
-        stroke-width="2"
+        stroke="rgba(82,242,200,0.94)"
+        stroke-width="2.1"
         stroke-dasharray="5 3"
         opacity="${uvOpacity}"
       />
 
       <!-- Compass rose & elevation legend -->
-      <g transform="translate(362, 36)" stroke="rgba(234,226,213,0.42)" stroke-width="1" fill="none">
+      <g transform="translate(362, 36)" stroke="${compassStroke}" stroke-width="1" fill="none">
         <circle r="15" />
         <line x1="0" y1="-19" x2="0" y2="19" />
         <line x1="-19" y1="0" x2="19" y2="0" />
-        <polygon points="0,-16 3,-4 -3,-4" fill="rgba(244,174,100,0.85)" stroke="none" />
-        <text x="0" y="-21" text-anchor="middle" fill="rgba(234,226,213,0.75)" font-size="8" font-family="monospace" stroke="none">N</text>
+        <polygon points="0,-16 3,-4 -3,-4" fill="${compassFill}" stroke="none" />
+        <text x="0" y="-21" text-anchor="middle" fill="${textFill}" font-size="8" font-family="monospace" stroke="none">N</text>
       </g>
-      <text x="14" y="288" fill="rgba(182,175,162,0.58)" font-size="8" font-family="monospace">CONTOUR INT. 80 FT · MAG N</text>
+      <text x="14" y="288" fill="${textFill}" font-size="8" font-family="monospace">CONTOUR INT. 80 FT · MAG N</text>
     </svg>
   `;
 }
@@ -401,6 +409,7 @@ export function renderMapPanel(
       .join('');
 
     const gridStep = (isZoomed ? 24 : 56);
+    const atlasGridStroke = uvLayerOn ? 'rgba(120,210,224,0.08)' : 'rgba(42,64,76,0.12)';
 
     return `
       <svg
@@ -412,7 +421,7 @@ export function renderMapPanel(
       >
         <defs>
           <pattern id="us-topo-grid" width="${gridStep}" height="${gridStep}" patternUnits="userSpaceOnUse">
-            <path d="M ${gridStep} 0 L 0 0 0 ${gridStep}" fill="none" stroke="rgba(234,226,213,0.045)" stroke-width="${(0.8 * zoomRatio).toFixed(2)}" />
+            <path d="M ${gridStep} 0 L 0 0 0 ${gridStep}" fill="none" stroke="${atlasGridStroke}" stroke-width="${(0.8 * zoomRatio).toFixed(2)}" />
           </pattern>
         </defs>
         <rect x="${(vb.x - 40).toFixed(1)}" y="${(vb.y - 40).toFixed(1)}" width="${(vb.w + 80).toFixed(1)}" height="${(vb.h + 80).toFixed(1)}" fill="url(#us-topo-grid)" />
@@ -720,7 +729,7 @@ export function renderMapPanel(
               style="width:100%; justify-content:space-between; text-align:left; padding:7px 10px; min-height:36px;"
             >
               <span>${escapeHtml(p.title || p.id)}</span>
-              <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--ember-bright);">${escapeHtml(p.code || '')}</span>
+              <span class="topo-waypoint-code">${escapeHtml(p.code || '')}</span>
             </button>
           `
         )

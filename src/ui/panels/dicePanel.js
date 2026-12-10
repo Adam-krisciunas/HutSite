@@ -45,77 +45,10 @@ export function saveDailyRoll(rollValue) {
   return record;
 }
 
-function buildD20SvgMarkup(displayText) {
-  return `
-    <svg class="d20-svg" viewBox="0 0 140 140" aria-hidden="true">
-      <defs>
-        <linearGradient id="d20-body-grad" x1="18%" y1="10%" x2="86%" y2="92%">
-          <stop offset="0%" stop-color="#2b3d35" />
-          <stop offset="52%" stop-color="#17241f" />
-          <stop offset="100%" stop-color="#0b1310" />
-        </linearGradient>
-        <linearGradient id="d20-face-grad" x1="25%" y1="12%" x2="78%" y2="88%">
-          <stop offset="0%" stop-color="#364a40" />
-          <stop offset="100%" stop-color="#16221d" />
-        </linearGradient>
-        <linearGradient id="d20-crit-grad" x1="15%" y1="10%" x2="85%" y2="90%">
-          <stop offset="0%" stop-color="#5d3618" />
-          <stop offset="55%" stop-color="#2f1c0e" />
-          <stop offset="100%" stop-color="#160d07" />
-        </linearGradient>
-      </defs>
-
-      <!-- Outer hexagon silhouette of icosahedron -->
-      <polygon
-        class="d20-shell"
-        points="70,8 124,39 124,101 70,132 16,101 16,39"
-        fill="url(#d20-body-grad)"
-        stroke="rgba(244,174,100,0.68)"
-        stroke-width="2.2"
-        stroke-linejoin="round"
-      />
-
-      <!-- Facet ridges connecting outer vertices to central face -->
-      <g class="d20-ridges" stroke="rgba(244,174,100,0.34)" stroke-width="1.35" fill="none" stroke-linejoin="round">
-        <line x1="70" y1="8" x2="70" y2="33" />
-        <line x1="70" y1="8" x2="36" y2="90" />
-        <line x1="70" y1="8" x2="104" y2="90" />
-        <line x1="124" y1="39" x2="70" y2="33" />
-        <line x1="124" y1="39" x2="104" y2="90" />
-        <line x1="16" y1="39" x2="70" y2="33" />
-        <line x1="16" y1="39" x2="36" y2="90" />
-        <line x1="124" y1="101" x2="104" y2="90" />
-        <line x1="16" y1="101" x2="36" y2="90" />
-        <line x1="70" y1="132" x2="36" y2="90" />
-        <line x1="70" y1="132" x2="104" y2="90" />
-      </g>
-
-      <!-- Center front equilateral triangle face -->
-      <polygon
-        class="d20-center-face"
-        points="70,33 104,90 36,90"
-        fill="url(#d20-face-grad)"
-        stroke="rgba(244,174,100,0.58)"
-        stroke-width="1.6"
-        stroke-linejoin="round"
-      />
-
-      <!-- Engraved numeral -->
-      <text
-        class="d20-numeral"
-        data-dice-svg-value
-        x="70"
-        y="72"
-        text-anchor="middle"
-        dominant-baseline="central"
-      >${escapeHtml(displayText)}</text>
-    </svg>
-  `;
-}
-
 /**
- * Render the D20 Campfire Oracle panel with animated tumbling SVG d20 and persistent Daily Roll.
- * Returns a controller with `update(nextState)` and `dispose()`.
+ * Render the compact stitched-leather D20 Tray Card docked beside the live 3D leather dice tray.
+ * Watching the real 3D icosahedron tumble across its edges & zooming onto the settled face happens
+ * directly on the 3D stump canvas — no fake 2D number-flipping overlay.
  */
 export function renderDicePanel(
   container,
@@ -126,17 +59,6 @@ export function renderDicePanel(
   const entries = Array.isArray(diceData?.entries) ? diceData.entries : [];
   const entryByRoll = new Map(entries.map((e) => [Number(e.roll), e]));
 
-  let shuffleTimer = null;
-  let justLanded = false;
-  let disposed = false;
-
-  const stopShuffle = () => {
-    if (shuffleTimer !== null && typeof window !== 'undefined') {
-      window.clearInterval(shuffleTimer);
-      shuffleTimer = null;
-    }
-  };
-
   let state = {
     lastRoll: lastRoll ?? dailyRoll?.roll ?? null,
     rollHistory: [...rollHistory],
@@ -144,28 +66,7 @@ export function renderDicePanel(
     dailyRoll: dailyRoll || loadDailyRoll(),
   };
 
-  const startShuffle = () => {
-    stopShuffle();
-    if (typeof window === 'undefined') return;
-    let tick = 0;
-    shuffleTimer = window.setInterval(() => {
-      if (disposed || !state.rolling) {
-        stopShuffle();
-        return;
-      }
-      tick += 1;
-      const randFace = String(1 + Math.floor(Math.random() * 20));
-      const svgVal = container.querySelector('[data-dice-svg-value]');
-      const srVal = container.querySelector('[data-dice-value]');
-      if (svgVal) svgVal.textContent = randFace;
-      if (srVal) srVal.textContent = randFace;
-      if (tick > 24) stopShuffle();
-    }, 65);
-  };
-
   const render = () => {
-    if (disposed) return;
-
     const face = state.lastRoll;
     const entry = !state.rolling && face ? entryByRoll.get(Number(face)) : null;
     const isCrit20 = !state.rolling && face === 20;
@@ -174,112 +75,83 @@ export function renderDicePanel(
     const dailyEntry = daily ? entryByRoll.get(Number(daily.roll)) : null;
     const hasDailyToday = Boolean(daily && daily.date === getTodayDateKey());
 
-    const dieClasses = [
-      'd20-die-wrap',
-      state.rolling ? 'is-rolling' : '',
-      !state.rolling && justLanded ? 'is-settled' : '',
-      isCrit20 ? 'is-crit-20' : '',
-      isCrit1 ? 'is-crit-1' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    const readoutClasses = [
-      'dice-readout',
-      'dice-readout--icosahedron',
-      state.rolling ? 'is-rolling' : '',
-      isCrit20 ? 'is-crit-20' : '',
-      isCrit1 ? 'is-crit-1' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
     const historyHtml = state.rollHistory.length
       ? state.rollHistory
           .map(
             (val) =>
-              `<span class="roll-pill"${val === 20 ? ' style="border-color:var(--border-warm); color:var(--ember-bright);"' : ''}>d20 → ${escapeHtml(String(val))}</span>`
+              `<span class="roll-pill${val === 20 ? ' is-crit-pill' : ''}">d20 → ${escapeHtml(String(val))}</span>`
           )
           .join('')
-      : `<span class="resume-meta">No rolls yet — cast the die for your daily roll.</span>`;
-
-    const displayFace = state.rolling
-      ? String(1 + Math.floor(Math.random() * 20))
-      : face
-        ? String(face)
-        : '20';
+      : `<span class="resume-meta">Cast the die into the leather tray.</span>`;
 
     const buttonLabel = state.rolling
-      ? 'Rolling…'
+      ? 'Rolling in tray…'
       : hasDailyToday
         ? 'Roll Again'
         : 'Roll Daily D20';
 
     container.innerHTML = `
-      <div class="dice-panel-stage">
-        <div class="dice-tray-col">
-          <div class="${readoutClasses}" aria-live="polite">
-            <div class="d20-stage-arena">
-              <div class="${dieClasses}">
-                ${buildD20SvgMarkup(displayFace)}
-              </div>
-              <div class="d20-shadow${state.rolling ? ' is-rolling' : ''}" aria-hidden="true"></div>
-            </div>
-            <span class="dice-sr-value" data-dice-value>${face ? escapeHtml(String(face)) : 'D20'}</span>
-            <span class="panel-kicker" style="margin:6px 0 0;">
-              ${state.rolling ? 'TUMBLING…' : hasDailyToday && face === daily.roll ? 'TODAY’S DAILY ROLL' : face ? `ROLLED ${face}` : 'READY TO ROLL'}
-            </span>
+      <div class="dice-dock-card">
+        <div class="dice-dock-top">
+          <div class="dice-stamp${isCrit20 ? ' is-crit-20' : ''}${isCrit1 ? ' is-crit-1' : ''}" aria-live="polite">
+            <span class="dice-stamp-label">${state.rolling ? 'IN PLAY' : 'FACE UP'}</span>
+            <span class="dice-stamp-num" data-dice-value>${state.rolling ? '—' : face ? escapeHtml(String(face)) : '20'}</span>
           </div>
 
-          <button
-            class="btn-ember"
-            type="button"
-            data-roll-d20
-            ${state.rolling ? 'disabled aria-busy="true"' : ''}
-          >
-            ${buttonLabel}
-          </button>
+          <div class="dice-dock-actions">
+            <button
+              class="btn-ember dice-roll-cta"
+              type="button"
+              data-roll-d20
+              ${state.rolling ? 'disabled aria-busy="true"' : ''}
+            >
+              ${buttonLabel}
+            </button>
+            <span class="dice-tray-hint">
+              ${state.rolling ? 'Watch the 3D die tumble across the felt…' : 'Press R or click above to roll'}
+            </span>
+          </div>
         </div>
 
-        <div class="oracle-card">
-          ${
-            hasDailyToday
-              ? `
-                <div class="daily-roll-banner">
-                  <div>
-                    <span class="panel-kicker" style="margin:0;">DAILY ROLL · ${escapeHtml(daily.date)}</span>
-                    <div class="daily-roll-summary">
-                      <strong>d20 → ${escapeHtml(String(daily.roll))}</strong>
-                      ${dailyEntry?.tag ? ` · <span>${escapeHtml(dailyEntry.tag)}</span>` : ''}
-                    </div>
+        ${
+          hasDailyToday
+            ? `
+              <div class="daily-roll-banner">
+                <div>
+                  <span class="panel-kicker" style="margin:0;">DAILY ROLL · ${escapeHtml(daily.date)}</span>
+                  <div class="daily-roll-summary">
+                    <strong>d20 → ${escapeHtml(String(daily.roll))}</strong>
+                    ${dailyEntry?.tag ? ` · <span>${escapeHtml(dailyEntry.tag)}</span>` : ''}
                   </div>
-                  ${
-                    face !== daily.roll && !state.rolling
-                      ? `<button class="btn-ghost" type="button" data-view-daily style="min-height:32px; padding:4px 10px; font-size:0.74rem;">View Daily</button>`
-                      : `<span class="chip" style="border-color:var(--border-warm); color:var(--ember-bright);">Logged Today</span>`
-                  }
                 </div>
-              `
-              : `
-                <div class="daily-roll-banner daily-roll-banner--ready">
-                  <span class="panel-kicker" style="margin:0; color:var(--ember-bright);">DAILY ROLL AVAILABLE</span>
-                  <span class="resume-meta">Cast the d20 to lock in today’s campfire reading.</span>
-                </div>
-              `
-          }
+                ${
+                  face !== daily.roll && !state.rolling
+                    ? `<button class="btn-ghost" type="button" data-view-daily style="min-height:30px; padding:3px 9px; font-size:0.72rem;">View Daily</button>`
+                    : `<span class="chip">Logged</span>`
+                }
+              </div>
+            `
+            : `
+              <div class="daily-roll-banner daily-roll-banner--ready">
+                <span class="panel-kicker" style="margin:0;">DAILY ROLL READY</span>
+                <span class="resume-meta">Your first roll today locks in your daily note.</span>
+              </div>
+            `
+        }
 
+        <div class="oracle-card">
           <div class="resume-item-head" style="margin-bottom:8px;">
             <span class="panel-kicker" style="margin:0;">
-              ${state.rolling ? 'CASTING THE DIE' : entry ? escapeHtml(entry.tag || 'CAMPFIRE ORACLE') : 'CAMPFIRE ORACLE'}
+              ${state.rolling ? 'TUMBLING IN TRAY' : entry ? escapeHtml(entry.tag || 'FIELD ORACLE') : 'LEATHER TRAY ORACLE'}
             </span>
             ${
               isCrit20
-                ? `<span class="chip" data-crit-badge style="border-color:var(--border-warm-strong); color:var(--ember-bright);">Natural 20 · Ember Burst</span>`
+                ? `<span class="chip" data-crit-badge>Natural 20</span>`
                 : ''
             }
             ${
               isCrit1
-                ? `<span class="chip" style="border-color:var(--border-strong);">Natural 1 · Slow Down</span>`
+                ? `<span class="chip">Natural 1</span>`
                 : ''
             }
           </div>
@@ -287,14 +159,14 @@ export function renderDicePanel(
           <p class="resume-summary" style="margin-bottom:14px;" data-oracle-text>
             ${
               state.rolling
-                ? 'The twenty-sided die bounces across the stitched leather tray…'
+                ? 'The twenty-sided die bounces across its edges inside the leather tray…'
                 : entry
                   ? escapeHtml(entry.text)
-                  : 'Roll the twenty-sided die for your daily campfire reading — a field note, philosophy reminder, or quiet trail omen.'
+                  : 'Roll the physical d20 in the stitched leather tray on the cedar stump for today’s campfire note.'
             }
           </p>
 
-          <div class="panel-section-title" style="margin-bottom:8px;">Recent Rolls</div>
+          <div class="panel-section-title" style="margin-bottom:6px;">Recent Rolls</div>
           <div class="roll-history" data-roll-history>
             ${historyHtml}
           </div>
@@ -313,16 +185,9 @@ export function renderDicePanel(
     const viewDailyBtn = container.querySelector('[data-view-daily]');
     if (viewDailyBtn && daily) {
       viewDailyBtn.addEventListener('click', () => {
-        justLanded = false;
         state = { ...state, lastRoll: daily.roll };
         render();
       });
-    }
-
-    if (state.rolling) {
-      startShuffle();
-    } else {
-      stopShuffle();
     }
   };
 
@@ -330,15 +195,10 @@ export function renderDicePanel(
 
   return {
     update(nextState = {}) {
-      const wasRolling = state.rolling;
-      const nextRolling =
-        nextState.rolling !== undefined ? Boolean(nextState.rolling) : state.rolling;
-      justLanded = wasRolling && !nextRolling;
-
       state = {
         ...state,
         ...nextState,
-        rolling: nextRolling,
+        rolling: nextState.rolling !== undefined ? Boolean(nextState.rolling) : state.rolling,
         rollHistory: Array.isArray(nextState.rollHistory)
           ? [...nextState.rollHistory]
           : state.rollHistory,
@@ -346,9 +206,6 @@ export function renderDicePanel(
       };
       render();
     },
-    dispose() {
-      disposed = true;
-      stopShuffle();
-    },
+    dispose() {},
   };
 }

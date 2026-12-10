@@ -19,8 +19,12 @@ const PROP_FOCUS_PRESETS = {
     target: [-1.68, 0.56, 2.28],
   },
   dice: {
-    position: [1.56, 1.5, 3.0],
-    target: [2.45, 0.66, 1.95],
+    position: [2.04, 1.24, 2.54],
+    target: [2.52, 0.62, 1.97],
+  },
+  diceCloseup: {
+    position: [2.33, 1.04, 2.12],
+    target: [2.44, 0.65, 1.98],
   },
   map: {
     position: [2.05, 1.62, -0.18],
@@ -138,6 +142,7 @@ function buildNumberedD20Geometry(radius = 0.088, atlasLayout = { cols: 5, rows:
   const faceCount = Math.floor(pos.count / 3); // 20 triangular faces
   const uvs = new Float32Array(pos.count * 2);
   const faceNormals = new Map();
+  const faceUpAxes = new Map();
 
   const v0 = new THREE.Vector3();
   const v1 = new THREE.Vector3();
@@ -178,6 +183,7 @@ function buildNumberedD20Geometry(radius = 0.088, atlasLayout = { cols: 5, rows:
 
     // Orthonormal 2D basis in face plane with v0 pointing straight up in atlas cell
     upAxis.subVectors(v0, centroid).normalize();
+    faceUpAxes.set(faceNumber, upAxis.clone());
     rightAxis.crossVectors(upAxis, normal).normalize();
 
     const rVert = v0.distanceTo(centroid);
@@ -208,6 +214,7 @@ function buildNumberedD20Geometry(radius = 0.088, atlasLayout = { cols: 5, rows:
   return {
     geometry: geom,
     faceNormals,
+    faceUpAxes,
     inradius: inradiusSum / Math.max(1, faceCount),
   };
 }
@@ -1107,11 +1114,12 @@ export class CampProps {
     diceGroup.add(pouchMesh);
 
     // Numbered 3D Icosahedron D20 inside the leather tray (1 draw call via 5x4 atlas!)
-    const { geometry: d20Geom, faceNormals, inradius } = buildNumberedD20Geometry(
-      0.088,
+    const { geometry: d20Geom, faceNormals, faceUpAxes, inradius } = buildNumberedD20Geometry(
+      0.092,
       this.textures.d20AtlasLayout
     );
     this._d20Normals = faceNormals;
+    this._d20UpAxes = faceUpAxes;
     this._d20Inradius = inradius;
 
     const d20Mat = this._track(
@@ -1119,8 +1127,8 @@ export class CampProps {
         map: this.textures.d20AtlasMap,
         bumpMap: this.textures.d20AtlasBump,
         bumpScale: 0.015,
-        roughness: 0.28,
-        metalness: 0.34,
+        roughness: 0.26,
+        metalness: 0.3,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -1131,14 +1139,16 @@ export class CampProps {
     d20Mesh.castShadow = false;
     d20Mesh.receiveShadow = true;
 
-    // Rest initially with Natural 20 facing upward!
-    const n20 = this._d20Normals.get(20);
-    if (n20) {
-      d20Mesh.quaternion.setFromUnitVectors(n20, UP_VEC);
-    }
+    // Rest initially with Natural 20 facing upward and upright toward the tray camera
+    d20Mesh.quaternion.copy(this._computeUprightFaceQuaternion(20));
 
     diceGroup.add(d20Mesh);
     this._d20Mesh = d20Mesh;
+
+    // Subtle warm firelight fill above the dice tray so the engraved numeral is crisp on close-up
+    const trayLight = new THREE.PointLight(0xffdfb0, 0.95, 1.85, 2.0);
+    trayLight.position.set(trayCenter.x - 0.14, stumpH + 0.56, trayCenter.z + 0.12);
+    diceGroup.add(trayLight);
 
     const dHitGeom = new THREE.CylinderGeometry(0.56, 0.58, 0.92, 12);
     dHitGeom.translate(0, 0.46, 0);
@@ -1388,8 +1398,36 @@ export class CampProps {
   }
 
   /**
-   * Animates the 3D D20 tumbling/bouncing inside the leather tray and settling crisply
-   * with `targetValue` (1..20) facing `+Y`. Returns `false` if a roll is already in progress.
+   * Computes a quaternion that places `faceValue` (1..20) flat upward (+Y) AND rotates it around Y
+   * so the engraved numeral faces upright toward the dice tray close-up camera.
+   */
+  _computeUprightFaceQuaternion(faceValue, jitterRad = 0) {
+    const faceNormal = this._d20Normals?.get(faceValue) || UP_VEC;
+    const qAlign = new THREE.Quaternion().setFromUnitVectors(faceNormal, UP_VEC);
+
+    const rawUp = this._d20UpAxes?.get(faceValue);
+    if (!rawUp) {
+      return qAlign.normalize();
+    }
+
+    const rotatedUp = rawUp.clone().applyQuaternion(qAlign);
+    rotatedUp.y = 0;
+    if (rotatedUp.lengthSq() < 1e-6) {
+      return qAlign.normalize();
+    }
+    rotatedUp.normalize();
+
+    // Camera looks horizontally from (2.30, 2.21) toward (2.46, 1.98) -> desired screen-up on XZ plane
+    const desiredUp = new THREE.Vector3(0.57, 0, -0.82).normalize();
+    const curAng = Math.atan2(rotatedUp.x, rotatedUp.z);
+    const tgtAng = Math.atan2(desiredUp.x, desiredUp.z) + jitterRad;
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(UP_VEC, tgtAng - curAng);
+    return qYaw.multiply(qAlign).normalize();
+  }
+
+  /**
+   * Animates the 3D D20 tumbling/bouncing across its edges inside the leather tray and settling
+   * with `targetValue` (1..20) facing `+Y` upright toward the viewer.
    */
   rollD20(targetValue = null, onComplete = null) {
     if (!this._d20Mesh || this._d20Roll.active) {
@@ -1401,11 +1439,9 @@ export class CampProps {
       finalValue = 1 + Math.floor(Math.random() * 20);
     }
 
-    const faceNormal = this._d20Normals.get(finalValue) || UP_VEC;
-    const qAlign = new THREE.Quaternion().setFromUnitVectors(faceNormal, UP_VEC);
-    const yaw = (Math.random() - 0.5) * Math.PI * 1.5;
-    const qYaw = new THREE.Quaternion().setFromAxisAngle(UP_VEC, yaw);
-    const qEnd = qYaw.multiply(qAlign).normalize();
+    // Tiny natural resting angle variance (±10°) while keeping numeral cleanly upright & readable
+    const jitter = (Math.random() - 0.5) * 0.34;
+    const qEnd = this._computeUprightFaceQuaternion(finalValue, jitter);
 
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -1415,14 +1451,14 @@ export class CampProps {
     this._d20Roll.active = true;
     this._d20Roll.elapsed = 0;
     this._d20Roll.startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    this._d20Roll.duration = reducedMotion ? 0.16 : 1.05;
+    this._d20Roll.duration = reducedMotion ? 0.16 : 1.25;
     this._d20Roll.targetValue = finalValue;
     this._d20Roll.startQuat.copy(this._d20Mesh.quaternion);
     this._d20Roll.endQuat.copy(qEnd);
     this._d20Roll.spinAxis
-      .set(0.4 + Math.random() * 0.8, 0.25 + Math.random() * 0.5, 0.4 + Math.random() * 0.8)
+      .set(0.55 + Math.random() * 0.7, 0.22 + Math.random() * 0.45, 0.5 + Math.random() * 0.7)
       .normalize();
-    this._d20Roll.spinSpeed = reducedMotion ? 4.0 : 21.0 + Math.random() * 7.0;
+    this._d20Roll.spinSpeed = reducedMotion ? 4.0 : 19.5 + Math.random() * 5.5;
     const hopAng = Math.random() * Math.PI * 2;
     this._d20Roll.hopDir.set(Math.cos(hopAng), Math.sin(hopAng));
     this._d20Roll.onComplete = typeof onComplete === 'function' ? onComplete : null;
@@ -1516,43 +1552,52 @@ export class CampProps {
       this._flashlightRestCue.scale.set(sc, sc, 1);
     }
 
-    // 3. Physical D20 tumble, bounce, and deterministic settle animation
+    // 3. Physical D20 edge-tumble, 3 diminishing bounces across the leather tray, and crisp settle
     if (this._d20Roll.active && this._d20Mesh) {
       const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const wallElapsed = this._d20Roll.startMs ? Math.max(0, (nowMs - this._d20Roll.startMs) / 1000) : 0;
       this._d20Roll.elapsed = Math.max(this._d20Roll.elapsed + dt, wallElapsed);
       const t = Math.min(1, this._d20Roll.elapsed / Math.max(0.05, this._d20Roll.duration));
 
-      // Two damped parabolic bounces inside the octagonal tray
+      // Three damped parabolic bounces across the emerald felt
       let hopY = 0;
-      if (t < 0.56) {
-        const u = t / 0.56;
-        hopY = Math.sin(u * Math.PI) * 0.21;
-      } else if (t < 0.84) {
-        const u = (t - 0.56) / 0.28;
-        hopY = Math.sin(u * Math.PI) * 0.068;
+      if (t < 0.46) {
+        const u = t / 0.46;
+        hopY = Math.sin(u * Math.PI) * 0.22;
+      } else if (t < 0.74) {
+        const u = (t - 0.46) / 0.28;
+        hopY = Math.sin(u * Math.PI) * 0.082;
+      } else if (t < 0.91) {
+        const u = (t - 0.74) / 0.17;
+        hopY = Math.sin(u * Math.PI) * 0.026;
       } else {
-        const u = (t - 0.84) / 0.16;
-        hopY = Math.sin(u * Math.PI) * 0.016;
+        const u = (t - 0.91) / 0.09;
+        hopY = Math.sin(u * Math.PI) * 0.006;
       }
 
-      // Small damped lateral scoot within tray felt radius (<= 0.10m)
-      const lateral = Math.sin(t * Math.PI) * (1 - t) * 0.095;
+      // Sweep across the tray from rim toward center so it physically rolls across the felt
+      const decel = Math.pow(1 - t, 1.55);
+      const lateral = Math.cos(t * Math.PI * 1.35) * decel * 0.115;
+      const sideJitter = Math.sin(t * Math.PI * 2.1) * decel * 0.045;
       this._d20Mesh.position.set(
-        this._d20RestPos.x + this._d20Roll.hopDir.x * lateral,
+        this._d20RestPos.x + this._d20Roll.hopDir.x * lateral - this._d20Roll.hopDir.y * sideJitter,
         this._d20RestPos.y + hopY,
-        this._d20RestPos.z + this._d20Roll.hopDir.y * lateral
+        this._d20RestPos.z + this._d20Roll.hopDir.y * lateral + this._d20Roll.hopDir.x * sideJitter
       );
 
-      // Tumble energetically first, then smoothly slerp into exact target face quaternion
-      if (t < 0.58) {
-        const dAngle = this._d20Roll.spinSpeed * dt * (1 - t * 0.45);
-        const dq = new THREE.Quaternion().setFromAxisAngle(this._d20Roll.spinAxis, dAngle);
+      // Tumble energetically over edges first, shifting spin slightly on each bounce, then settle cleanly
+      if (t < 0.62) {
+        const dAngle = this._d20Roll.spinSpeed * dt * (1 - t * 0.48);
+        const wobbleAxis = this._d20Roll.spinAxis.clone();
+        wobbleAxis.x += Math.sin(t * 14.0) * 0.28;
+        wobbleAxis.z += Math.cos(t * 11.0) * 0.28;
+        wobbleAxis.normalize();
+        const dq = new THREE.Quaternion().setFromAxisAngle(wobbleAxis, dAngle);
         this._d20Mesh.quaternion.premultiply(dq).normalize();
       } else {
-        const settleT = (t - 0.58) / 0.42;
+        const settleT = (t - 0.62) / 0.38;
         const ease = 1 - Math.pow(1 - settleT, 3);
-        this._d20Mesh.quaternion.slerp(this._d20Roll.endQuat, Math.min(1, ease * 0.45 + 0.15));
+        this._d20Mesh.quaternion.slerp(this._d20Roll.endQuat, Math.min(1, ease * 0.48 + 0.14));
       }
 
       if (t >= 1) {
