@@ -1197,49 +1197,536 @@ img.img-broken {
 }
 
 /* ==========================================================================
-   Panel 5: D20 Campfire Oracle
+   Panel 4B: Leather-Bound Field Journal (Table of Contents, Resume & Writings)
+   ========================================================================== */
+
+.journal-book {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.journal-folio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.journal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.journal-tab {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 17, 15, 0.72);
+  color: var(--text-mist);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.journal-tab:hover {
+  color: var(--text-bone);
+  border-color: var(--border-strong);
+}
+
+.journal-tab.is-active {
+  background: rgba(224, 122, 56, 0.18);
+  border-color: var(--border-warm);
+  color: var(--ember-bright);
+}
+
+.journal-folio-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-moss);
+}
+
+.journal-sheet {
+  position: relative;
+  border-radius: 6px var(--radius-md) var(--radius-md) 6px;
+  border: 1px solid rgba(212, 168, 120, 0.22);
+  background:
+    linear-gradient(90deg, rgba(114, 68, 36, 0.18) 0px, rgba(114, 68, 36, 0.04) 18px, transparent 34px),
+    rgba(16, 24, 21, 0.84);
+  box-shadow:
+    inset 1px 0 0 rgba(244, 186, 124, 0.12),
+    inset -6px 0 14px rgba(0, 0, 0, 0.25),
+    0 12px 28px rgba(0, 0, 0, 0.36);
+  overflow: hidden;
+  transform-origin: left center;
+}
+
+.journal-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(182, 114, 62, 0.42) 0px,
+    rgba(182, 114, 62, 0.42) 6px,
+    rgba(38, 24, 16, 0.75) 6px,
+    rgba(38, 24, 16, 0.75) 14px
+  );
+  border-right: 1px solid rgba(244, 186, 124, 0.2);
+  pointer-events: none;
+}
+
+.journal-page-content {
+  padding: var(--space-5) var(--space-5) var(--space-5) calc(var(--space-5) + 14px);
+}
+
+@keyframes journalPageForward {
+  0% {
+    opacity: 0.35;
+    transform: perspective(1100px) rotateY(-6deg) translateX(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes journalPageBackward {
+  0% {
+    opacity: 0.35;
+    transform: perspective(1100px) rotateY(6deg) translateX(-14px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) rotateY(0deg) translateX(0);
+  }
+}
+
+.journal-sheet--forward {
+  animation: journalPageForward 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.journal-sheet--backward {
+  animation: journalPageBackward 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.journal-toc-cover {
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px dashed rgba(234, 226, 213, 0.16);
+}
+
+.journal-cover-title {
+  margin: 4px 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.7rem;
+  font-weight: 500;
+  color: var(--text-bone);
+}
+
+.journal-toc-section {
+  margin-bottom: var(--space-5);
+}
+
+.journal-toc-section:last-child {
+  margin-bottom: 0;
+}
+
+.journal-toc-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.journal-toc-heading {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ember-bright);
+}
+
+.journal-toc-heading-row .journal-toc-heading {
+  margin-bottom: 0;
+}
+
+.journal-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.journal-toc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(11, 18, 16, 0.62);
+  color: var(--text-bone);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.journal-toc-row:hover {
+  border-color: var(--border-warm);
+  background: rgba(24, 34, 29, 0.86);
+  transform: translateX(3px);
+}
+
+.journal-toc-row--featured {
+  border-color: rgba(224, 122, 56, 0.35);
+  background: rgba(224, 122, 56, 0.08);
+}
+
+.journal-toc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.journal-toc-title {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: var(--text-bone);
+}
+
+.journal-toc-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-moss);
+}
+
+.journal-toc-excerpt {
+  font-size: 0.84rem;
+  color: var(--text-mist);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.journal-toc-dots {
+  flex: 0 1 48px;
+  border-bottom: 1px dotted rgba(234, 226, 213, 0.25);
+  align-self: center;
+}
+
+.journal-toc-page {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ember-bright);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.journal-turn-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.journal-turn-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 42%;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.journal-turn-btn--next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.journal-turn-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.journal-turn-dir {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ember-bright);
+}
+
+.journal-turn-title {
+  font-size: 0.84rem;
+  color: var(--text-bone);
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.journal-toc-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.journal-folio-hint {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-moss);
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .journal-page-content {
+    padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 10px);
+  }
+
+  .journal-toc-dots,
+  .journal-folio-hint {
+    display: none;
+  }
+
+  .journal-turn-btn {
+    max-width: 46%;
+    padding: 8px 10px;
+  }
+
+  .journal-turn-title {
+    max-width: 14ch;
+  }
+}
+
+/* ==========================================================================
+   Panel 5: D20 Campfire Oracle (Animated Rolling Icosahedron & Daily Roll)
    ========================================================================== */
 
 .dice-panel-stage {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 230px minmax(0, 1fr);
   gap: var(--space-6);
   align-items: center;
 }
 
+.dice-tray-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
 .dice-readout {
-  width: 156px;
-  height: 156px;
+  width: 196px;
+  min-height: 196px;
   margin: 0 auto;
-  border-radius: 50%;
-  border: 2px solid var(--border-warm);
-  background: radial-gradient(circle at 50% 40%, rgba(224, 122, 56, 0.2), rgba(11, 18, 15, 0.92));
+  padding: 16px 12px 14px;
+  border-radius: 22px;
+  border: 1.5px solid var(--border-warm);
+  background: radial-gradient(circle at 50% 42%, rgba(224, 122, 56, 0.16), rgba(11, 18, 15, 0.94) 72%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-md);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.45), var(--shadow-md);
+  transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 
-.dice-value {
+.dice-sr-value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.d20-stage-arena {
+  position: relative;
+  width: 140px;
+  height: 146px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.d20-die-wrap {
+  width: 128px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52));
+}
+
+.d20-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.d20-numeral {
   font-family: var(--font-serif);
-  font-size: 2.6rem;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--text-bone);
+  font-size: 28px;
+  font-weight: 600;
+  fill: var(--text-bone);
+  user-select: none;
+}
+
+.d20-shadow {
+  width: 78px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 72%);
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+@keyframes d20TumbleBounce {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  16% {
+    transform: translate3d(-12px, -22px, 0) rotate(130deg) scale(1.06, 0.96);
+  }
+  34% {
+    transform: translate3d(10px, 2px, 0) rotate(265deg) scale(0.95, 1.04);
+  }
+  52% {
+    transform: translate3d(-8px, -14px, 0) rotate(415deg) scale(1.04, 0.97);
+  }
+  70% {
+    transform: translate3d(6px, 1px, 0) rotate(560deg) scale(0.97, 1.03);
+  }
+  86% {
+    transform: translate3d(-3px, -6px, 0) rotate(675deg) scale(1.02);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(720deg) scale(1);
+  }
+}
+
+@keyframes d20ShadowBounce {
+  0%, 34%, 70%, 100% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  16% {
+    transform: scale(0.62);
+    opacity: 0.34;
+  }
+  52% {
+    transform: scale(0.76);
+    opacity: 0.48;
+  }
+  86% {
+    transform: scale(0.88);
+    opacity: 0.62;
+  }
+}
+
+@keyframes d20LandPop {
+  0% {
+    transform: scale(0.9) rotate(-8deg);
+  }
+  55% {
+    transform: scale(1.09) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes d20Crit1Rattle {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-5px) rotate(-5deg); }
+  45% { transform: translateX(5px) rotate(4deg); }
+  70% { transform: translateX(-3px) rotate(-2deg); }
+}
+
+.d20-die-wrap.is-rolling {
+  animation: d20TumbleBounce 0.92s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+}
+
+.d20-shadow.is-rolling {
+  animation: d20ShadowBounce 0.92s ease-in-out infinite;
+}
+
+.d20-die-wrap.is-settled {
+  animation: d20LandPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.d20-die-wrap.is-settled.is-crit-1 {
+  animation: d20Crit1Rattle 420ms ease;
 }
 
 .dice-readout.is-crit-20 {
   border-color: var(--ember-bright);
-  box-shadow: 0 0 28px var(--ember-glow);
+  box-shadow: 0 0 32px var(--ember-glow), inset 0 0 24px rgba(244, 174, 100, 0.2);
 }
 
-.dice-readout.is-crit-20 .dice-value {
-  color: var(--ember-bright);
+.d20-die-wrap.is-crit-20 .d20-shell {
+  fill: url(#d20-crit-grad);
+  stroke: var(--ember-bright);
+}
+
+.d20-die-wrap.is-crit-20 .d20-center-face {
+  stroke: var(--ember-bright);
+}
+
+.d20-die-wrap.is-crit-20 .d20-numeral {
+  fill: var(--ember-bright);
 }
 
 .dice-readout.is-crit-1 {
   border-color: var(--border-strong);
+}
+
+.daily-roll-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(224, 122, 56, 0.28);
+  background: rgba(224, 122, 56, 0.08);
+}
+
+.daily-roll-banner--ready {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.daily-roll-summary {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-bone);
+  margin-top: 2px;
 }
 
 .oracle-card {
@@ -1264,6 +1751,17 @@ img.img-broken {
   border: 1px solid var(--border-subtle);
   background: rgba(234, 226, 213, 0.06);
   color: var(--text-mist);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-sheet--forward,
+  .journal-sheet--backward,
+  .d20-die-wrap.is-rolling,
+  .d20-shadow.is-rolling,
+  .d20-die-wrap.is-settled,
+  .d20-die-wrap.is-settled.is-crit-1 {
+    animation: none;
+  }
 }
 
 /* ==========================================================================

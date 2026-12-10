@@ -1,8 +1,8 @@
 // Geometric horizontal coordinates for an observer on Earth. Longitudes increase eastward.
 export const DEFAULT_OBSERVATION = {
-  latitude: 47.42,
-  longitude: -121.41,
-  utc: '2026-12-09T08:00:00Z',
+  latitude: 36.63,
+  longitude: -105.21,
+  utc: '2026-12-09T06:00:00Z',
 };
 
 const rad = Math.PI / 180;

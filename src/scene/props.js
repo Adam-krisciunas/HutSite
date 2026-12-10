@@ -795,7 +795,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'journal',
       label: 'Field Journal',
-      subtitle: 'Resume & work experience',
+      subtitle: 'Table of contents · Resume & writings',
       hitboxGeom: jHitGeom,
       worldPos: journalPos,
       anchorWorld: new THREE.Vector3(-2.55, 0.88, 2.15),
@@ -1415,14 +1415,14 @@ export class CampProps {
     this._d20Roll.active = true;
     this._d20Roll.elapsed = 0;
     this._d20Roll.startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    this._d20Roll.duration = reducedMotion ? 0.16 : 0.85;
+    this._d20Roll.duration = reducedMotion ? 0.16 : 1.05;
     this._d20Roll.targetValue = finalValue;
     this._d20Roll.startQuat.copy(this._d20Mesh.quaternion);
     this._d20Roll.endQuat.copy(qEnd);
     this._d20Roll.spinAxis
       .set(0.4 + Math.random() * 0.8, 0.25 + Math.random() * 0.5, 0.4 + Math.random() * 0.8)
       .normalize();
-    this._d20Roll.spinSpeed = reducedMotion ? 4.0 : 18.0 + Math.random() * 6.0;
+    this._d20Roll.spinSpeed = reducedMotion ? 4.0 : 21.0 + Math.random() * 7.0;
     const hopAng = Math.random() * Math.PI * 2;
     this._d20Roll.hopDir.set(Math.cos(hopAng), Math.sin(hopAng));
     this._d20Roll.onComplete = typeof onComplete === 'function' ? onComplete : null;

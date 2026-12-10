@@ -34,13 +34,10 @@
     </h1>
 
     <nav class="nav-links" aria-label="Primary camp sections">
-      <button id="nav-writings" class="nav-pill nav-pill-primary" type="button" data-panel-trigger="writings">
-        Writings
+      <button id="nav-journal" class="nav-pill nav-pill-primary" type="button" data-panel-trigger="journal">
+        Journal
       </button>
       <div class="nav-camp-jumps">
-        <button id="nav-resume" class="nav-pill" type="button" data-panel-trigger="resume">
-          Resume
-        </button>
         <button id="nav-personal" class="nav-pill" type="button" data-panel-trigger="personal">
           Tent
         </button>
@@ -67,13 +64,24 @@
       <details id="star-chart" class="star-chart">
         <summary class="nav-pill nav-ctrl">Star chart</summary>
         <section class="chart-sheet" aria-label="Observing chart">
+          <div class="chart-city-wrap">
+            <label for="chart-city">City or dark-sky spot
+              <input id="chart-city" type="search" autocomplete="off" placeholder="Search city (e.g. Denver, Chicago, Tokyo)…" />
+            </label>
+            <div id="chart-city-suggestions" class="chart-city-suggestions" role="listbox" hidden></div>
+          </div>
+          <div class="chart-actions" style="margin-bottom: 0.6rem;">
+            <button id="chart-geolocate" type="button" class="btn-ghost">Use my location</button>
+            <button id="chart-now" type="button" class="btn-ghost">Use current time</button>
+          </div>
+          <p id="chart-location-status" class="chart-status" aria-live="polite" hidden></p>
           <form id="chart-form">
             <div class="chart-coordinates">
               <label>Latitude (°N)<input name="latitude" type="number" min="-90" max="90" step="any" required></label>
               <label>Longitude (°E)<input name="longitude" type="number" min="-180" max="180" step="any" required></label>
             </div>
             <label>Date and time (UTC)<input name="utc" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" required></label>
-            <div class="chart-actions"><button type="submit" class="btn-ghost">Update sky</button><button id="chart-now" type="button" class="btn-ghost">Use current time</button></div>
+            <div class="chart-actions"><button type="submit" class="btn-ghost">Update sky</button></div>
           </form>
           <p id="chart-observation" aria-live="polite"></p>
           <label>Find a star<select id="chart-star"></select></label>
@@ -103,8 +111,7 @@
     </div>
 
     <nav id="mobile-dock" class="mobile-dock" aria-label="Mobile quick navigation">
-      <button class="dock-btn dock-btn-primary" type="button" data-dock-action="writings">Writings</button>
-      <button class="dock-btn" type="button" data-dock-action="resume">Resume</button>
+      <button class="dock-btn dock-btn-primary" type="button" data-dock-action="journal">Journal</button>
       <button class="dock-btn" type="button" data-dock-action="personal">Tent</button>
       <button class="dock-btn" type="button" data-dock-action="map">Map</button>
       <button class="dock-btn" type="button" data-dock-action="dice">D20</button>
