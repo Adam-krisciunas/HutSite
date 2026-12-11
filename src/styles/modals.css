@@ -1015,3 +1015,28 @@ img.img-broken {
     max-height: calc(100dvh - 126px - var(--safe-top) - var(--safe-bottom));
   }
 }
+
+.specimen-view {
+  position: relative;
+  height: clamp(185px, 32dvh, 305px);
+  background: radial-gradient(ellipse at 45% 42%, #344941, #152b29 60%, #0c201f);
+  border: 1px solid var(--border-uv);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.specimen-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.specimen-view canvas:active { cursor: grabbing; }
+.specimen-view span {
+  position: absolute;
+  bottom: 6px;
+  right: 12px;
+  pointer-events: none;
+  font: var(--text-xs) var(--font-mono);
+  color: var(--uv-soft);
+}

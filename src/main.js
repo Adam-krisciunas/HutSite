@@ -148,7 +148,7 @@ async function bootstrapNightCamp() {
   const discoveredSet = new Set();
   const totalWoodsSecrets = Array.isArray(content.secrets?.woodsSecrets)
     ? content.secrets.woodsSecrets.length
-    : 10;
+    : 11;
 
   const audio = new CampAudio();
   const sceneManager = new SceneManager(canvasEl, {
@@ -380,7 +380,7 @@ async function bootstrapNightCamp() {
     const fullEntry =
       (content.secrets?.woodsSecrets || []).find((s) => s.id === id) || secretData;
 
-    modal.renderSecretFieldNote(fullEntry, discoveredSet.size, totalWoodsSecrets);
+    modal.renderSecretFieldNote(fullEntry, discoveredSet.size, totalWoodsSecrets, easterEggs?.createSpecimen(id));
     return true;
   }
 
@@ -418,7 +418,7 @@ async function bootstrapNightCamp() {
     hud.setUvActive(active, input?.isTouchMode() || false);
     uvSystem.update(0.016, elapsedRef, sceneManager.camera);
     sky?.update(0.016, elapsedRef, uvUniforms, isReducedMotionPreferred());
-    easterEggs?.update(0.016, elapsedRef, uvUniforms);
+    easterEggs?.update(0.016, elapsedRef, uvUniforms, isReducedMotionPreferred());
 
     if (next) {
       hud.setWhisper('Full UV accessibility mode active — all constellations and perimeter details illuminated.', 'uv');
@@ -677,7 +677,7 @@ async function bootstrapNightCamp() {
       uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.group.position.copy(sceneManager.camera.position);
       sky.update(dt, elapsed, uvUniforms, reduced);
-      easterEggs.update(dt, elapsed, uvUniforms);
+      easterEggs.update(dt, elapsed, uvUniforms, reduced);
     };
 
     tickScene(0.016, 0);

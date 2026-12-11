@@ -1,3 +1,4 @@
+import { rattlesnake } from './rattlesnake.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -13,6 +14,7 @@ export const EYE_LOCATIONS = {
 
 export function wildlifeSpecies(item) {
   const key = (item.id + ' ' + item.name).toLowerCase();
+  if (key.includes('rattlesnake')) return 'rattlesnake';
   if (/deer|stag/.test(key)) return 'deer';
   if (key.includes('fox')) return 'fox';
   if (/bobcat|cat|lynx/.test(key)) return 'bobcat';
@@ -128,6 +130,11 @@ function owl(model, horned) {
       model.oval([side * (0.215 - j * 0.019), -0.354 - j * 0.044, -0.046 - j * 0.028],
         [0.035, 0.146, 0.047], j % 2 ? wing : back, -side * 0.12, 0.25);
     }
+    for (let j = 0; j < 4; j++) {
+      const height = -0.225 - j * 0.056;
+      model.oval([side * 0.18, height, 0.009 - j * 0.011],
+        [0.057 - 0.004 * j, 0.011, 0.016], wheat, -side * 0.33);
+    }
     if (horned) {
       model.taper([side * 0.135, 0.118, -0.087], [side * 0.239, 0.302, -0.12], 0.072, 0.004, back);
     }
@@ -146,7 +153,9 @@ function owl(model, horned) {
     }
   }
   model.taper([0, -0.038, 0.132], [0, -0.114, 0.156], 0.038, 0.003, 0x5a4836);
-  model.taper([-0.54, -0.64, -0.12], [0.53, -0.595, -0.06], 0.069, 0.046, 0x554739);
+  model.taper([-0.49, -0.67, -0.11], [-0.22, -0.62, -0.07], 0.076, 0.068, 0x554739);
+  model.taper([-0.23, -0.62, -0.07], [0.31, -0.614, -0.045], 0.069, 0.052, 0x554739);
+  model.taper([0.30, -0.614, -0.045], [0.50, -0.56, -0.035], 0.053, 0.022, 0x554739);
   model.taper([0.24, -0.612, -0.072], [0.42, -0.53, -0.26], 0.036, 0.008, 0x554739);
   eyes(model, 'owl');
 }
@@ -161,12 +170,12 @@ function deer(model, floor) {
   for (const side of [-1, 1]) {
     for (const hind of [false, true]) {
       const z = (hind ? -1.12 : -0.37) + side * 0.062;
-      const hock = z - (hind ? 0.14 : 0.003);
+      const hock = z - (hind ? 0.068 : 0.003);
       const x = side * 0.148;
       leg(model, x, [
         [-0.43, z, 0.069, 0.115], [-0.57, z, 0.102, hind ? 0.162 : 0.113],
         [-0.73, z + (hind ? 0.063 : 0), 0.077, 0.088],
-        [-0.82, z + (hind ? 0.086 : -0.015), 0.053, 0.059],
+        [-0.82, z + (hind ? 0.030 : -0.015), 0.053, 0.059],
         [floor + Math.min(0.21, (-0.82 - floor) * 0.55), hock, 0.039, 0.047], [floor + 0.065, hock + 0.028, 0.033, 0.035],
         [floor + 0.034, hock + 0.043, 0.036, 0.046],
       ], coat, pale);
@@ -182,6 +191,8 @@ function deer(model, floor) {
   for (const side of [-1, 1]) {
     model.oval([side * 0.205, 0.126, -0.123], [0.060, 0.158, 0.052], coat, -side * 0.92);
     model.oval([side * 0.217, 0.136, -0.083], [0.035, 0.106, 0.021], pale, -side * 0.92);
+    model.oval([side * 0.123, 0.033, 0.067], [0.033, 0.013, 0.033], pale, side * 0.32);
+    model.oval([side * 0.029, -0.066, 0.288], [0.013, 0.008, 0.006], 0x171718);
     const burr = [side * 0.093, 0.113, -0.129], fork = [side * 0.179, 0.326, -0.163];
     const bend = [side * 0.334, 0.488, -0.245], crown = [side * 0.388, 0.654, -0.237];
     model.taper(burr, fork, 0.037, 0.032, bone);
@@ -209,12 +220,12 @@ function carnivore(model, fox, floor) {
     for (const hind of [false, true]) {
       const z = (hind ? -length * 0.80 : -0.202) + 0.043 * side;
       const x = side * 0.102;
-      const ankle = z - (hind ? 0.068 : 0.028);
+      const ankle = z - (hind ? 0.048 : 0.020);
       leg(model, x, [
         [hip + 0.10, z, 0.058, 0.079], [hip + 0.022, z, 0.086, hind ? 0.126 : 0.087],
         [hip - 0.049, z + 0.015, 0.077, hind ? 0.104 : 0.073],
-        [floor * 0.75, z + (hind ? 0.053 : -0.018), 0.045, 0.049],
-        [floor + 0.087, ankle, 0.033, 0.038], [floor + 0.033, ankle + 0.012, 0.032, 0.040],
+        [floor * 0.70, z + (hind ? 0.024 : -0.018), 0.045, 0.049],
+        [floor + 0.096, ankle, 0.033, 0.038], [floor + 0.033, ankle + 0.012, 0.032, 0.040],
       ], coat, fox ? shadow : pale);
       model.oval([x, floor + 0.031, ankle + 0.032], [0.046, 0.034, 0.066], fox ? shadow : pale);
     }
@@ -228,8 +239,8 @@ function carnivore(model, fox, floor) {
   }
   // From a thick brush at the rump to a contrasting tail tip.
   const tail = fox ? [
-    [-0.95, hip + 0.07, 0.008, 0.013], [-0.83, hip, 0.054, 0.083],
-    [-0.66, hip - 0.02, 0.109, 0.136], [-0.44, hip - 0.022, 0.134, 0.149],
+    [-0.85, hip + 0.09, 0.008, 0.013], [-0.71, hip + 0.015, 0.080, 0.103],
+    [-0.62, hip - 0.013, 0.104, 0.126], [-0.44, hip - 0.022, 0.134, 0.149],
     [-0.22, hip + 0.006, 0.131, 0.121], [0, hip + 0.052, 0.051, 0.056],
   ] : [[-0.26, hip + 0.08, 0.030, 0.037], [-0.19, hip + 0.044, 0.069, 0.075],
     [-0.08, hip + 0.05, 0.065, 0.069], [0, hip + 0.068, 0.054, 0.054]];
@@ -238,11 +249,22 @@ function carnivore(model, fox, floor) {
   for (let i = 0; i < 28; i++) fur.setXYZ(i, tip.r, tip.g, tip.b);
   model.add(tailMesh.rotateY(fox ? -0.60 : 0.36).translate(0, 0, -length + 0.075));
   for (const part of model.parts) part.rotateY(fox ? -0.82 : 0.87);
+  // Join the cheek ruff to the angled shoulders.
+  model.oval([fox ? 0.113 : -0.113, -0.139, -0.089], [0.136, 0.187, 0.128], coat, fox ? 0.55 : -0.55);
   model.add(pelt([[-0.187, -0.017, 0.082, 0.085], [-0.093, 0.002, 0.152, 0.142],
     [0.029, -0.009, fox ? 0.120 : 0.149, 0.117], [0.115, -0.049, 0.093, 0.069],
     [fox ? 0.229 : 0.149, -0.061, 0.039, 0.037]], coat, pale));
   model.oval([0, -0.052, fox ? 0.224 : 0.152], [0.040, 0.030, 0.024], 0x372a25);
   for (const side of [-1, 1]) {
+    const jawZ = fox ? 0.157 : 0.107;
+    model.oval([side * 0.039, -0.078, jawZ], [0.043, 0.034, 0.052], pale);
+    model.oval([side * 0.082, 0.039, 0.071], [0.037, 0.011, 0.018], pale, side * 0.32);
+    if (!fox) {
+      for (let j = 0; j < 3; j++) {
+        model.taper([side * 0.095, 0.022 - j * 0.024, 0.073],
+          [side * 0.143, 0.008 - j * 0.033, 0.029], 0.011, 0.004, shadow);
+      }
+    }
     const ear = [side * 0.151, fox ? 0.276 : 0.201, -0.086];
     model.taper([side * 0.094, 0.073, -0.071], ear, 0.074, 0.004, shadow);
     model.taper([side * 0.099, 0.094, -0.043], [ear[0], ear[1] - 0.037, ear[2] + 0.014], 0.041, 0.003, coat);
@@ -257,18 +279,21 @@ function carnivore(model, fox, floor) {
 export function buildWildlifeGeometry(item, localGround) {
   const species = wildlifeSpecies(item);
   const model = sculpt();
-  if (species === 'owl') owl(model, /horned/i.test(item.id + ' ' + item.name));
+  if (species === 'rattlesnake') rattlesnake(model, pelt);
+  else if (species === 'owl') owl(model, /horned/i.test(item.id + ' ' + item.name));
   else if (species === 'deer') deer(model, THREE.MathUtils.clamp(localGround, -1.52, -0.96));
   else carnivore(model, species === 'fox', THREE.MathUtils.clamp(localGround, -0.83, -0.42));
   return model.finish();
 }
 
-export function createWildlifeMaterial(uvOrigin) {
+export function createWildlifeMaterial(uvOrigin, snake = false) {
   return new THREE.ShaderMaterial({
+    defines: snake ? { RATTLESNAKE: 1 } : {},
     vertexColors: true,
     transparent: true,
     uniforms: {
       uReveal: { value: 0 },
+      uTime: { value: 0 },
       uUvOrigin: uvOrigin ?? { value: new THREE.Vector3(0, 2, 6) },
     },
     vertexShader: /* glsl */ `
@@ -276,8 +301,21 @@ export function createWildlifeMaterial(uvOrigin) {
       varying vec3 vNormal;
       varying vec3 vToLamp;
       uniform vec3 uUvOrigin;
+      uniform float uTime;
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec3 p = position;
+        #ifdef RATTLESNAKE
+          if (p.x > 0.46 && p.y > -0.26) {
+            float shake = smoothstep(0.15, 0.65, sin(uTime * 2.2));
+            p.x += (p.y + 0.26) * 0.18 * shake * sin(uTime * 71.0);
+          }
+          if (p.z > 0.125 && p.y > -0.09) {
+            float flick = smoothstep(0.64, 0.94, sin(uTime * 2.8));
+            p.z = mix(0.116, p.z, flick);
+            p.y += flick * 0.012 * sin(uTime * 36.0);
+          }
+        #endif
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vNormal = normalMatrix * normal;
         vCoat = color;
         vToLamp = (viewMatrix * vec4(uUvOrigin, 1.0)).xyz - mv.xyz;

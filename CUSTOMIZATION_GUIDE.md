@@ -264,6 +264,8 @@ The **Star chart** opens at Snoqualmie Pass, Washington (47.42° N, 121.41° W),
 
 Right now every 3D object in the clearing is built procedurally in Three.js so the site loads fast with zero external downloads. You can upgrade any model in **two ways**:
 
+Click a revealed discovery to inspect its model in the field note. Drag or use the arrow keys to rotate it. The `eyes-rattlesnake` slot uses the snake’s eye line as its origin. Its built-in model includes the rock ledge, a moving rattle and a forked tongue. Reduced motion holds the pose still.
+
 ### Option A: Drop In Real `.glb` / `.gltf` 3D Assets *(Zero Code Edits!)*
 The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLoader.js`) driven by `public/content/models.json`.
 
@@ -284,7 +286,7 @@ The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLo
 
 **Supported Slots in `public/content/models.json`:**
 - **`props`**: `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
-- **`secrets`**: `dark-angels-watcher`, `custodes-sentinel`, `eyes-barred-owl`, `eyes-blacktail-deer`, `eyes-red-fox`, `eyes-coastal-bobcat`, `eyes-great-horned-owl`
+- **`secrets`**: `dark-angels-watcher`, `custodes-sentinel`, `eyes-barred-owl`, `eyes-blacktail-deer`, `eyes-red-fox`, `eyes-coastal-bobcat`, `eyes-great-horned-owl`, `eyes-rattlesnake`
 
 **Asset Conventions & Budgets:**
 - **Format:** Single binary `.glb` with embedded PBR textures (`MeshStandardMaterial`).

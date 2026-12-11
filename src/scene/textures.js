@@ -73,7 +73,7 @@ function buildGroundTextures() {
     const bctx = bump.ctx;
 
     // Base rich dark pine-forest loam
-    ctx.fillStyle = '#1b2219';
+    ctx.fillStyle = '#585039';
     ctx.fillRect(0, 0, size, size);
     bctx.fillStyle = '#606060';
     bctx.fillRect(0, 0, size, size);
@@ -86,7 +86,7 @@ function buildGroundTextures() {
       const isMoss = rng() > 0.42;
       const hue = isMoss ? 95 + rng() * 34 : 26 + rng() * 18;
       const sat = isMoss ? 22 + rng() * 18 : 16 + rng() * 14;
-      const lit = isMoss ? 11 + rng() * 11 : 10 + rng() * 9;
+      const lit = isMoss ? 19 + rng() * 13 : 17 + rng() * 10;
 
       for (let ox = -1; ox <= 1; ox++) {
         for (let oy = -1; oy <= 1; oy++) {
@@ -355,7 +355,7 @@ function buildCanvasTextures() {
     const ctx = col.ctx;
     const bctx = bump.ctx;
 
-    ctx.fillStyle = '#5c5844';
+    ctx.fillStyle = '#af925f';
     ctx.fillRect(0, 0, size, size);
     bctx.fillStyle = '#808080';
     bctx.fillRect(0, 0, size, size);

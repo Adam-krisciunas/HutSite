@@ -16,6 +16,7 @@
     "eyes-blacktail-deer": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-red-fox": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-coastal-bobcat": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-rattlesnake": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-great-horned-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] }
   }
 }

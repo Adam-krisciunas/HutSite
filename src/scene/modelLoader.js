@@ -8,7 +8,7 @@ const PROP_GROUP_NAMES = {
   },
   cedarLog: {
     groupName: 'prop-cedar-log',
-    hideNames: ['fallen-cedar-log'],
+    hideNames: ['fallen-cedar-log', 'cedar-end-grain'],
   },
   journal: {
     groupName: 'prop-journal',

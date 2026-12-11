@@ -133,10 +133,11 @@ const FLAME_VERT = /* glsl */ `
     float scaleXZ = 0.72 + scaleY * 0.28;
     p.x *= scaleXZ;
     p.z *= scaleXZ;
-    p.y *= scaleY;
+    float phase = position.x * 8.0 + position.z * 6.0;
+    p.y *= scaleY * (1.0 + 0.16 * h * sin(uTime * 5.2 + phase));
 
-    float swayX = sin(uTime * 5.6 + p.y * 4.5 + p.z * 3.0) * 0.095 * h * h;
-    float swayZ = cos(uTime * 4.8 + p.y * 3.9 - p.x * 3.0) * 0.085 * h * h;
+    float swayX = sin(uTime * 5.6 + p.y * 4.5 + p.z * 3.0) * 0.14 * h * h;
+    float swayZ = cos(uTime * 4.8 + p.y * 3.9 - p.x * 3.0) * 0.12 * h * h;
     p.x += swayX;
     p.z += swayZ;
 
@@ -198,7 +199,7 @@ const FLAME_FRAG = /* glsl */ `
     col = mix(col, gold, smoothstep(0.52, 0.88, coreHeat));
     col = mix(col, whiteCore, smoothstep(0.88, 1.18, coreHeat));
 
-    gl_FragColor = vec4(col * (1.05 + uBurst * 0.35), alpha * 0.92);
+    gl_FragColor = vec4(col * (1.05 + uBurst * 0.35), alpha * 0.68);
   }
 `;
 
@@ -259,7 +260,7 @@ export class CampfireSystem {
     for (let i = 0; i < stoneCount; i++) {
       const ang = (i / stoneCount) * Math.PI * 2 + Math.sin(i * 2.1) * 0.08;
       const r = baseRadius + Math.sin(i * 3.7) * 0.05;
-      const stone = new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.032, 1);
+      const stone = new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.032, 0);
 
       // Sculpt each stone slightly flatter & irregular
       const pos = stone.attributes.position;
@@ -287,7 +288,7 @@ export class CampfireSystem {
       bumpScale: 0.05,
       roughness: 0.88,
       metalness: 0.05,
-      color: 0x86847f,
+      color: 0xe5dfd3,
     }, this._isSoftware);
 
     const ringMesh = new THREE.Mesh(ringGeom, ringMat);
@@ -349,7 +350,7 @@ export class CampfireSystem {
       const cyl = new THREE.CylinderGeometry(c.rTop, c.rBot, c.len, 8, 2);
       // Point log inward at a teepee pitch toward center
       cyl.rotateZ(Math.PI / 2 - c.tilt);
-      cyl.rotateY(c.ang);
+      cyl.rotateY(-c.ang);
       cyl.translate(Math.cos(c.ang) * c.dist, c.y, Math.sin(c.ang) * c.dist);
       cyl.computeVertexNormals();
       logParts.push(prepForMerge(cyl));
@@ -365,7 +366,7 @@ export class CampfireSystem {
       bumpScale: 0.06,
       roughness: 0.92,
       metalness: 0.04,
-      color: 0x5c4230,
+      color: 0xb68c65,
       emissive: new THREE.Color(0x3a1204),
       emissiveIntensity: 0.55,
     }, this._isSoftware);
@@ -382,7 +383,7 @@ export class CampfireSystem {
   }
 
   _buildFlames() {
-    // 4 crossed slightly-curved tapered flame ribbons merged into 1 draw call
+    // Split the flame front into a hot core and tongues licking along the logs.
     const ribbons = [];
     const ribbonSpecs = [
       { rotY: 0, width: 0.68, height: 1.18, offsetX: 0, offsetZ: 0 },
@@ -391,8 +392,16 @@ export class CampfireSystem {
       { rotY: Math.PI / 6, width: 0.44, height: 0.92, offsetX: 0.02, offsetZ: 0.03 },
     ];
 
+    for (let i = 0; i < 7; i++) {
+      const angle = (i / 7) * Math.PI * 2;
+      ribbonSpecs.push({
+        rotY: -angle + 0.35, width: 0.28 + 0.06 * (i % 3),
+        height: 0.48 + 0.37 * Math.sin(i * 4.9) ** 2,
+        offsetX: Math.cos(angle) * 0.27, offsetZ: Math.sin(angle) * 0.27,
+      });
+    }
     for (const spec of ribbonSpecs) {
-      const plane = new THREE.PlaneGeometry(spec.width, spec.height, 4, 8);
+      const plane = new THREE.PlaneGeometry(spec.width, spec.height, 2, 7);
       // Shift bottom to y = 0 and curve softly outward for volumetric presence
       const pos = plane.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -429,6 +438,7 @@ export class CampfireSystem {
       side: THREE.DoubleSide,
     });
 
+    flameMat.forceSinglePass = true;
     const flameMesh = new THREE.Mesh(flameGeom, flameMat);
     flameMesh.name = 'campfire-flames';
     this.group.add(flameMesh);

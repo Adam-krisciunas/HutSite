@@ -330,7 +330,7 @@ export class CampProps {
    */
   _buildTent() {
     const tentPos = new THREE.Vector3(-3.6, 0, -2.2);
-    const tentYaw = Math.atan2(-tentPos.x, -tentPos.z); // faces campfire (0, 0, 0)
+    const tentYaw = 0.84; // Keep the entrance and lit canvas visible from the clearing.
 
     const tentGroup = new THREE.Group();
     tentGroup.name = 'prop-tent';
@@ -418,8 +418,8 @@ export class CampProps {
         bumpScale: 0.04,
         roughness: 0.9,
         metalness: 0.02,
-        color: 0xb3a487,
-        emissive: new THREE.Color(0x644526),
+        color: 0xf2dfbf,
+        emissive: new THREE.Color(0xbc692e),
         emissiveIntensity: 0.24,
         side: THREE.DoubleSide,
       })
@@ -442,6 +442,23 @@ export class CampProps {
         7
       )
     );
+    // Reinforced end bindings, lower hems and two arched rain-fly seams.
+    for (const side of [-1, 1]) {
+      const eave = side * halfW;
+      woodParts.push(makeSegmentCylinder(
+        new THREE.Vector3(eave, 0.018, -halfL), new THREE.Vector3(eave, 0.018, halfL), 0.024, 0.024
+      ));
+      for (const z of [-halfL, -0.44, 0.44, halfL]) {
+        const binding = Math.abs(z) === halfL ? 0.019 : 0.009;
+        let last = new THREE.Vector3(0, roofHeight(0, z) + 0.005, z);
+        for (let i = 1; i <= 4; i++) {
+          const x = eave * i / 4;
+          const point = new THREE.Vector3(x, roofHeight(x, z) + 0.005, z);
+          woodParts.push(makeSegmentCylinder(last, point, binding, binding, 4));
+          last = point;
+        }
+      }
+    }
     // Front & rear vertical center poles
     woodParts.push(
       makeSegmentCylinder(
@@ -491,6 +508,12 @@ export class CampProps {
       );
     }
 
+    for (const side of [-1, 1]) {
+      const strap = new THREE.CylinderGeometry(0.149, 0.149, 0.043, 12, 1, true);
+      strap.rotateZ(Math.PI / 2).translate(-0.22 + side * 0.21, 0.16, -0.35);
+      woodParts.push(prepForMerge(strap));
+      strap.dispose();
+    }
     const tentWoodGeom = mergeGeometries(woodParts, false);
     for (const w of woodParts) w.dispose();
 
@@ -499,7 +522,7 @@ export class CampProps {
         map: this.textures.barkMap,
         roughness: 0.88,
         metalness: 0.04,
-        color: 0x7b5c3e,
+        color: 0xd1ad83,
       })
     );
     const tentWoodMesh = new THREE.Mesh(this._track(tentWoodGeom), tentWoodMat);
@@ -537,12 +560,26 @@ export class CampProps {
       )
     );
 
+    for (const side of [-1, 1]) {
+      const guard = new THREE.CylinderGeometry(0.008, 0.008, 0.24, 5);
+      guard.translate(0.14 + side * 0.078, 1.01, lanternZ);
+      interiorParts.push(prepForMerge(guard));
+      guard.dispose();
+    }
     const interiorGeom = mergeGeometries(interiorParts, false);
     for (const ip of interiorParts) ip.dispose();
 
+    const gearColor = new THREE.Color();
+    const gearTints = [];
+    const gearPos = interiorGeom.attributes.position;
+    for (let i = 0; i < gearPos.count; i++) {
+      gearColor.setHex(gearPos.getY(i) > 0.5 ? 0xc99048 : 0x54766a);
+      gearTints.push(gearColor.r, gearColor.g, gearColor.b);
+    }
+    interiorGeom.setAttribute('color', new THREE.Float32BufferAttribute(gearTints, 3));
     const interiorMat = this._track(
       this._makeSurfaceMat({
-        color: 0x4b5c49,
+        vertexColors: true,
         roughness: 0.65,
         metalness: 0.28,
       })
@@ -649,6 +686,40 @@ export class CampProps {
     logParts.push(prepForMerge(stub));
     stub.dispose();
 
+    // A small stack of split rounds rests just outside the fire ring.
+    // Both cut faces and bark share their respective batches with the cedar seat.
+    const ends = [];
+    function cutFace(radius, x, y, z, yaw) {
+      const face = new THREE.CircleGeometry(radius, 12);
+      face.rotateY(yaw).translate(x, y, z);
+      ends.push(prepForMerge(face));
+      face.dispose();
+    }
+    cutFace(0.248, 1.227, 0, 0.044, Math.PI / 2);
+    cutFace(0.219, -1.227, 0, -0.044, -Math.PI / 2);
+    const pile = logGroup.worldToLocal(new THREE.Vector3(-1.69, 0.096, -0.32));
+    for (let row = 0; row < 3; row++) {
+      for (let n = 0; n < 3 - row; n++) {
+        const x = pile.x + (n - 1 + row * 0.5) * 0.187;
+        const y = pile.y + row * 0.157;
+        const z = pile.z + 0.044 * Math.sin(row * 3 + n);
+        const length = 0.73 + 0.09 * Math.cos(n - row);
+        const log = new THREE.CylinderGeometry(0.093, 0.096, length, 9, 1, true);
+        log.rotateX(Math.PI / 2).translate(x, y, z);
+        logParts.push(prepForMerge(log));
+        log.dispose();
+        cutFace(0.091, x, y, z + length / 2, 0);
+        cutFace(0.093, x, y, z - length / 2, Math.PI);
+      }
+    }
+    const endGrain = new THREE.Mesh(
+      this._track(mergeGeometries(ends, false)),
+      this._track(this._makeSurfaceMat({ map: this.textures.woodRingMap, roughness: 0.94 }))
+    );
+    endGrain.name = 'cedar-end-grain';
+    logGroup.add(endGrain);
+    for (const face of ends) face.dispose();
+
     const logGeom = mergeGeometries(logParts, false);
     for (const lp of logParts) lp.dispose();
 
@@ -659,7 +730,7 @@ export class CampProps {
         bumpScale: 0.07,
         roughness: 0.93,
         metalness: 0.02,
-        color: 0x9b8876,
+        color: 0xffe9d6,
       })
     );
     const logMesh = new THREE.Mesh(this._track(logGeom), logMat);
@@ -711,7 +782,7 @@ export class CampProps {
         bumpScale: 0.035,
         roughness: 0.72,
         metalness: 0.06,
-        color: 0x8f5b3a,
+        color: 0xffc893,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -764,6 +835,15 @@ export class CampProps {
     accentParts.push(prepForMerge(penTip));
     penTip.dispose();
 
+    // Brass corner protectors set flush into the journal cover.
+    for (const side of [-1, 1]) {
+      for (const [x, z, width, depth] of [[0.15, 0.234, 0.06, 0.012], [0.174, 0.21, 0.012, 0.06]]) {
+        const trim = new THREE.BoxGeometry(width, 0.018, depth);
+        trim.translate(x, 0.037, side * z);
+        accentParts.push(prepForMerge(trim));
+        trim.dispose();
+      }
+    }
     const accentGeom = mergeGeometries(accentParts, false);
     for (const ap of accentParts) ap.dispose();
 
@@ -862,7 +942,7 @@ export class CampProps {
 
     const flashMetalMat = this._track(
       this._makeSurfaceMat({
-        color: 0x2a2f38,
+        color: 0x485566,
         roughness: 0.36,
         metalness: 0.84,
         emissive: new THREE.Color(0x000000),
@@ -916,6 +996,7 @@ export class CampProps {
         side: THREE.DoubleSide,
       })
     );
+    cueMat.forceSinglePass = true;
     const restCue = new THREE.Mesh(cueGeom, cueMat);
     restCue.name = 'flashlight-rest-cue';
     restCue.position.set(0.02, -0.015, 0);
@@ -970,7 +1051,7 @@ export class CampProps {
         bumpScale: 0.06,
         roughness: 0.92,
         metalness: 0.02,
-        color: 0x8f7b68,
+        color: 0xf5dfc9,
       })
     );
     const stumpBarkMesh = new THREE.Mesh(this._track(stumpBarkGeom), stumpBarkMat);
@@ -1038,7 +1119,7 @@ export class CampProps {
         bumpScale: 0.035,
         roughness: 0.68,
         metalness: 0.08,
-        color: 0x8a5434,
+        color: 0xffc289,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -1055,7 +1136,7 @@ export class CampProps {
     feltGeom.translate(trayCenter.x, trayFloorY, trayCenter.z);
     const feltMat = this._track(
       this._makeSurfaceMat({
-        color: 0x16382b,
+        color: 0x27604d,
         roughness: 0.96,
         metalness: 0.02,
       })
@@ -1094,7 +1175,7 @@ export class CampProps {
         bumpScale: 0.025,
         roughness: 0.86,
         metalness: 0.04,
-        color: 0x6f4b32,
+        color: 0xd9aa72,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -1108,7 +1189,7 @@ export class CampProps {
 
     // Numbered 3D Icosahedron D20 inside the leather tray (1 draw call via 5x4 atlas!)
     const { geometry: d20Geom, faceNormals, inradius } = buildNumberedD20Geometry(
-      0.088,
+      0.104,
       this.textures.d20AtlasLayout
     );
     this._d20Normals = faceNormals;
@@ -1180,7 +1261,7 @@ export class CampProps {
       vz *= noise;
       // Flatten top table surface cleanly around y = 0.28 (shifted up by 0.28 -> y = 0.56)
       if (vy > 0.26) {
-        vy = 0.26 + (vy - 0.26) * 0.14;
+        vy = 0.26 + (vy - 0.26) * 0.06;
       }
       if (vy < -0.28) {
         vy = -0.28;
@@ -1213,7 +1294,7 @@ export class CampProps {
         bumpScale: 0.06,
         roughness: 0.9,
         metalness: 0.05,
-        color: 0x767f78,
+        color: 0xe4eddf,
       })
     );
     const boulderMesh = new THREE.Mesh(this._track(boulderGeom), boulderMat);
