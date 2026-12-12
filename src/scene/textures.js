@@ -1177,7 +1177,63 @@ function buildD20Textures() {
  * Generates all procedural PBR canvas textures used across the 3D campfire clearing.
  * Returns texture handles plus a `dispose()` method for clean GPU resource teardown.
  */
+// A single cutout per species serves the whole forest. The taper and
+// attachment points are in texture space, so the same spray can bend in 3D.
+function buildFoliageTexture(fern) {
+  const surface = makeCanvas(512, 512);
+  const { ctx } = surface;
+  if (!ctx) return finalizeTexture(surface);
+  const rng = createRng(fern ? 271 : 357);
+  function line(x, y, u, v, width, color) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(u, v);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  const count = fern ? 24 : 29;
+  line(256, 512, 256, 14, fern ? 10 : 14, fern ? '#8d9a47' : '#594831');
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.4 * rng()) / count;
+      const y = 487 - 451 * t;
+      const length = Math.sin(Math.PI * (0.21 + 0.79 * t)) ** 0.79;
+      const dx = side * length * (fern ? 227 : 124 + 95 * rng());
+      const dy = -length * (fern ? 49 : 77 + rng() * 91);
+      if (fern) {
+        ctx.beginPath();
+        ctx.moveTo(256, y);
+        ctx.quadraticCurveTo(256 + dx * 0.54, y - 10, 256 + dx, y + dy);
+        ctx.quadraticCurveTo(256 + dx * 0.52, y - 35, 256, y - 10);
+        ctx.fillStyle = i % 3 ? '#9ec764' : '#76ab56';
+        ctx.fill();
+        line(256, y - 6, 256 + dx * 0.84, y + dy * 0.83, 1.6, '#c4d67a');
+      } else {
+        line(256, y, 256 + dx, y + dy, 5, '#54684c');
+        for (let j = 0; j < 19; j++) {
+          const s = j / 19;
+          const x0 = 256 + dx * s, y0 = y + dy * s;
+          const dir = Math.atan2(dy, dx) + (j % 2 ? 1 : -1) * (0.41 + rng() * 0.64);
+          const reach = (1 - s * 0.66) * (29 + 41 * rng()) * length;
+          const ox = Math.cos(dir) * reach, oy = Math.sin(dir) * reach;
+          const ink = ['#365843', '#568064', '#739170', '#44654f'][Math.floor(rng() * 4)];
+          line(x0, y0, x0 + ox, y0 + oy, 6, ink);
+          for (let n = 0; n < 9; n++) {
+            const px = x0 + ox * n / 9, py = y0 + oy * n / 9;
+            const a = dir + (n % 2 ? 0.74 : -0.74);
+            line(px, py, px + 15 * Math.cos(a), py + 15 * Math.sin(a), 3, ink);
+          }
+        }
+      }
+    }
+  }
+  return finalizeTexture(surface);
+}
+
 export function createCampTextures() {
+  const firSpray = buildFoliageTexture(false);
+  const fernLeaf = buildFoliageTexture(true);
   const ground = buildGroundTextures();
   const bark = buildBarkTextures();
   const woodRing = buildWoodRingTextures();
@@ -1192,6 +1248,7 @@ export function createCampTextures() {
   const d20 = buildD20Textures();
 
   const allTextures = [
+    firSpray, fernLeaf,
     ground.groundMap,
     ground.groundBump,
     bark.barkMap,
@@ -1220,6 +1277,7 @@ export function createCampTextures() {
   let disposed = false;
 
   return {
+    firSpray, fernLeaf,
     ...ground,
     ...bark,
     ...woodRing,

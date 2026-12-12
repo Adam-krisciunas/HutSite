@@ -58,43 +58,33 @@ function prepForMerge(geom) {
   return g;
 }
 
-// Each whorl has a drooping outer ring, a crown and a dark underside. Rotate
-// successive rings so the branch tips do not line up into vertical columns.
+// A spiral of paired branch planes. One instance per tree, with a folded
+// cross-section so the needled sprays still read when seen from underneath.
 function buildPineCanopy() {
-  const positions = [];
-  const colors = [];
-  const indices = [];
-  const tiers = [
-    { y: 1.44, height: 2.65, radius: 1.85, tips: 10, color: 0x416656 },
-    { y: 2.96, height: 2.61, radius: 1.50, tips: 10, color: 0x4a7464 },
-    { y: 4.52, height: 2.51, radius: 1.11, tips: 9, color: 0x577e71 },
-    { y: 6.05, height: 1.98, radius: 0.71, tips: 8, color: 0x5c8d7c },
-  ];
-  for (const [tier, { y, height, radius, tips, color }] of tiers.entries()) {
-    const needle = new THREE.Color(color);
-    const tip = positions.length / 3;
-    positions.push(0.035 * tier, y + height, -0.025 * tier, 0, y + 0.20, 0);
-    colors.push(needle.r, needle.g, needle.b, needle.r * 0.48, needle.g * 0.48, needle.b * 0.48);
-    for (let i = 0; i < tips; i++) {
-      const angle = (i / tips) * Math.PI * 2 + tier * 1.17;
-      const reach = radius * (1 + 0.12 * Math.cos(angle * 3) + 0.08 * Math.sin(angle * 5));
-      const droop = 0.16 * Math.cos(angle * 3 - tier);
-      positions.push(reach * Math.cos(angle), y - droop, reach * Math.sin(angle));
-      colors.push(needle.r * 0.81, needle.g * 0.82, needle.b * 0.78);
-      // Cut deep notches between sprays instead of a continuous conical skirt.
-      const notch = angle + Math.PI / tips;
-      positions.push(reach * 0.60 * Math.cos(notch), y + 0.55 - droop, reach * 0.60 * Math.sin(notch));
-      colors.push(needle.r * 0.61, needle.g * 0.67, needle.b * 0.73);
-      const here = tip + 2 + i * 2;
-      const next = tip + 2 + ((i + 1) % tips) * 2;
-      indices.push(tip, here + 1, here, tip, next, here + 1);
-      // Only the bottom skirt is visible from beneath the treeline.
-      if (tier === 0) indices.push(tip + 1, here, here + 1, tip + 1, here + 1, next);
+  const rng = createRng(7317);
+  const positions = [], uvs = [], indices = [];
+  for (let i = 0; i < 55; i++) {
+    const t = i / 55;
+    const h = 2.44 + 5.42 * t;
+    const a = i * 2.39996 + rng() * 0.36;
+    const length = (0.22 + 1.88 * (1 - t ** 1.48)) * (0.79 + 0.36 * rng());
+    const droop = -0.55 + t * 0.89 + rng() * 0.29;
+    const roll = (rng() - 0.5) * 1.05;
+    const start = positions.length / 3;
+    for (const k of [-1, 0, 1]) {
+      const side = k * length * 0.38;
+      for (const end of [0, 1]) {
+        const radius = length * end;
+        const y = h + droop * end + side * roll - Math.abs(side) * 0.61;
+        positions.push(radius * Math.cos(a) - side * Math.sin(a), y, radius * Math.sin(a) + side * Math.cos(a));
+        uvs.push((k + 1) * 0.5, end);
+      }
     }
+    for (const j of [start, start + 2]) indices.push(j, j + 2, j + 1, j + 2, j + 3, j + 1);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -133,8 +123,8 @@ export class CampEnvironment {
   _buildGround() {
     // Subdivided ground so clearing edge rises smoothly with natural vertex coloring
     const radius = 40;
-    const rings = 40;
-    const segs = 48;
+    const rings = 56;
+    const segs = 64;
     const geom = new THREE.PlaneGeometry(radius * 2, radius * 2, segs, rings);
     geom.rotateX(-Math.PI / 2);
 
@@ -297,15 +287,17 @@ export class CampEnvironment {
     const count = placements.length;
 
     // Geometry 1: Tapered cedar trunks
-    const trunkGeom = new THREE.CylinderGeometry(0.11, 0.28, 4.4, 7, 1, true);
-    trunkGeom.translate(0, 2.1, 0);
+    const trunkGeom = new THREE.CylinderGeometry(0.026, 0.29, 7.96, 9, 1, true);
+    trunkGeom.translate(0, 3.83, 0);
     const trunkMat = new THREE.MeshLambertMaterial({
       map: this.textures.barkMap,
       color: 0xffeddd,
     });
 
     const canopyGeom = buildPineCanopy();
-    const canopyMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const canopyMat = new THREE.MeshLambertMaterial({
+      map: this.textures.firSpray, side: THREE.DoubleSide, alphaTest: 0.28,
+    });
     const trunkMesh = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
     const canopyMesh = new THREE.InstancedMesh(canopyGeom, canopyMat, count);
     trunkMesh.name = 'forest-pine-trunks';
@@ -330,7 +322,7 @@ export class CampEnvironment {
       color.setHSL(0.07 + (rng() - 0.5) * 0.02, 0.24, 0.62 * p.shade);
       trunkMesh.setColorAt(i, color);
 
-      color.setHSL(0.39 + (rng() - 0.5) * 0.04, 0.24 + rng() * 0.10, 0.57 * p.shade);
+      color.setHSL(0.39 + (rng() - 0.5) * 0.04, 0.24 + rng() * 0.10, 0.46 * p.shade);
       canopyMesh.setColorAt(i, color);
     }
 
@@ -460,10 +452,10 @@ export class CampEnvironment {
         const vx = pos.getX(i);
         const vy = pos.getY(i);
         const t = Math.max(0, Math.min(1, (vy + 0.34) / 0.68)); // 0 at base, 1 at tip
-        const taper = Math.sin(Math.pow(t, 0.75) * Math.PI);
-        const archZ = t * 0.42;
-        const archY = Math.sin(t * Math.PI * 0.68) * 0.46;
-        pos.setXYZ(i, vx * (0.035 + taper * (Math.round(t * 10) % 2 ? 1.15 : 0.42)), archY, archZ);
+        const taper = 0.92 + 0.08 * Math.cos(f * 7.9);
+        const archZ = t * (0.415 + 0.096 * Math.sin(f * 7.9));
+        const archY = Math.sin(t * Math.PI * (0.63 + 0.15 * Math.cos(f * 5.1))) * 0.47;
+        pos.setXYZ(i, vx * taper, archY, archZ);
       }
       frond.rotateY((f / frondCount) * Math.PI * 2 + (f % 2) * 0.18);
       frond.computeVertexNormals();
@@ -475,7 +467,8 @@ export class CampEnvironment {
     for (const f of fronds) f.dispose();
 
     const fernMat = new THREE.MeshLambertMaterial({
-      color: 0x9db790,
+      map: this.textures.fernLeaf, alphaTest: 0.33,
+      color: 0xe1f1c5,
       side: THREE.DoubleSide,
     });
 

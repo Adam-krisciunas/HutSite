@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const PROP_GROUP_NAMES = {
   tent: {
@@ -84,7 +85,7 @@ export async function loadCustomModels({
   if (!manifest || typeof manifest !== 'object') return { loaded: [] };
 
   const jobs = [];
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const loaded = [];
 
   // 1. Camp prop overrides
@@ -131,7 +132,13 @@ export async function loadCustomModels({
             const customRoot = gltf.scene;
             customRoot.name = `custom-model-${secretId}`;
             applyTransformConfig(customRoot, cfg);
-            if (easterEggs.attachCustomModel(secretId, customRoot)) {
+            // Load the display sculpt only when a discovery is inspected.
+            const loadDetail = cfg.detailUrl ? async () => {
+              const { scene: detail } = await loader.loadAsync(cfg.detailUrl);
+              applyTransformConfig(detail, cfg);
+              return detail;
+            } : null;
+            if (easterEggs.attachCustomModel(secretId, customRoot, { useEyeBatch: cfg.useEyeBatch, loadDetail })) {
               loaded.push(`secrets.${secretId}`);
             }
           })

@@ -260,7 +260,7 @@ export class CampfireSystem {
     for (let i = 0; i < stoneCount; i++) {
       const ang = (i / stoneCount) * Math.PI * 2 + Math.sin(i * 2.1) * 0.08;
       const r = baseRadius + Math.sin(i * 3.7) * 0.05;
-      const stone = new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.032, 0);
+      const stone = new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.032, 1);
 
       // Sculpt each stone slightly flatter & irregular
       const pos = stone.attributes.position;
@@ -347,7 +347,7 @@ export class CampfireSystem {
     ];
 
     for (const c of configs) {
-      const cyl = new THREE.CylinderGeometry(c.rTop, c.rBot, c.len, 8, 2);
+      const cyl = new THREE.CylinderGeometry(c.rTop, c.rBot, c.len, 14, 3);
       // Point log inward at a teepee pitch toward center
       cyl.rotateZ(Math.PI / 2 - c.tilt);
       cyl.rotateY(-c.ang);

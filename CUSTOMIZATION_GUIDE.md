@@ -262,9 +262,13 @@ The **Star chart** opens at Snoqualmie Pass, Washington (47.42° N, 121.41° W),
 
 ## 7. Upgrading & Swapping 3D Models (For You & Future AI / Codex Sessions)
 
-Right now every 3D object in the clearing is built procedurally in Three.js so the site loads fast with zero external downloads. You can upgrade any model in **two ways**:
+The clearing combines procedural Three.js models with locally hosted GLBs. The two miniatures, fox, bobcat, and deer each have a lightweight campsite model and a more detailed field-note model. See [the model authoring guide](assets/models/README.md) for editable sources and rebuild instructions.
 
-Click a revealed discovery to inspect its model in the field note. Drag or use the arrow keys to rotate it. The `eyes-rattlesnake` slot uses the snake’s eye line as its origin. Its built-in model includes the rock ledge, a moving rattle and a forked tongue. Reduced motion holds the pose still.
+- `url` selects the campsite GLB. Leave it empty to use the procedural fallback.
+- `detailUrl` optionally selects a matching higher-resolution GLB for the inspection view. It loads on first inspection. Remove this field when replacing a pair with a single file.
+- `useEyeBatch` enables the site’s blinking eye overlays for aligned animal sculpts. Set it to false for models with their own eyes. The bundled mammals use an eye-line pivot, the offsets in `src/scene/wildlife.js`, and a scale of 1.15.
+
+Click a revealed discovery to inspect its model in the field note. Drag or use the arrow keys to rotate it. Pinch, scroll or use the + and − buttons to zoom. Drag vertically to move up and down while zoomed in. Select the magnification readout to reset. The `eyes-rattlesnake` slot uses the snake’s eye line as its origin. Its built-in model includes the rock ledge, a moving rattle and a forked tongue. Reduced motion holds the pose still.
 
 ### Option A: Drop In Real `.glb` / `.gltf` 3D Assets *(Zero Code Edits!)*
 The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLoader.js`) driven by `public/content/models.json`.
@@ -291,7 +295,7 @@ The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLo
 **Asset Conventions & Budgets:**
 - **Format:** Single binary `.glb` with embedded PBR textures (`MeshStandardMaterial`).
 - **Units & Axes:** `1 unit = 1 meter`, `+Y` up, model front facing `+Z`, pivot centered at the base (`y = 0`).
-- **Performance Target:** Keep each prop `< 15,000 triangles` and `< 2 MB` (use gltf-transform or Blender Draco/WebP compression if larger).
+- **Performance Target:** Keep each prop `< 15,000 triangles` and `< 2 MB` (the loader supports Meshopt compression).
 
 ### Option B: Upgrade Procedural Three.js Models Directly (With Codex or Any AI)
 If you want Codex or another AI assistant to sculpt higher-detail procedural meshes, adjust shaders, or refine textures in code, here is the exact map of where every 3D model lives:
@@ -302,7 +306,8 @@ If you want Codex or another AI assistant to sculpt higher-detail procedural mes
 | 3D Campfire stones, logs, flame shader, coal bed, embers, smoke, stoke/smolder intensity | `src/scene/campfire.js` | `CampfireSystem`, `STATE_PRESETS`, `FLAME_VERT` / `FLAME_FRAG` |
 | Pine trees, forest floor, clearing terrain, ferns, fireflies | `src/scene/environment.js` | `CampEnvironment` |
 | Handheld UV flashlight body, volumetric beam cone, dual-ring UV SpotLights | `src/scene/uvSystem.js` | `UvSystem`, `createFlashlightBodyGeometry` |
-| Dark Angels sentinel, Adeptus Custodes guardian, 3D woodland critters (owl, deer, fox, bobcat), foxfire mushrooms | `src/scene/easterEggs.js` | `buildDarkAngelsGeometry`, `buildCustodesGeometry`, `buildOwlGeometry`, `buildDeerGeometry`, `buildFoxGeometry`, `buildBobcatGeometry`, `createFigureShaderMaterial` |
+| Miniature fallbacks, eye overlays, foxfire mushrooms | `src/scene/easterEggs.js` | `buildDarkAngelsGeometry`, `buildCustodesGeometry`, `_buildBatchedEyes`, `_buildBatchedFoxfire` |
+| Owls, snake, procedural mammal fallbacks | `src/scene/wildlife.js`, `src/scene/rattlesnake.js` | `buildWildlifeGeometry`, `rattlesnake` |
 | Stars, UV constellations, random shooting stars | `src/scene/sky.js` | `SkySystem` |
 | Procedural bark, canvas, stone, leather, topo parchment & d20 number textures | `src/scene/textures.js` | `createCampTextures` |
 | Global ambient lighting, fog density/color, stoked/smolder atmosphere transitions | `src/scene/SceneManager.js` | `SceneManager.updateFireAtmosphere` |
