@@ -42,14 +42,15 @@ export function renderJournalPanel(
   ];
 
   posts.forEach((post, idx) => {
+    const postTitle = post.title || post.slug;
     pages.push({
       id: `writing:${post.slug}`,
       kind: 'writing',
       slug: post.slug,
       post,
       pageNum: idx + 2,
-      shortLabel: `p. ${padPage(idx + 2)}`,
-      title: post.title || post.slug,
+      shortLabel: postTitle,
+      title: postTitle,
     });
   });
 
@@ -413,6 +414,14 @@ export function renderJournalPanel(
 
         const contentEl = container.querySelector('[data-journal-content]');
         if (contentEl) {
+          let proseHtml = article.html || '';
+          const leadingH1 = /^\s*<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(proseHtml);
+          if (leadingH1) {
+            const h1Plain = leadingH1[1].replace(/<[^>]+>/g, '').trim().toLowerCase();
+            if (h1Plain === title.trim().toLowerCase()) {
+              proseHtml = proseHtml.slice(leadingH1[0].length);
+            }
+          }
           contentEl.innerHTML = `
             <article class="writing-article">
               <div class="writing-card-meta">
@@ -427,7 +436,7 @@ export function renderJournalPanel(
                   : ''
               }
               <div class="writing-prose">
-                ${article.html}
+                ${proseHtml}
               </div>
             </article>
           `;

@@ -1224,6 +1224,7 @@ img.img-broken {
 
 .journal-tab {
   min-height: 32px;
+  max-width: 24ch;
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
@@ -1231,7 +1232,10 @@ img.img-broken {
   color: var(--text-mist);
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
   transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }

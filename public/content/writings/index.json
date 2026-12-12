@@ -1,6 +1,15 @@
 {
   "posts": [
     {
+      "slug": "ai-alignment-thoughts",
+      "title": "Alignment Thoughts",
+      "date": "2026-12-11",
+      "category": "Field Notes",
+      "readTime": "4 min",
+      "coverImage": "./images/shoggoth-ride.webp",
+      "excerpt": "A brief note on alignment."
+    },
+    {
       "slug": "on-walking-in-the-dark",
       "title": "On Walking After Dusk & The Architecture of Attention",
       "date": "2026-11-18",
@@ -26,6 +35,33 @@
       "readTime": "4 min",
       "coverImage": "./images/writing-quiet-worlds.svg",
       "excerpt": "Why stories that leave room for wind, moss, and three seconds of silence stay with me ten times longer than constant spectacle."
+    },
+    {
+      "slug": "death-stranding-2-on-the-beach",
+      "title": "Death Stranding 2: On The Beach",
+      "date": "",
+      "category": "Field Notes",
+      "readTime": "3 min",
+      "coverImage": "",
+      "excerpt": "This might be one of the greatest games ever made. In typical poor writing/video essay fashion, allow me some introductory exposition on the previous game, to make sure everythi..."
+    },
+    {
+      "slug": "the-sibyl-par-lagerkvist",
+      "title": "The Sibyl - Par Lagerkvist",
+      "date": "",
+      "category": "Field Notes",
+      "readTime": "1 min",
+      "coverImage": "",
+      "excerpt": "About Love, God, A bit about humanity and good/evil. Is love evil, is god evil. Seems like he wanted to ask, what mercy would god show to those who wronged him. Why does christ..."
+    },
+    {
+      "slug": "thoughts-on-sadly-porn",
+      "title": "Thoughts on Sadly, Porn",
+      "date": "",
+      "category": "Field Notes",
+      "readTime": "2 min",
+      "coverImage": "",
+      "excerpt": "Sadly, P: Attempt to look at the Calloway commercial, I'll pull it up but the main point is some segment about looking not at what the ad says to, but what the ad shows Kindle P..."
     }
   ]
 }
