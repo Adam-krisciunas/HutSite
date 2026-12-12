@@ -607,19 +607,19 @@ function getEyeProfile(item, index) {
   const species = wildlifeSpecies(item);
   const { x, z, radius } = EYE_LOCATIONS[species];
   const rhythms = {
-    owl: [0xfbbf24, 4.6, 0.65, 1.9],
-    deer: [0xfde047, 5.4, 0.55, 2.3],
-    fox: [0xf59e0b, 3.7, 0.45, 1.5],
-    bobcat: [0x86efac, 4.1, 0.5, 2.7],
+    owl: [0xc4883c, 4.6, 0.65, 1.9],
+    deer: [0x815436, 5.4, 0.55, 2.3],
+    fox: [0xad6635, 3.7, 0.45, 1.5],
+    bobcat: [0x8e925e, 4.1, 0.5, 2.7],
   };
   const [color, period, variation, phase] = rhythms[species];
   const barred = item.id.includes('barred');
   return {
-    color: new THREE.Color(barred ? 0x644635 : color),
+    color: new THREE.Color(barred ? 0x784f33 : color),
     halfSpace: x * WILDLIFE_SCALE,
     forward: (z + (species === 'owl' ? 0.018 : 0.028)) * WILDLIFE_SCALE,
-    radiusX: radius * WILDLIFE_SCALE * (species === 'owl' ? 0.86 : 0.96),
-    radiusY: radius * WILDLIFE_SCALE * (species === 'owl' ? 0.95 : 0.76),
+    radiusX: radius * WILDLIFE_SCALE * (species === 'owl' ? 1.06 : 1.00),
+    radiusY: radius * WILDLIFE_SCALE * (species === 'owl' ? 1.03 : 0.77),
     blinkPeriod: period + index * variation,
     blinkPhase: index * phase,
   };
@@ -891,11 +891,8 @@ export class EasterEggsSystem {
     this._eyesMaterial = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
-      uniforms: {
-        uTime: { value: 0.0 },
-      },
       vertexShader: /* glsl */ `
         attribute vec3 aColor;
         attribute float aCenterY;
@@ -919,7 +916,6 @@ export class EasterEggsSystem {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uTime;
         varying vec3 vColor;
         varying float vReveal;
         varying float vBlink;
@@ -927,13 +923,20 @@ export class EasterEggsSystem {
 
         void main() {
           if (vReveal < 0.005 || vBlink < 0.05) discard;
-          float shimmer = 0.90 + 0.10 * sin(uTime * 3.1);
-          float alpha = clamp(vReveal * smoothstep(0.05, 0.35, vBlink), 0.0, 1.0);
-          vec3 glow = vColor * shimmer * 0.96;
-          glow *= (0.85 + 0.15 * sin(atan(vIris.y, vIris.x) * 24.0)) * (1.0 - 0.5 * vIris.y);
-          float pupil = smoothstep(0.56, 0.64, length(vIris)) * (1.0 - smoothstep(0.81, 1.0, length(vIris)));
-          float glint = 1.0 - smoothstep(0.09, 0.19, length(vIris - vec2(-0.21, 0.22)));
-          gl_FragColor = vec4((glow * pupil + vec3(glint)) * alpha, alpha);
+          // A dark pupil, a little reflected sky and a warm crescent below
+          // the pupil. Use ordinary alpha so a bright beam can't blow out the iris.
+          float alpha = vReveal * smoothstep(0.05, 0.35, vBlink);
+          float r = length(vIris);
+          float iris = smoothstep(0.52, 0.85, length(vIris - vec2(0., 0.10)))
+                     * (1.0 - smoothstep(0.76, 1.0, r));
+          float lower = 1.0 - smoothstep(-0.8, 0.28, vIris.y);
+          vec3 eye = vec3(0.012, 0.009, 0.008) + vColor * iris * (0.09 + 0.54 * lower);
+          vec2 sky = (vIris - vec2(-0.07, 0.38)) * vec2(1.05, 1.9);
+          eye += vec3(0.048, 0.066, 0.082) * (1.0 - smoothstep(0.0, 0.86, length(sky)));
+          float glint = 1.0 - smoothstep(0.08, 0.25, length(vIris - vec2(-0.29, 0.31)));
+          eye += vec3(1.0, 0.96, 0.88) * glint;
+          gl_FragColor = vec4(eye, alpha * (1.0 - smoothstep(0.92, 1.0, r)));
+          #include <colorspace_fragment>
         }
       `,
     });
@@ -1269,7 +1272,10 @@ export class EasterEggsSystem {
         entry.customModel.visible = show;
         const opacity = THREE.MathUtils.smoothstep(nextReveal, 0.0, 0.65);
         if (show && opacity !== entry.customOpacity) {
-          for (const material of entry.customMaterials) material.opacity = opacity;
+          for (const material of entry.customMaterials) {
+            material.opacity = opacity;
+            if (material.uniforms?.uReveal) material.uniforms.uReveal.value = nextReveal;
+          }
           entry.customOpacity = opacity;
         }
       } else {
@@ -1338,7 +1344,6 @@ export class EasterEggsSystem {
       }
       if (showEyes) {
         this._eyesBlinkAttr.needsUpdate = true;
-        this._eyesMaterial.uniforms.uTime.value = time;
       }
     }
 
@@ -1387,14 +1392,21 @@ export class EasterEggsSystem {
     wrapper.rotation.y = entry.rotY;
     wrapper.visible = entry.reveal > 0.005;
     entry.customModel?.removeFromParent();
+    entry.useEyeBatch = useEyeBatch && entry.type === 'eyes';
     const materials = new Set();
     modelRoot.traverse(child => {
       if (!child.isMesh) return;
+      // Match the procedural animals' coat lighting. The scene's violet
+      // spotlight overwhelms the warm tones of vertex-painted fur.
+      if (entry.useEyeBatch && child.material.vertexColors && !child.material.map) {
+        child.material.dispose();
+        child.material = createWildlifeMaterial(this.uvUniforms.uUvOrigin);
+        child.material.uniforms.uReveal.value = entry.reveal;
+      }
       for (const m of Array.isArray(child.material) ? child.material : [child.material]) {
         if (m && 'opacity' in m) materials.add(m);
       }
     });
-    entry.useEyeBatch = useEyeBatch && entry.type === 'eyes';
     if (!entry.useEyeBatch && entry.type === 'eyes' && entry.vertexCount) {
       this._eyesRevealAttr.array.fill(0, entry.vertexStart, entry.vertexStart + entry.vertexCount);
       this._eyesRevealAttr.needsUpdate = true;
@@ -1444,10 +1456,6 @@ export class EasterEggsSystem {
           const material = original.clone();
           material.opacity = 1;
           if (entry.customModel) material.transparent = false;
-          if (entry.useEyeBatch) {
-            material.roughness = 0.96;
-            material.metalness = 0;
-          }
           if (material.uniforms?.uReveal) material.uniforms.uReveal.value = 1;
           if (material.uniforms?.uUvOrigin) material.uniforms.uUvOrigin.value.set(0, 2, 9);
           return material;

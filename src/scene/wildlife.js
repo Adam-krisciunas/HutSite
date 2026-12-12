@@ -126,8 +126,8 @@ function feather(model, anchor, length, width, roll, pitch, base, tip) {
     position.setXYZ(i, s * width * spread, -t * length,
       width * (0.16 * Math.sin(t * Math.PI) - 0.19 * s * s + 0.04 * t));
     const bar = t > 0.77 || (t > 0.52 && t < 0.59);
-    tint.copy(body).lerp(band, bar ? 0.93 : 0.32);
-    tint.multiplyScalar(s === 0 ? 0.67 : 1);
+    tint.copy(body).lerp(band, bar ? 0.80 : 0.53);
+    tint.multiplyScalar(s === 0 ? 0.88 : 1);
     colors.push(tint.r, tint.g, tint.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -136,9 +136,9 @@ function feather(model, anchor, length, width, roll, pitch, base, tip) {
 }
 
 function owl(model, horned) {
-  const back = horned ? 0x714326 : 0x645447;
+  const back = horned ? 0x895d3e : 0x796859;
   const wheat = horned ? 0xd3a268 : 0xd2c5ac;
-  const wing = horned ? 0x422f25 : 0x463a31;
+  const wing = horned ? 0x634634 : 0x605044;
   const cream = 0xe3dac6;
   model.oval([0, -0.29, -0.12], [0.226, 0.34, 0.206], wheat, 0, 0.13);
   model.oval([0, 0.013, -0.082], [0.239, 0.20, 0.194], back);
@@ -163,11 +163,11 @@ function owl(model, horned) {
       const a = j * Math.PI * 2 / 31;
       const offset = side * 0.084 * Math.cos(a);
       model.oval([x + offset, 0.097 * Math.sin(a), 0.102 - 0.009 * Math.abs(Math.sin(a))],
-        [0.012, 0.026 + 0.004 * Math.sin(j), 0.008], j % 6 ? wheat : back, -side * (Math.PI / 2 - a));
+        [0.012, 0.026 + 0.004 * Math.sin(j), 0.008], j % 6 ? wheat : cream, -side * (Math.PI / 2 - a));
     }
     model.oval([x, 0, 0.116], [0.077, 0.073, 0.022], wing);
-    model.oval([x, 0.006, 0.123], [0.059, 0.053, 0.018], 0x211b18);
-    model.oval([x, 0.068, 0.132], [0.102, 0.019, 0.021], cream, side * (horned ? 0.49 : 0.13));
+    model.oval([x, 0.006, 0.123], [0.059, 0.053, 0.018], 0x34271f);
+    model.oval([x, 0.079, 0.124], [0.095, 0.017, 0.021], wheat, side * (horned ? 0.23 : 0.045));
     model.oval([side * 0.18, -0.31, -0.136], [0.086, 0.301, 0.157], wing, -side * 0.13, 0.23);
     for (let j = 0; j < 5; j++) {
       model.oval([side * (0.028 + j * 0.034), -0.55, -0.22 - j * 0.018],
@@ -378,7 +378,7 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vNormal = normalMatrix * normal;
         vSurface = position;
-        vCoat = color;
+        vCoat = color.rgb;
         vToLamp = (viewMatrix * vec4(uUvOrigin, 1.0)).xyz - mv.xyz;
         gl_Position = projectionMatrix * mv;
       }
@@ -388,8 +388,8 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
       #ifdef RATTLESNAKE
         varying vec3 vScales;
         vec3 scales(vec3 coords, float grain, vec3 base) {
-          vec3 ink = vec3(0.065, 0.037, 0.019);
-          vec3 straw = vec3(0.65, 0.50, 0.31);
+          vec3 ink = vec3(0.109, 0.068, 0.041);
+          vec3 straw = vec3(0.57, 0.44, 0.29);
           float t = coords.x;
           float h = coords.z;
           float angle = atan(coords.y, h);
@@ -398,7 +398,7 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
           float spot = length(vec2(band * 2.7, (1.0 - h) * 1.14)) + grain * 0.11;
           float fleck = length(vec2((0.5 - band) * 4.6, h * 2.9));
           float mark = min(spot, fleck);
-          vec3 pigment = mix(ink, straw, smoothstep(0.85, 0.94, mark));
+          vec3 pigment = mix(ink, straw, smoothstep(0.75, 0.99, mark));
           pigment = mix(pigment, base, smoothstep(0.98, 1.09, mark));
           pigment = mix(pigment, straw, smoothstep(0.32, 0.66, -h));
           if (t < 0.103) pigment = mix(ink, straw, smoothstep(0.41, 0.49, fract(t * 41.0)));
@@ -406,7 +406,7 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
           float row = angle * 3.819719;
           vec2 lattice = vec2(t * 216.0 + 0.5 * floor(row), row);
           vec2 q = fract(lattice) - 0.5;
-          float relief = 0.12 - 0.38 * smoothstep(0.24, 0.56, length(q));
+          float relief = 0.06 - 0.21 * smoothstep(0.24, 0.56, length(q));
           return pigment * (1.0 + relief * (1.0 - smoothstep(0.22, 0.86, fwidth(t) * 216.0)));
         }
       #endif
@@ -427,16 +427,14 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
           if (dot(vScales.yz, vScales.yz) > 0.5) coat = scales(vScales, grain, vCoat);
         #endif
         #ifdef OWL
-          // Mottling continues around the crown and the folded back of the wings.
-          float crest = smoothstep(0.075, 0.145, vSurface.y);
-          float mantle = max(crest, smoothstep(-0.06, 0.13, -vSurface.z) * step(-0.54, vSurface.y));
-          vec2 strokes = vSurface.xy * vec2(38., 22.) + vec2(vSurface.z * 23., 0.);
-          strokes.x += floor(strokes.y) * 0.47;
-          float fleck = length(fract(strokes) - 0.5);
-          float mark = smoothstep(0.18, 0.36, fleck + grain * 0.18);
-          coat = mix(coat, mix(vec3(0.46,0.33,0.21), coat * 0.78, mark), mantle);
+          // Soft bands follow the crown and wing rather than repeating a grid of spots.
+          float crown = smoothstep(0.08, 0.17, vSurface.y);
+          float wing = smoothstep(-0.05, 0.16, -vSurface.z) * smoothstep(-0.56, -0.46, vSurface.y);
+          float ripple = sin(54.0 * vSurface.x + 24.0 * vSurface.z);
+          float bar = sin(99.0 * vSurface.y + 1.6 * ripple + 0.6 * grain);
+          coat *= 1.0 + max(crown, wing) * (0.105 * bar + 0.075 * ripple);
         #endif
-        vec3 fur = (0.85 + 0.30 * grain) * coat * (vec3(0.21, 0.24, 0.31) + light * vec3(1.06, 0.98, 0.88));
+        vec3 fur = (0.958 + 0.084 * grain) * coat * (vec3(0.21, 0.24, 0.31) + light * vec3(1.06, 0.98, 0.88));
         gl_FragColor = vec4(fur + coat * edge * vec3(0.24, 0.29, 0.39),
           smoothstep(0.0, 0.65, uReveal));
         #include <tonemapping_fragment>

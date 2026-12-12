@@ -228,10 +228,10 @@ def sculpt(species):
     u = abs(x)
     rng = np.random.default_rng(617)
     pale = rgb("f0debb")
-    dark = rgb("241d19")
+    dark = rgb("392c27")
     C = blend(
-        rgb("b47341" if deer else ("cd5719" if fox else "aa7552")),
-        rgb("67554b" if deer else "744d40"),
+        rgb("aa7950" if deer else ("bd632d" if fox else "aa835f")),
+        rgb("786554" if deer else "865d47"),
         0.7 * smooth((y - back) / depth),
     )
 
@@ -262,7 +262,7 @@ def sculpt(species):
                 spot = np.hypot(
                     (d - dist) / rng.uniform(0.016, 0.033), (y - h) / rng.uniform(0.013, 0.027)
                 )
-                paint(rgb("362821"), smooth((1.25 - spot) * 2.4) * (0.81 if row < 5 else 0.52))
+                paint(rgb("52392a"), smooth((1.46 - spot) * 1.1) * (0.66 if row < 5 else 0.40))
         paint(dark, smooth((d - 1.126) * 52))
         paint(pale, np.exp(-(((d - 1.097) / 0.019) ** 2)))
     if fox:
@@ -274,19 +274,16 @@ def sculpt(species):
         paint(pale, smooth((d - 1.61) * 18) * smooth((y + 0.723) * 15))
         paint(dark, smooth((d - 1.67) * 23) * smooth((y + 0.758) * 15))
     head = smooth((z + 0.122) * 9) * smooth((0.32 - u) * 9) * smooth((y + 0.33) * 9)
-    paint(rgb("aa7447" if deer else ("dd6820" if fox else "a27652")), head)
+    paint(rgb("b28056" if deer else ("cd7537" if fox else "ad815d")), head)
     paint(pale, smooth((-y - 0.028 + (u - 0.12) * 0.43 - z * 0.28) * 30) * head)
     paint(pale, smooth((z - nose_z + 0.076) * 17) * smooth((-y + nose_y + 0.001) * 47))
-    for offset, thick, col in [(0.017, 0.043, rgb("c79b72")), (0, 0.036, dark)]:
-        dist = np.hypot((u - eye_x) / thick, (y - offset) / (0.79 * thick))
-        paint(col, smooth((1.25 - dist) * 2.52) * smooth((z - 0.013) * 24))
-    paint(
-        dark,
-        smooth((0.019 - abs(u - eye_x - y * 0.59)) * 50)
-        * smooth(-y * 85)
-        * smooth((0.068 + y) * 74)
-        * smooth((z - 0.079) * 16),
-    )
+    # Short lighter hairs at the brow, with a narrow warm shadow under the lid.
+    # Fade both into the fur so the socket doesn't look painted on.
+    brow = np.hypot((u - eye_x) / 0.048, (y - 0.019) / 0.034)
+    lid = np.hypot((u - eye_x) / (r * 1.34), y / r)
+    face = smooth((z - 0.013) * 24)
+    paint(pale, 0.52 * smooth(1.15 - brow) * face)
+    paint(rgb("79513a"), 0.6 * smooth((1.45 - lid) * 1.6) * face)
     if cat:
         for i in range(3):
             paint(
@@ -294,7 +291,7 @@ def sculpt(species):
                 np.exp(-(((u - 0.016 - 0.036 * i - 0.014 * np.sin(y * 47)) / 0.011) ** 2))
                 * head
                 * smooth((y - 0.03) * 33)
-                * 0.76,
+                * 0.4,
             )
         for i in range(2):
             paint(
@@ -302,7 +299,7 @@ def sculpt(species):
                 np.exp(-(((y + 0.038 + i * 0.042 - (u - 0.15) * 0.38) / 0.012) ** 2))
                 * smooth((u - 0.103) * 46)
                 * smooth((z + 0.035) * 14)
-                * 0.86,
+                * 0.46,
             )
     if deer:
         ear = smooth((u - 0.152) * 22) * smooth((y - 0.036) * 14)
@@ -310,14 +307,14 @@ def sculpt(species):
         paint(pale, ear * smooth((0.05 - abs(y - 0.469 * u)) / 0.027) * smooth((z + 0.55 * u) * 14))
     else:
         ear = smooth((y - 0.094) * 32) * smooth((u - 0.052) * 25)
-        paint(dark, ear)
+        paint(rgb("503a2e"), ear)
         paint(
             rgb("bf886c"),
             ear
             * smooth((z + 0.052) * 48)
             * smooth((0.048 - abs(u - 0.104 - 0.27 * (y - 0.09)) - 0.189 * (y - 0.09)) * 70),
         )
-    C *= np.clip(1 + rng.normal(0, 0.036, (len(C), 1)), 0.7, 1.22)
+    C *= np.clip(1 + rng.normal(0, 0.009, (len(C), 1)), 0.7, 1.22)
 
     def tint(m, c):
         m.visual.vertex_colors = np.broadcast_to(
@@ -358,7 +355,7 @@ def sculpt(species):
 
     oval([0, nose_y, nose_z], [0.049 if deer else 0.036, 0.029, 0.025], rgb("683931") if cat else dark)
     for s in [-1, 1]:
-        oval([s * eye_x, 0, eye_z + 0.009], [r * 1.24, r * 0.93, 0.017], dark, s * 0.24)
+        oval([s * eye_x, 0, eye_z + 0.009], [r * 1.24, r * 0.93, 0.017], rgb("372720"), s * 0.24)
         oval([s * 0.022, nose_y, nose_z + 0.019], [0.009, 0.005, 0.004], rgb("161412"), s * 0.27)
         sweep(
             [
