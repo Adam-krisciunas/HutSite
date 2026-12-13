@@ -434,6 +434,10 @@ async function bootstrapNightCamp() {
     hud.setUvActive(next, input?.isTouchMode() || false);
     audio.playFlashlight(next);
     uvSystem.update(0.016, elapsedRef, sceneManager.camera);
+    if (!next) {
+      // Snap treeline visibility and hitboxes off even if the next frame is delayed.
+      easterEggs?.update(0, elapsedRef, uvUniforms, isReducedMotionPreferred());
+    }
 
     if (next) {
       hud.setWhisper(
