@@ -1,6 +1,6 @@
 {
-  "mapTitle": "Cascade Clearing — Field & Project Topo",
-  "mapSubtitle": "Explore engineering builds, favorite ridge routes, hobby curiosities, and unmarked UV-ink waypoints.",
+  "mapTitle": "Baldy Clearing — Field & Project Topo",
+  "mapSubtitle": "Explore engineering builds, high-country trail notes, hobby curiosities, and unmarked UV-ink waypoints.",
   "pins": [
     {
       "id": "trail-ledger",
@@ -76,7 +76,7 @@
       "code": "MAP-04",
       "title": "After the Treeline — Interactive 3D Camp",
       "year": "2026",
-      "elevation": "1,420 ft",
+      "elevation": "9,800 ft",
       "role": "Design, 3D & Code",
       "mapPin": { "x": 50, "y": 52 },
       "image": "./images/project-night-camp.svg",
@@ -94,44 +94,44 @@
       "uvNote": "Click the flashlight on the cedar log and sweep both the high northern sky and the dark gaps between the pines."
     },
     {
-      "id": "cascade-ridge-loop",
+      "id": "baldy-summit-ascent",
       "type": "trail",
       "code": "TRL-01",
-      "title": "Cascade Ridge Loop — Dusk Descent",
-      "year": "2026",
-      "elevation": "5,140 ft",
-      "role": "11.4 mi · +2,850 ft",
+      "title": "Baldy Mountain — Above Timberline",
+      "year": "Philmont, NM",
+      "elevation": "12,441 ft",
+      "role": "Sangre de Cristo High Country",
       "mapPin": { "x": 22, "y": 66 },
       "image": "./images/gallery-cascade-ridge.svg",
-      "summary": "A steep hemlock-to-granite loop that trades coastal fog for sweeping alpine views before dropping back into quiet old-growth timber.",
+      "summary": "A long switchback climb out of ponderosa pine valleys onto Philmont's broad, treeless granite dome with 360-degree views across northern New Mexico.",
       "highlights": [
-        "Best hiked late afternoon into blue hour with a warm red-mode headlamp",
-        "Reliable spring water near mile 6.2 just below the tarns",
-        "Frequent barred owl calls along the lower cedar switchbacks"
+        "Start early from camp to beat afternoon mountain weather on the exposed scree saddle",
+        "Clear transition from dark timberline forest onto pale open alpine rock",
+        "Look straight north past the campfire clearing to spot Baldy's silhouette on the horizon"
       ],
-      "tags": ["Alpine Loop", "Night Hike", "PNW"],
+      "tags": ["Philmont", "12er", "New Mexico"],
       "links": [
         { "label": "Read Night-Walking Essay", "url": "#writings/on-walking-in-the-dark" }
       ],
       "uvNote": "Mile 8.4 rock cairn is the exact spot where a stubborn state-machine bug finally clicked into place."
     },
     {
-      "id": "cedar-basin-overlook",
+      "id": "high-country-bivouac",
       "type": "trail",
       "code": "TRL-02",
-      "title": "Cedar Basin Overlook — Starlight Bivouac",
-      "year": "2025",
-      "elevation": "3,420 ft",
-      "role": "6.8 mi · Overnight",
+      "title": "Ponderosa Basin — Starlight Camp",
+      "year": "Backcountry",
+      "elevation": "9,420 ft",
+      "role": "Overnight Camp",
       "mapPin": { "x": 80, "y": 62 },
       "image": "./images/gallery-starlight-camp.svg",
-      "summary": "A sheltered granite bench with an unobstructed northern sky window, zero cell service, and enough dry cedar for a steady cooking fire.",
+      "summary": "A sheltered pine clearing with an unobstructed northern sky window toward Baldy Mountain, zero cell service, and crisp high-country air.",
       "highlights": [
-        "Bortle Class 3 dark sky — Milky Way core visible within 20 minutes of eye adaptation",
-        "Protected from prevailing coastal wind by a natural basalt amphitheater",
-        "Ideal spot for hot coffee and sketching contour maps at sunrise"
+        "Bortle Class 2–3 dark sky — Milky Way core visible within minutes of eye adaptation",
+        "Sheltered beneath tall ponderosa pines with cool alpine air rolling down after sundown",
+        "Ideal spot for hot coffee and tracing routes across the US Trail Atlas"
       ],
-      "tags": ["Bivouac", "Stargazing", "Dark Sky"],
+      "tags": ["Backcountry", "Stargazing", "Dark Sky"],
       "links": [
         { "label": "Camp Gallery", "url": "#personal" }
       ]

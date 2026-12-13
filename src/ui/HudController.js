@@ -5,8 +5,7 @@ const QUALITY_LABELS = {
 };
 
 const NAV_ID_BY_PANEL = {
-  writings: 'nav-writings',
-  resume: 'nav-resume',
+  journal: 'nav-journal',
   personal: 'nav-personal',
   map: 'nav-map',
   dice: 'nav-dice',
@@ -105,10 +104,12 @@ export class HudController {
   }
 
   setActiveNav(panelId) {
+    const normalized =
+      panelId === 'writings' || panelId === 'resume' ? 'journal' : panelId;
     for (const [key, elId] of Object.entries(NAV_ID_BY_PANEL)) {
       const btn = document.getElementById(elId);
       if (!btn) continue;
-      const active = key === panelId;
+      const active = key === normalized;
       btn.classList.toggle('is-active', active);
       if (active) {
         btn.setAttribute('aria-current', 'page');
@@ -169,18 +170,10 @@ export class HudController {
     }
   }
 
-  showToast(text, durationMs = 4200) {
-    if (!this.toastEl || !text) return;
-    this.toastEl.textContent = text;
-    this.toastEl.hidden = false;
-    if (this._toastTimer !== null && typeof window !== 'undefined') {
-      window.clearTimeout(this._toastTimer);
-    }
-    if (typeof window !== 'undefined') {
-      this._toastTimer = window.setTimeout(() => {
-        if (this.toastEl) this.toastEl.hidden = true;
-        this._toastTimer = null;
-      }, durationMs);
+  showToast() {
+    if (this.toastEl) {
+      this.toastEl.hidden = true;
+      this.toastEl.textContent = '';
     }
   }
 

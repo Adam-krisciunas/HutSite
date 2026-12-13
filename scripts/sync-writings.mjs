@@ -69,6 +69,15 @@ function slugToTitle(slug) {
     .join(' ');
 }
 
+function extractMarkdownTitle(body) {
+  const match = /^\s*#\s+(.+?)\s*#*$/m.exec(String(body ?? ''));
+  if (!match) return '';
+  return match[1]
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .trim();
+}
+
 function estimateReadTime(body) {
   const plain = String(body ?? '')
     .replace(/```[\s\S]*?```/g, ' ')
@@ -126,7 +135,7 @@ export function syncWritings(writingsDir = DEFAULT_WRITINGS_DIR) {
 
     posts.push({
       slug,
-      title: meta.title || slugToTitle(slug),
+      title: meta.title || extractMarkdownTitle(body) || slugToTitle(slug),
       date: meta.date || '',
       category: meta.category || 'Field Notes',
       readTime: meta.readTime || estimateReadTime(body),

@@ -2,6 +2,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
+import './styles/themes.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -21,29 +22,30 @@ import { InputController } from './interaction/InputController.js';
 import { CampAudio } from './interaction/audio.js';
 import { HudController } from './ui/HudController.js';
 import { ModalController } from './ui/ModalController.js';
-import { renderWritingsPanel } from './ui/panels/writingsPanel.js';
-import { renderResumePanel } from './ui/panels/resumePanel.js';
+import { renderJournalPanel } from './ui/panels/journalPanel.js';
 import { renderPersonalPanel } from './ui/panels/personalPanel.js';
 import { renderMapPanel } from './ui/panels/mapPanel.js';
-import { renderDicePanel } from './ui/panels/dicePanel.js';
+import { loadDailyRoll, renderDicePanel, saveDailyRoll } from './ui/panels/dicePanel.js';
 
 const QUALITY_ORDER = ['auto', 'high', 'eco'];
 
 const PROP_TO_PANEL = {
   tent: 'personal',
-  journal: 'resume',
+  journal: 'journal',
   map: 'map',
   dice: 'dice',
 };
 
 const PANEL_TO_PROP = {
   personal: 'tent',
+  journal: 'journal',
   resume: 'journal',
+  writings: 'journal',
   map: 'map',
   dice: 'dice',
 };
 
-const VALID_PANELS = new Set(['writings', 'resume', 'personal', 'map', 'dice', 'secret']);
+const VALID_PANELS = new Set(['journal', 'writings', 'resume', 'personal', 'map', 'dice', 'secret']);
 
 const FIRE_WHISPERS = {
   steady: 'Campfire settles into a steady cedar burn.',
@@ -102,10 +104,21 @@ function parseRouteFromHash(rawHash) {
   const parts = cleaned.split('/').filter(Boolean);
   const head = (parts[0] || '').toLowerCase();
 
+  if (head === 'journal') {
+    const sub = parts[1] ? safeDecodeUriComponent(parts[1]) : null;
+    if (!sub) return { panelId: 'journal', slug: null };
+    if (sub.toLowerCase() === 'resume') return { panelId: 'resume', slug: null };
+    if (sub.toLowerCase() === 'bookshelf') return { panelId: 'journal', slug: 'bookshelf' };
+    return { panelId: 'writings', slug: sub };
+  }
   if (head === 'writings') {
     return { panelId: 'writings', slug: parts[1] ? safeDecodeUriComponent(parts[1]) : null };
   }
-  if (head === 'resume' || head === 'personal' || head === 'map' || head === 'dice') {
+  if (head === 'map') {
+    const sub = parts[1] ? safeDecodeUriComponent(parts[1]).toLowerCase() : null;
+    return { panelId: 'map', slug: sub === 'topo' ? 'topo' : null };
+  }
+  if (head === 'resume' || head === 'personal' || head === 'dice') {
     return { panelId: head, slug: null };
   }
   return null;
@@ -137,11 +150,13 @@ async function bootstrapNightCamp() {
   let activePanel = null;
   let activeWritingSlug = null;
   let panelRenderToken = 0;
-  let lastRoll = null;
-  let rollHistory = [];
+  let dailyRoll = loadDailyRoll();
+  let lastRoll = dailyRoll ? dailyRoll.roll : null;
+  let rollHistory = dailyRoll ? [dailyRoll.roll] : [];
   let isRolling = false;
   let rollFallbackTimer = null;
   let dicePanelCtrl = null;
+  let journalPanelCtrl = null;
   let fireStateFallback = 'steady';
   let elapsedRef = 0;
 
@@ -220,12 +235,19 @@ async function bootstrapNightCamp() {
     hud.setWhisper(`${content.site.tagline} — Drag to look around or click any camp prop.`, 'default');
   }
 
+  function disposePanelControllers() {
+    dicePanelCtrl?.dispose?.();
+    dicePanelCtrl = null;
+    journalPanelCtrl?.dispose?.();
+    journalPanelCtrl = null;
+  }
+
   function closePanel({ preserveHash = false } = {}) {
     panelRenderToken += 1;
     if (!modal.isOpen() && activePanel === null) return;
     activePanel = null;
     activeWritingSlug = null;
-    dicePanelCtrl = null;
+    disposePanelControllers();
     modal.close();
     hud.setActiveNav(null);
     if (!preserveHash) {
@@ -244,42 +266,68 @@ async function bootstrapNightCamp() {
 
     input?.clearHover();
     hud.updateHoverLabel(null);
-    dicePanelCtrl = null;
+    disposePanelControllers();
 
-    if (panelId === 'writings') {
-      activePanel = 'writings';
-      const targetSlug = slug || null;
-      activeWritingSlug = null;
-      hud.setActiveNav('writings');
-      const body = modal.open({
-        panelId: 'writings',
-        kicker: 'FIELD NOTES & ESSAYS',
-        title: 'Writings',
-      });
-      if (updateHash) {
-        setUrlHash(targetSlug ? `#writings/${encodeURIComponent(targetSlug)}` : '#writings');
+    if (panelId === 'journal' || panelId === 'writings' || panelId === 'resume') {
+      let initialPage = 'toc';
+      if (panelId === 'resume') {
+        initialPage = 'resume';
+        activePanel = 'resume';
+        activeWritingSlug = null;
+      } else if (panelId === 'writings' && slug) {
+        initialPage = `writing:${slug}`;
+        activePanel = 'writings';
+        activeWritingSlug = slug;
+      } else if (panelId === 'journal' && slug === 'bookshelf') {
+        initialPage = 'bookshelf';
+        activePanel = 'journal';
+        activeWritingSlug = null;
+      } else {
+        initialPage = 'toc';
+        activePanel = panelId === 'writings' ? 'writings' : 'journal';
+        activeWritingSlug = null;
       }
-      renderWritingsPanel(body, {
-        writingsIndex: content.writingsIndex,
+
+      hud.setActiveNav('journal');
+      const body = modal.open({
+        panelId: 'journal',
+        kicker: 'FIELD JOURNAL // TABLE OF CONTENTS',
+        title: 'Field Journal',
+      });
+
+      if (updateHash) {
+        if (initialPage === 'resume') setUrlHash('#resume');
+        else if (initialPage.startsWith('writing:')) {
+          setUrlHash(`#writings/${encodeURIComponent(slug)}`);
+        } else {
+          setUrlHash('#journal');
+        }
+      }
+
+      journalPanelCtrl = renderJournalPanel(body, {
         resume: content.resume,
-        slug: targetSlug,
+        site: content.site,
+        writingsIndex: content.writingsIndex,
+        initialPage,
         isStale,
-        onSelectSlug: (nextSlug) => {
+        onPageChange: (page) => {
           if (isStale()) return;
-          openPanel('writings', nextSlug, { updateHash: true });
-        },
-        onLoadedSlug: (loadedSlug) => {
-          if (isStale()) return;
-          if (activePanel === 'writings') {
-            activeWritingSlug = loadedSlug || null;
-          }
-        },
-        onClearSlug: ({ silentRender = false } = {}) => {
-          if (isStale()) return;
-          activeWritingSlug = null;
-          setUrlHash('#writings');
-          if (!silentRender) {
-            openPanel('writings', null, { updateHash: false });
+          if (page.kind === 'resume') {
+            activePanel = 'resume';
+            activeWritingSlug = null;
+            setUrlHash('#resume');
+          } else if (page.kind === 'writing') {
+            activePanel = 'writings';
+            activeWritingSlug = page.slug;
+            setUrlHash(`#writings/${encodeURIComponent(page.slug)}`);
+          } else if (page.kind === 'bookshelf') {
+            activePanel = 'journal';
+            activeWritingSlug = null;
+            setUrlHash('#journal/bookshelf');
+          } else {
+            activePanel = 'journal';
+            activeWritingSlug = null;
+            setUrlHash('#journal');
           }
         },
         onUpdateHeader: (hdr) => {
@@ -287,20 +335,6 @@ async function bootstrapNightCamp() {
           modal.setHeader(hdr);
         },
       });
-      return true;
-    }
-
-    if (panelId === 'resume') {
-      activePanel = 'resume';
-      activeWritingSlug = null;
-      hud.setActiveNav('resume');
-      const body = modal.open({
-        panelId: 'resume',
-        kicker: 'FIELD JOURNAL // WORK EXPERIENCE',
-        title: 'Resume',
-      });
-      if (updateHash) setUrlHash('#resume');
-      renderResumePanel(body, { resume: content.resume, site: content.site });
       return true;
     }
 
@@ -324,12 +358,15 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('map');
       const body = modal.open({
         panelId: 'map',
-        kicker: 'TOPOGRAPHICAL MAP // PROJECTS & TRAILS',
-        title: content.projects?.mapTitle || 'Field & Project Topo',
+        kicker: 'TRAIL ATLAS & CAMP TOPO',
+        title: content.hikes?.atlasTitle || 'US Trail Atlas',
       });
-      if (updateHash) setUrlHash('#map');
+      const initialView = slug === 'topo' ? 'topo' : 'atlas';
+      if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
       renderMapPanel(body, {
         projects: content.projects,
+        hikes: content.hikes,
+        initialView,
         initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
         onNavigateHash: (hash) => {
           const route = parseRouteFromHash(hash);
@@ -356,6 +393,7 @@ async function bootstrapNightCamp() {
         lastRoll,
         rollHistory,
         rolling: isRolling,
+        dailyRoll,
         onRoll: () => rollD20(),
       });
       return true;
@@ -369,7 +407,7 @@ async function bootstrapNightCamp() {
     panelRenderToken += 1;
     input?.clearHover();
     hud.updateHoverLabel(null);
-    dicePanelCtrl = null;
+    disposePanelControllers();
     activePanel = 'secret';
     activeWritingSlug = null;
     hud.setActiveNav(null);
@@ -466,20 +504,36 @@ async function bootstrapNightCamp() {
     const oracleEntry = (content.dice?.entries || []).find((e) => Number(e.roll) === finalVal);
 
     lastRoll = finalVal;
-    rollHistory = [finalVal, ...rollHistory].slice(0, 12);
     audio.playDiceRoll();
+
+    let settled = false;
+    const commitRollResult = () => {
+      if (settled) return;
+      settled = true;
+      rollHistory = [finalVal, ...rollHistory].slice(0, 12);
+      if (!dailyRoll) {
+        dailyRoll = saveDailyRoll(finalVal);
+      }
+    };
 
     const finishRollEffects = () => {
       isRolling = false;
+      commitRollResult();
       if (finalVal === 20) {
         campfire?.triggerBurst(1.4);
         sky?.triggerShootingStar();
         audio.playCrit20();
       }
-      dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: false });
+      if (activePanel === 'dice' && props && webglAvailable) {
+        cameraRig.focusPreset(props.getPropFocusPreset('diceCloseup'), 'dice');
+      }
+      dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: false, dailyRoll });
     };
 
     if (props && webglAvailable) {
+      if (activePanel === 'dice') {
+        cameraRig.focusPreset(props.getPropFocusPreset('dice'), 'dice');
+      }
       const started = props.rollD20(finalVal, finishRollEffects);
       if (started) {
         isRolling = true;
@@ -489,6 +543,7 @@ async function bootstrapNightCamp() {
         }
       } else {
         // Already mid-animation on a forced programmatic roll: keep state updated cleanly
+        commitRollResult();
         if (finalVal === 20) {
           campfire?.triggerBurst(1.4);
           sky?.triggerShootingStar();
@@ -502,10 +557,10 @@ async function bootstrapNightCamp() {
       rollFallbackTimer = window.setTimeout(() => {
         rollFallbackTimer = null;
         finishRollEffects();
-      }, 180);
+      }, isReducedMotionPreferred() ? 160 : 820);
     }
 
-    dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: isRolling });
+    dicePanelCtrl?.update({ lastRoll, rollHistory, rolling: isRolling, dailyRoll });
 
     const whisperMsg = oracleEntry
       ? `D20 rolled ${finalVal} (${oracleEntry.tag}): ${oracleEntry.text}`

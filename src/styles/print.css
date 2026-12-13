@@ -114,6 +114,20 @@
     background: transparent !important;
   }
 
+  .journal-spine {
+    display: none !important;
+  }
+
+  .journal-sheet {
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .journal-page-content {
+    padding: 0 !important;
+  }
+
   p,
   li,
   .resume-summary,

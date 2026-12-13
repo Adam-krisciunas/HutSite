@@ -1,0 +1,204 @@
+{
+  "atlasTitle": "US Trail Atlas",
+  "atlasSubtitle": "Click any state to zoom in by region and park, or filter between completed hikes and trails still on the wishlist.",
+  "hikes": [
+    {
+      "id": "philmont-baldy",
+      "state": "NM",
+      "area": "Philmont Scout Ranch",
+      "title": "Philmont Backcountry & Baldy Mountain",
+      "status": "done",
+      "lat": 36.6298,
+      "lon": -105.2136,
+      "elevation": "12,441 ft",
+      "distance": "Backcountry Trek",
+      "region": "Sangre de Cristo Mountains, NM",
+      "summary": "High-country trek through ponderosa pine valleys, alpine meadows, and up the treeless granite dome of Baldy Mountain — the highest peak on Philmont Scout Ranch.",
+      "highlights": [
+        "Climbed above timberline to the broad, windswept summit of Baldy Mountain (12,441 ft)",
+        "Campsites tucked under tall ponderosas with crisp high-desert night skies",
+        "The inspiration for the lone distant peak rising past this site's campfire treeline"
+      ],
+      "tags": ["Backcountry", "High Country", "12er", "Sangre de Cristo"],
+      "uvNote": "Look north through the clearing pines to spot Baldy Mountain's moonlit bald crown on the horizon."
+    },
+    {
+      "id": "zion-canyon",
+      "state": "UT",
+      "area": "Zion National Park",
+      "title": "Zion Canyon & Sandstone Cliffs",
+      "status": "done",
+      "lat": 37.2982,
+      "lon": -113.0263,
+      "elevation": "5,790 ft",
+      "distance": "Canyon & Rim Trails",
+      "region": "Southwestern Utah",
+      "summary": "Towering Navajo sandstone walls rising straight off the Virgin River floor, with steep switchbacks, narrow slot canyons, and sweeping canyon overlooks.",
+      "highlights": [
+        "Dramatic vertical relief from cottonwood riverbanks to high red-rock slickrock ledges",
+        "Switchbacks carved directly into sheer sandstone faces",
+        "Unforgettable contrast between shaded canyon floors and wide desert sun"
+      ],
+      "tags": ["National Park", "Red Rock", "Canyon", "Utah"],
+      "uvNote": "Desert canyons hold warmth long after sunset and open straight up into deep Milky Way corridors."
+    },
+    {
+      "id": "bryce-canyon-amphitheater",
+      "state": "UT",
+      "area": "Bryce Canyon National Park",
+      "title": "Bryce Amphitheater & Hoodoo Trails",
+      "status": "done",
+      "lat": 37.5930,
+      "lon": -112.1871,
+      "elevation": "8,000+ ft",
+      "distance": "Rim & Canyon Loop",
+      "region": "Paunsaugunt Plateau, UT",
+      "summary": "High-elevation limestone amphitheaters packed with thousands of crimson and ochre hoodoo spires, framed by ponderosa pines along the rim.",
+      "highlights": [
+        "Descended from the 8,000-ft pine rim straight into the labyrinth of hoodoos below",
+        "Crisp high-plateau air and striking golden-hour color shifts across the amphitheater",
+        "One of the finest certified International Dark Sky parks in the American West"
+      ],
+      "tags": ["National Park", "Hoodoos", "Dark Sky", "Utah"],
+      "uvNote": "At 8,000+ feet with dry plateau air, starlight turns the pale limestone spires almost silver at night."
+    },
+    {
+      "id": "grand-canyon-rim",
+      "state": "AZ",
+      "area": "Grand Canyon National Park",
+      "title": "Grand Canyon Rim & Inner Gorge Trails",
+      "status": "done",
+      "lat": 36.1069,
+      "lon": -112.1129,
+      "elevation": "7,000 ft Rim",
+      "distance": "Corridor & Rim Trails",
+      "region": "Colorado Plateau, AZ",
+      "summary": "A mile-deep slice through two billion years of exposed geology where every switchback down changes the rock layer, temperature, and scale of the horizon.",
+      "highlights": [
+        "Massive layered walls of Kaibab limestone, Coconino sandstone, and Redwall cliffs",
+        "Reverse-mountain hiking where the toughest climb waits at the end of the day",
+        "Expansive sunset light painting the inner buttes and temples across the gorge"
+      ],
+      "tags": ["National Park", "Canyon", "Southwest", "Arizona"],
+      "uvNote": "Step ten yards back from the rim lights at night and the canyon disappears into a star-filled void."
+    },
+    {
+      "id": "smoky-mountains-ridge",
+      "state": "TN",
+      "area": "Great Smoky Mountains National Park",
+      "title": "Great Smoky Mountains Ridges & Valleys",
+      "status": "done",
+      "lat": 35.6118,
+      "lon": -83.4895,
+      "elevation": "6,643 ft",
+      "distance": "Appalachian Ridge Trails",
+      "region": "Tennessee / North Carolina Border",
+      "summary": "Ancient blue-hazed Appalachian peaks draped in dense spruce-fir forests, cascading creeks, and mossy cove hardwoods.",
+      "highlights": [
+        "Layered blue ridges rolling out in every direction from the high Appalachian crest",
+        "Lush creek-side trails, old-growth hemlocks, and misty ridge-line weather",
+        "Rich biodiversity from valley coves up to cool spruce-fir balds"
+      ],
+      "tags": ["National Park", "Appalachians", "Forest", "Tennessee"],
+      "uvNote": "Damp Appalachian coves are famous for synchronous fireflies in early summer and glowing foxfire fungi."
+    },
+    {
+      "id": "mammoth-cave-trails",
+      "state": "KY",
+      "area": "Mammoth Cave National Park",
+      "title": "Mammoth Cave Passages & Green River Bluffs",
+      "status": "done",
+      "lat": 37.1870,
+      "lon": -86.1005,
+      "elevation": "740 ft",
+      "distance": "Subterranean & Surface Trails",
+      "region": "South-Central Kentucky",
+      "summary": "The world's longest known cave system paired with quiet karst woodlands, sinkholes, and forested bluffs winding above the Green River.",
+      "highlights": [
+        "Explored vast limestone caverns, domes, and labyrinthine underground avenues",
+        "Quiet surface loops through rolling oak-hickory hills and limestone springs",
+        "Total subterranean darkness that resets your sense of light and acoustics"
+      ],
+      "tags": ["National Park", "Caves", "Karst", "Kentucky"],
+      "uvNote": "Calcite formations and cave minerals sometimes fluoresce softly under a 365nm ultraviolet lamp."
+    },
+    {
+      "id": "new-river-gorge-rim",
+      "state": "WV",
+      "area": "New River Gorge National Park",
+      "title": "New River Gorge Overlooks & Sandstone Rim",
+      "status": "done",
+      "lat": 38.0684,
+      "lon": -81.0825,
+      "elevation": "1,600 ft",
+      "distance": "Gorge Rim & Endless Wall",
+      "region": "Appalachian Plateau, WV",
+      "summary": "Rugged Nuttall sandstone cliffs carved by one of the oldest rivers in North America, lined with rhododendron tunnels and dramatic bridge-to-river overlooks.",
+      "highlights": [
+        "Exposed sandstone rim trails looking straight down into the winding forested gorge",
+        "Lush hemlock hollows, boulders, and sweeping views of the New River below",
+        "Quiet Appalachian backcountry feel just steps off the cliffline"
+      ],
+      "tags": ["National Park", "Gorge", "Appalachians", "West Virginia"],
+      "uvNote": "Rhododendron overhangs along the cliff rim shelter some of the darkest pockets of eastern forest."
+    },
+    {
+      "id": "glacier-highline",
+      "state": "MT",
+      "area": "Glacier National Park",
+      "title": "Highline Trail & Continental Divide",
+      "status": "wishlist",
+      "lat": 48.6967,
+      "lon": -113.7183,
+      "elevation": "7,280 ft",
+      "distance": "11.8 mi · Alpine Traverse",
+      "region": "Crown of the Continent, MT",
+      "summary": "High alpine ledge trail hugging the Garden Wall above Going-to-the-Sun Road with sweeping glacial valley views and mountain goats along the ridge.",
+      "highlights": [
+        "Sustained above-treeline walking right along the Continental Divide",
+        "Optional Grinnell Glacier Overlook spur for views of turquoise glacial lakes",
+        "Top of the list for a late-summer Northern Rockies trip"
+      ],
+      "tags": ["National Park", "Alpine", "Continental Divide", "Montana"],
+      "uvNote": "Far enough north that clear summer nights occasionally catch faint aurora glow over the peaks."
+    },
+    {
+      "id": "rocky-mountain-longs",
+      "state": "CO",
+      "area": "Rocky Mountain National Park",
+      "title": "Alpine Tundra & High Basin Loops",
+      "status": "wishlist",
+      "lat": 40.3428,
+      "lon": -105.6836,
+      "elevation": "12,000+ ft",
+      "distance": "Alpine Lake & Pass Loop",
+      "region": "Front Range, CO",
+      "summary": "High granite cirques, glacial tarns, and wind-scoured tundra passes stretching high above the Colorado timberline.",
+      "highlights": [
+        "Early-morning alpine starts to beat afternoon ridge storms",
+        "Subalpine spruce basins opening onto stark granite peaks",
+        "Natural next chapter for high-elevation Rockies hiking after Baldy"
+      ],
+      "tags": ["National Park", "Rockies", "Alpine", "Colorado"]
+    },
+    {
+      "id": "acadia-precipice",
+      "state": "ME",
+      "area": "Acadia National Park",
+      "title": "Granite Headlands & Coastal Peaks",
+      "status": "wishlist",
+      "lat": 44.3386,
+      "lon": -68.2733,
+      "elevation": "1,530 ft",
+      "distance": "Coastal Ridge Trails",
+      "region": "Mount Desert Island, ME",
+      "summary": "Pink granite summits rising straight out of the North Atlantic with iron-rung scrambles, spruce headlands, and coastal fog.",
+      "highlights": [
+        "Granite cliff ladders and open ocean views from Cadillac and Champlain",
+        "Spruce-scented coastal paths meeting rocky tide pools",
+        "Early sunrise views from the easternmost peaks on the coast"
+      ],
+      "tags": ["National Park", "Coastal", "Granite", "Maine"]
+    }
+  ]
+}
