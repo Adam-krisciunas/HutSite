@@ -151,7 +151,7 @@ export class SceneManager {
     // Core Three.js scene & camera (initialized even when WebGL is unavailable so callers don't crash)
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0a1120);
-    this.scene.fog = new THREE.FogExp2(0x0e1828, 0.017);
+    this.scene.fog = new THREE.FogExp2(0x263e55, 0.029);
 
     const { width, height } = getViewportSize(this.canvas, this.container);
     this.camera = new THREE.PerspectiveCamera(48, width / Math.max(1, height), 0.1, 160);
@@ -159,11 +159,11 @@ export class SceneManager {
     this.camera.lookAt(0, 0.85, -1.2);
 
     // Two-tone nocturnal moonlight lighting
-    this.hemiLight = new THREE.HemisphereLight(0x7ca4de, 0x354a3a, 1.18);
+    this.hemiLight = new THREE.HemisphereLight(0x99bce0, 0x625951, 1.52);
     this.hemiLight.position.set(0, 28, 0);
     this.scene.add(this.hemiLight);
 
-    this.moonLight = new THREE.DirectionalLight(0xaac8f0, 0.88);
+    this.moonLight = new THREE.DirectionalLight(0xaac8f0, 1.35);
     this.moonLight.position.set(-14, 22, -18);
     this.moonLight.castShadow = false;
     this.scene.add(this.moonLight);
@@ -272,21 +272,21 @@ export class SceneManager {
   updateFireAtmosphere(fireState = 'steady', dt = 0.016) {
     const presets = {
       steady: {
-        hemi: 0.96,
-        hemiSky: 0x7ca4de,
-        hemiGround: 0x2c3e32,
-        moon: 0.72,
-        fogDensity: 0.017,
-        fogColor: 0x0e1828,
+        hemi: 1.52,
+        hemiSky: 0x99bce0,
+        hemiGround: 0x625951,
+        moon: 1.35,
+        fogDensity: 0.029,
+        fogColor: 0x263e55,
         exposure: 1.24,
       },
       stoked: {
-        hemi: 1.48,
+        hemi: 1.65,
         hemiSky: 0x9ab4de,
         hemiGround: 0x5c3c24,
         moon: 1.05,
-        fogDensity: 0.010,
-        fogColor: 0x171b24,
+        fogDensity: 0.022,
+        fogColor: 0x253849,
         exposure: 1.44,
       },
       smolder: {

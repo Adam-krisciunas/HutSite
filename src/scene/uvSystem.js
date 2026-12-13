@@ -366,6 +366,8 @@ export class UvSystem {
     const next = Boolean(bool);
     this._active = next;
     if (!next) {
+      // Cut power immediately, independent of the hand lowering animation.
+      uvUniforms.uUvActive.value = 0;
       this._fullUvMode = false;
       this._syncConeUniforms();
     }

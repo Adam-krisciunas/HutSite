@@ -1,3 +1,4 @@
+import { showSpecimen } from './specimenView.js';
 import { escapeHtml } from '../content/markdown.js';
 
 const FOCUSABLE_SELECTOR = [
@@ -81,6 +82,8 @@ export class ModalController {
 
   open({ panelId, kicker, title }) {
     if (!this.overlay || !this.bodyEl) return null;
+    this._closeSpecimen?.();
+    this._closeSpecimen = null;
 
     if (!this.isOpen()) {
       const active = document.activeElement;
@@ -122,6 +125,8 @@ export class ModalController {
   close() {
     if (!this.overlay) return;
     this._activePanel = null;
+    this._closeSpecimen?.();
+    this._closeSpecimen = null;
     this.overlay.hidden = true;
     this.overlay.setAttribute('data-panel', '');
     if (this.bodyEl) {
@@ -139,7 +144,7 @@ export class ModalController {
     }
   }
 
-  renderSecretFieldNote(secret, discoveredCount = 1, totalCount = 10) {
+  renderSecretFieldNote(secret, discoveredCount = 1, totalCount = 11, specimen = null) {
     if (!secret) return;
     const body = this.open({
       panelId: 'secret',
@@ -158,11 +163,21 @@ export class ModalController {
           <span>365nm UV OBSERVATION</span>
           <span>${escapeHtml(bearingText)}</span>
         </div>
+        ${specimen ? '<div class="specimen-view"><span>Drag to rotate</span></div>' : ''}
         ${secret.whisper ? `<blockquote class="secret-whisper">${escapeHtml(secret.whisper)}</blockquote>` : ''}
         <p class="secret-note">${escapeHtml(secret.note || 'Observed along the dark perimeter under ultraviolet light.')}</p>
         <span class="secret-progress">Field Notes Logged: ${escapeHtml(String(discoveredCount))} / ${escapeHtml(String(totalCount))}</span>
       </article>
     `;
+    if (specimen) {
+      const slot = body.querySelector('.specimen-view');
+      try {
+        this._closeSpecimen = showSpecimen(slot, specimen, secret.name);
+      } catch (err) {
+        slot.remove();
+        console.warn('Model inspection unavailable', err);
+      }
+    }
   }
 
   dispose() {

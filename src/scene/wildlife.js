@@ -1,3 +1,4 @@
+import { rattlesnake } from './rattlesnake.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -6,13 +7,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export const WILDLIFE_SCALE = 1.15;
 export const EYE_LOCATIONS = {
   owl: { x: 0.098, z: 0.125, radius: 0.043 },
-  deer: { x: 0.131, z: 0.083, radius: 0.026 },
-  fox: { x: 0.092, z: 0.079, radius: 0.025 },
-  bobcat: { x: 0.103, z: 0.090, radius: 0.030 },
+  deer: { x: 0.131, z: 0.085, radius: 0.026 },
+  fox: { x: 0.092, z: 0.090, radius: 0.025 },
+  bobcat: { x: 0.103, z: 0.093, radius: 0.030 },
 };
 
 export function wildlifeSpecies(item) {
   const key = (item.id + ' ' + item.name).toLowerCase();
+  if (key.includes('rattlesnake')) return 'rattlesnake';
   if (/deer|stag/.test(key)) return 'deer';
   if (key.includes('fox')) return 'fox';
   if (/bobcat|cat|lynx/.test(key)) return 'bobcat';
@@ -66,14 +68,14 @@ function sculpt() {
   function oval(pos, scale, color, roll = 0, pitch = 0) {
     // Crests, markings and toes occupy only a few pixels at the treeline.
     const small = Math.max(...scale) < 0.15;
-    const g = new THREE.SphereGeometry(1, small ? 8 : 12, small ? 5 : 8);
+    const g = new THREE.SphereGeometry(1, small ? 12 : 24, small ? 8 : 16);
     g.scale(...scale).rotateZ(roll).rotateX(pitch).translate(...pos);
     return add(g, color);
   }
   function taper(from, to, base, tip, color, width = 1) {
     const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
     const axis = b.clone().sub(a);
-    const g = new THREE.CylinderGeometry(tip, base, axis.length(), 8);
+    const g = new THREE.CylinderGeometry(tip, base, axis.length(), 12);
     g.scale(width, 1, 1);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize()));
     g.translate(...a.add(b).multiplyScalar(0.5).toArray());
@@ -110,45 +112,106 @@ function eyes(model, species) {
   }
 }
 
+// Curved overlapping coverts. Each feather has a dark shaft and a pale
+// terminal band. All plumage joins the same opaque geometry as the perch.
+function feather(model, anchor, length, width, roll, pitch, base, tip) {
+  const g = new THREE.PlaneGeometry(1, 1, 4, 7);
+  const { position, uv } = g.attributes;
+  const colors = [];
+  const body = new THREE.Color(base), band = new THREE.Color(tip);
+  const tint = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    const s = uv.getX(i) * 2 - 1, t = 1 - uv.getY(i);
+    const spread = Math.sqrt(Math.max(0, 1 - (t * 1.68 - 0.69) ** 2));
+    position.setXYZ(i, s * width * spread, -t * length,
+      width * (0.16 * Math.sin(t * Math.PI) - 0.19 * s * s + 0.04 * t));
+    const bar = t > 0.77 || (t > 0.52 && t < 0.59);
+    tint.copy(body).lerp(band, bar ? 0.80 : 0.53);
+    tint.multiplyScalar(s === 0 ? 0.88 : 1);
+    colors.push(tint.r, tint.g, tint.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  model.add(g.rotateX(pitch).rotateZ(roll).translate(...anchor));
+}
+
 function owl(model, horned) {
-  const back = horned ? 0x73513b : 0x796757;
-  const wheat = horned ? 0xc9a576 : 0xd6c6aa;
-  const wing = horned ? 0x574239 : 0x61544a;
+  const back = horned ? 0x895d3e : 0x796859;
+  const wheat = horned ? 0xd3a268 : 0xd2c5ac;
+  const wing = horned ? 0x634634 : 0x605044;
+  const cream = 0xe3dac6;
   model.oval([0, -0.29, -0.12], [0.226, 0.34, 0.206], wheat, 0, 0.13);
-  model.oval([0, 0.013, -0.082], [0.237, 0.202, 0.188], back);
-  for (const side of [-1, 1]) {
-    model.oval([side * 0.105, -0.006, 0.067], [0.116, 0.140, 0.055], wheat, -side * 0.21);
-    model.oval([side * 0.099, 0.077, 0.082], [0.091, 0.020, 0.032], back, side * 0.15);
-    model.oval([side * 0.180, -0.31, -0.136], [0.086, 0.301, 0.157], wing, -side * 0.13, 0.23);
-    for (let j = 0; j < 3; j++) {
-      model.oval([side * (0.050 + j * 0.040), -0.55, -0.22 - j * 0.021],
-        [0.045, 0.175 - 0.018 * j, 0.046], wing, -side * (0.12 + 0.04 * j), 0.35);
+  model.oval([0, 0.013, -0.082], [0.239, 0.20, 0.194], back);
+  // Follow the curved breast so the bars wrap around into the wings.
+  for (let row = 0; row < 7; row++) {
+    const t = (row - 2) * 0.19;
+    const r = Math.sqrt(1 - t * t);
+    for (let j = -4; j <= 4; j++) {
+      const a = (j + (row % 2) * 0.38) * 0.273;
+      const offset = 0.008 * Math.sin(j * 8 + row * 29);
+      const y = -0.29 - 0.34 * t + offset - 0.031 * Math.cos(a * 1.6);
+      feather(model, [0.215 * r * Math.sin(a), y, -0.094 + 0.203 * r * Math.cos(a) + (y + 0.29) * 0.13],
+        0.104 + offset, 0.041, -a * 0.22 + offset * 5, t * 0.79 + 0.13, horned ? back : 0x867460, horned ? wheat : cream);
     }
-    for (let j = 0; j < 3; j++) {
-      model.oval([side * (0.215 - j * 0.019), -0.354 - j * 0.044, -0.046 - j * 0.028],
-        [0.035, 0.146, 0.047], j % 2 ? wing : back, -side * 0.12, 0.25);
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 0.099;
+    model.oval([x, -0.006, 0.059], [0.126, 0.148, 0.060], wing, -side * 0.21);
+    model.oval([x, -0.004, 0.072], [0.112, 0.132, 0.054], wheat, -side * 0.21);
+    // Radial facial disc and dark, forward-facing sockets.
+    for (let j = 0; j < 31; j++) {
+      const a = j * Math.PI * 2 / 31;
+      const offset = side * 0.084 * Math.cos(a);
+      model.oval([x + offset, 0.097 * Math.sin(a), 0.102 - 0.009 * Math.abs(Math.sin(a))],
+        [0.012, 0.026 + 0.004 * Math.sin(j), 0.008], j % 6 ? wheat : cream, -side * (Math.PI / 2 - a));
+    }
+    model.oval([x, 0, 0.116], [0.077, 0.073, 0.022], wing);
+    model.oval([x, 0.006, 0.123], [0.059, 0.053, 0.018], 0x34271f);
+    model.oval([x, 0.079, 0.124], [0.095, 0.017, 0.021], wheat, side * (horned ? 0.23 : 0.045));
+    model.oval([side * 0.18, -0.31, -0.136], [0.086, 0.301, 0.157], wing, -side * 0.13, 0.23);
+    for (let j = 0; j < 5; j++) {
+      model.oval([side * (0.028 + j * 0.034), -0.55, -0.22 - j * 0.018],
+        [0.037, 0.195 - 0.015 * j, 0.046], j % 2 ? back : wing, side * 0.11, 0.35);
+      for (let k = 0; k < 4; k++) {
+        feather(model, [side * (0.184 + k * 0.019), -0.148 - j * 0.068,
+          0.044 - k * 0.023 - j * 0.015], 0.151, 0.036, -side * 0.105, 0.39, wing, wheat);
+      }
     }
     if (horned) {
-      model.taper([side * 0.135, 0.118, -0.087], [side * 0.239, 0.302, -0.12], 0.072, 0.004, back);
+      for (let i = 0; i < 8; i++) {
+        model.taper([side * (0.079 + i * 0.016), 0.1, -0.024],
+          [side * (0.214 + i * 0.006), 0.298 - i * 0.011 + 0.017 * Math.sin(i * 5.1), -0.096 - i * 0.009],
+          0.034, 0.001, i % 3 ? back : wing);
+      }
     }
     for (let j = 0; j < 3; j++) {
-      model.taper([side * 0.082 + (j - 1) * 0.026, -0.568, -0.049],
-        [side * 0.082 + (j - 1) * 0.039, -0.629, 0.031], 0.017, 0.006, 0x9c885f);
+      const toe = x + (j - 1) * 0.032;
+      model.oval([toe, -0.569, 0.006], [0.016, 0.044, 0.022], 0xc6a578, 0, -0.56);
+      model.taper([toe, -0.588, 0.025], [toe, -0.644, 0.017], 0.013, 0.002, 0x3b2e25);
     }
   }
-  // The barred owl has conspicuous horizontal breast bars. The great horned
-  // owl has a warm breast and a distinct white throat.
-  if (horned) model.oval([0, -0.168, 0.055], [0.114, 0.062, 0.033], 0xe1d8c8);
-  for (let row = 0; row < 3; row++) {
-    for (const side of [-1, 1]) {
-      const z = [0.083, 0.078, 0.067][row];
-      model.oval([side * 0.072, -0.237 - 0.069 * row, z], [0.058 - 0.007 * row, 0.009, 0.009], back, side * (0.16 + 0.14 * row));
-    }
+  if (horned) model.oval([0, -0.168, 0.094], [0.111, 0.061, 0.03], cream);
+  model.oval([0, -0.034, 0.128], [0.036, 0.05, 0.043], horned ? 0x514135 : 0xbd9444);
+  model.taper([0, -0.043, 0.145], [0, -0.115, 0.16], 0.031, 0.003, horned ? 0x443629 : 0xaf7732);
+  const bough = new THREE.CatmullRomCurve3([
+    [-0.49, -0.67, -0.11], [-0.22, -0.62, -0.07], [0.19, -0.62, -0.057], [0.477, -0.56, -0.035],
+  ].map(p => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(bough, 22, 0.061, 12);
+  const bark = [], tone = new THREE.Color();
+  const { position, uv } = g.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const t = uv.getX(i), a = uv.getY(i) * Math.PI * 2;
+    const p = new THREE.Vector3().fromBufferAttribute(position, i);
+    const grain = Math.cos(a * 5 + Math.sin(t * 11));
+    p.lerp(bough.getPointAt(t), t ** 3 * 0.64 - 0.13 * grain);
+    position.setXYZ(i, p.x, p.y, p.z);
+    tone.setHex(p.y > -0.59 && Math.sin(t * 47) > -0.35 ? 0x57613e : 0x5a4231).multiplyScalar(0.87 + 0.32 * grain);
+    bark.push(tone.r, tone.g, tone.b);
   }
-  model.taper([0, -0.038, 0.132], [0, -0.114, 0.156], 0.038, 0.003, 0x5a4836);
-  model.taper([-0.54, -0.64, -0.12], [0.53, -0.595, -0.06], 0.069, 0.046, 0x554739);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(bark, 3));
+  g.computeVertexNormals();
+  model.add(g);
   model.taper([0.24, -0.612, -0.072], [0.42, -0.53, -0.26], 0.036, 0.008, 0x554739);
-  eyes(model, 'owl');
 }
 
 function deer(model, floor) {
@@ -161,12 +224,12 @@ function deer(model, floor) {
   for (const side of [-1, 1]) {
     for (const hind of [false, true]) {
       const z = (hind ? -1.12 : -0.37) + side * 0.062;
-      const hock = z - (hind ? 0.14 : 0.003);
+      const hock = z - (hind ? 0.068 : 0.003);
       const x = side * 0.148;
       leg(model, x, [
         [-0.43, z, 0.069, 0.115], [-0.57, z, 0.102, hind ? 0.162 : 0.113],
         [-0.73, z + (hind ? 0.063 : 0), 0.077, 0.088],
-        [-0.82, z + (hind ? 0.086 : -0.015), 0.053, 0.059],
+        [-0.82, z + (hind ? 0.030 : -0.015), 0.053, 0.059],
         [floor + Math.min(0.21, (-0.82 - floor) * 0.55), hock, 0.039, 0.047], [floor + 0.065, hock + 0.028, 0.033, 0.035],
         [floor + 0.034, hock + 0.043, 0.036, 0.046],
       ], coat, pale);
@@ -182,6 +245,8 @@ function deer(model, floor) {
   for (const side of [-1, 1]) {
     model.oval([side * 0.205, 0.126, -0.123], [0.060, 0.158, 0.052], coat, -side * 0.92);
     model.oval([side * 0.217, 0.136, -0.083], [0.035, 0.106, 0.021], pale, -side * 0.92);
+    model.oval([side * 0.123, 0.033, 0.067], [0.033, 0.013, 0.033], pale, side * 0.32);
+    model.oval([side * 0.029, -0.066, 0.288], [0.013, 0.008, 0.006], 0x171718);
     const burr = [side * 0.093, 0.113, -0.129], fork = [side * 0.179, 0.326, -0.163];
     const bend = [side * 0.334, 0.488, -0.245], crown = [side * 0.388, 0.654, -0.237];
     model.taper(burr, fork, 0.037, 0.032, bone);
@@ -209,12 +274,12 @@ function carnivore(model, fox, floor) {
     for (const hind of [false, true]) {
       const z = (hind ? -length * 0.80 : -0.202) + 0.043 * side;
       const x = side * 0.102;
-      const ankle = z - (hind ? 0.068 : 0.028);
+      const ankle = z - (hind ? 0.048 : 0.020);
       leg(model, x, [
         [hip + 0.10, z, 0.058, 0.079], [hip + 0.022, z, 0.086, hind ? 0.126 : 0.087],
         [hip - 0.049, z + 0.015, 0.077, hind ? 0.104 : 0.073],
-        [floor * 0.75, z + (hind ? 0.053 : -0.018), 0.045, 0.049],
-        [floor + 0.087, ankle, 0.033, 0.038], [floor + 0.033, ankle + 0.012, 0.032, 0.040],
+        [floor * 0.70, z + (hind ? 0.024 : -0.018), 0.045, 0.049],
+        [floor + 0.096, ankle, 0.033, 0.038], [floor + 0.033, ankle + 0.012, 0.032, 0.040],
       ], coat, fox ? shadow : pale);
       model.oval([x, floor + 0.031, ankle + 0.032], [0.046, 0.034, 0.066], fox ? shadow : pale);
     }
@@ -228,8 +293,8 @@ function carnivore(model, fox, floor) {
   }
   // From a thick brush at the rump to a contrasting tail tip.
   const tail = fox ? [
-    [-0.95, hip + 0.07, 0.008, 0.013], [-0.83, hip, 0.054, 0.083],
-    [-0.66, hip - 0.02, 0.109, 0.136], [-0.44, hip - 0.022, 0.134, 0.149],
+    [-0.85, hip + 0.09, 0.008, 0.013], [-0.71, hip + 0.015, 0.080, 0.103],
+    [-0.62, hip - 0.013, 0.104, 0.126], [-0.44, hip - 0.022, 0.134, 0.149],
     [-0.22, hip + 0.006, 0.131, 0.121], [0, hip + 0.052, 0.051, 0.056],
   ] : [[-0.26, hip + 0.08, 0.030, 0.037], [-0.19, hip + 0.044, 0.069, 0.075],
     [-0.08, hip + 0.05, 0.065, 0.069], [0, hip + 0.068, 0.054, 0.054]];
@@ -238,11 +303,22 @@ function carnivore(model, fox, floor) {
   for (let i = 0; i < 28; i++) fur.setXYZ(i, tip.r, tip.g, tip.b);
   model.add(tailMesh.rotateY(fox ? -0.60 : 0.36).translate(0, 0, -length + 0.075));
   for (const part of model.parts) part.rotateY(fox ? -0.82 : 0.87);
+  // Join the cheek ruff to the angled shoulders.
+  model.oval([fox ? 0.113 : -0.113, -0.139, -0.089], [0.136, 0.187, 0.128], coat, fox ? 0.55 : -0.55);
   model.add(pelt([[-0.187, -0.017, 0.082, 0.085], [-0.093, 0.002, 0.152, 0.142],
     [0.029, -0.009, fox ? 0.120 : 0.149, 0.117], [0.115, -0.049, 0.093, 0.069],
     [fox ? 0.229 : 0.149, -0.061, 0.039, 0.037]], coat, pale));
   model.oval([0, -0.052, fox ? 0.224 : 0.152], [0.040, 0.030, 0.024], 0x372a25);
   for (const side of [-1, 1]) {
+    const jawZ = fox ? 0.157 : 0.107;
+    model.oval([side * 0.039, -0.078, jawZ], [0.043, 0.034, 0.052], pale);
+    model.oval([side * 0.082, 0.039, 0.071], [0.037, 0.011, 0.018], pale, side * 0.32);
+    if (!fox) {
+      for (let j = 0; j < 3; j++) {
+        model.taper([side * 0.095, 0.022 - j * 0.024, 0.073],
+          [side * 0.143, 0.008 - j * 0.033, 0.029], 0.011, 0.004, shadow);
+      }
+    }
     const ear = [side * 0.151, fox ? 0.276 : 0.201, -0.086];
     model.taper([side * 0.094, 0.073, -0.071], ear, 0.074, 0.004, shadow);
     model.taper([side * 0.099, 0.094, -0.043], [ear[0], ear[1] - 0.037, ear[2] + 0.014], 0.041, 0.003, coat);
@@ -257,36 +333,85 @@ function carnivore(model, fox, floor) {
 export function buildWildlifeGeometry(item, localGround) {
   const species = wildlifeSpecies(item);
   const model = sculpt();
-  if (species === 'owl') owl(model, /horned/i.test(item.id + ' ' + item.name));
+  if (species === 'rattlesnake') rattlesnake(model, pelt);
+  else if (species === 'owl') owl(model, /horned/i.test(item.id + ' ' + item.name));
   else if (species === 'deer') deer(model, THREE.MathUtils.clamp(localGround, -1.52, -0.96));
   else carnivore(model, species === 'fox', THREE.MathUtils.clamp(localGround, -0.83, -0.42));
   return model.finish();
 }
 
-export function createWildlifeMaterial(uvOrigin) {
+export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
   return new THREE.ShaderMaterial({
+    defines: snake ? { RATTLESNAKE: 1 } : owl ? { OWL: 1 } : {},
     vertexColors: true,
     transparent: true,
     uniforms: {
       uReveal: { value: 0 },
+      uTime: { value: 0 },
       uUvOrigin: uvOrigin ?? { value: new THREE.Vector3(0, 2, 6) },
     },
     vertexShader: /* glsl */ `
       varying vec3 vCoat;
+      varying vec3 vSurface;
       varying vec3 vNormal;
       varying vec3 vToLamp;
       uniform vec3 uUvOrigin;
+      uniform float uTime;
+      #ifdef RATTLESNAKE
+        attribute vec3 aScales;
+        varying vec3 vScales;
+      #endif
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec3 p = position;
+        #ifdef RATTLESNAKE
+          vScales = aScales;
+          if (p.x > 0.46 && p.y > -0.26) {
+            float shake = smoothstep(0.15, 0.65, sin(uTime * 2.2));
+            p.x += (p.y + 0.26) * 0.18 * shake * sin(uTime * 71.0);
+          }
+          if (p.z > 0.125 && p.y > -0.09) {
+            float flick = smoothstep(0.64, 0.94, sin(uTime * 2.8));
+            p.z = mix(0.116, p.z, flick);
+            p.y += flick * 0.012 * sin(uTime * 36.0);
+          }
+        #endif
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vNormal = normalMatrix * normal;
-        vCoat = color;
+        vSurface = position;
+        vCoat = color.rgb;
         vToLamp = (viewMatrix * vec4(uUvOrigin, 1.0)).xyz - mv.xyz;
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform float uReveal;
+      #ifdef RATTLESNAKE
+        varying vec3 vScales;
+        vec3 scales(vec3 coords, float grain, vec3 base) {
+          vec3 ink = vec3(0.109, 0.068, 0.041);
+          vec3 straw = vec3(0.57, 0.44, 0.29);
+          float t = coords.x;
+          float h = coords.z;
+          float angle = atan(coords.y, h);
+          float repeatAlong = t * 23.0 + 0.092 * sin(t * 37.0);
+          float band = abs(fract(repeatAlong) - 0.5);
+          float spot = length(vec2(band * 2.7, (1.0 - h) * 1.14)) + grain * 0.11;
+          float fleck = length(vec2((0.5 - band) * 4.6, h * 2.9));
+          float mark = min(spot, fleck);
+          vec3 pigment = mix(ink, straw, smoothstep(0.75, 0.99, mark));
+          pigment = mix(pigment, base, smoothstep(0.98, 1.09, mark));
+          pigment = mix(pigment, straw, smoothstep(0.32, 0.66, -h));
+          if (t < 0.103) pigment = mix(ink, straw, smoothstep(0.41, 0.49, fract(t * 41.0)));
+          // Stagger keels, filtering them out below pixel size in the clearing.
+          float row = angle * 3.819719;
+          vec2 lattice = vec2(t * 216.0 + 0.5 * floor(row), row);
+          vec2 q = fract(lattice) - 0.5;
+          float relief = 0.06 - 0.21 * smoothstep(0.24, 0.56, length(q));
+          return pigment * (1.0 + relief * (1.0 - smoothstep(0.22, 0.86, fwidth(t) * 216.0)));
+        }
+      #endif
       varying vec3 vCoat;
+      varying vec3 vSurface;
       varying vec3 vNormal;
       varying vec3 vToLamp;
       void main() {
@@ -294,8 +419,23 @@ export function createWildlifeMaterial(uvOrigin) {
         vec3 key = normalize(normalize(vToLamp) + vec3(-0.80, 0.95, 0.0));
         float light = max(dot(n, key), 0.0);
         float edge = max(dot(n, normalize(vec3(0.78, 0.54, -0.64))), 0.0);
-        vec3 fur = vCoat * (vec3(0.21, 0.24, 0.31) + light * vec3(1.06, 0.98, 0.88));
-        gl_FragColor = vec4(fur + vCoat * edge * vec3(0.24, 0.29, 0.39),
+        // Pigment grain is locked to the sculpt as the viewer turns.
+        vec3 cell = floor(vSurface * vec3(365.0, 247.0, 365.0));
+        float grain = fract(sin(dot(cell, vec3(51.1, 91.3, 37.7))) * 4672.9);
+        vec3 coat = vCoat;
+        #ifdef RATTLESNAKE
+          if (dot(vScales.yz, vScales.yz) > 0.5) coat = scales(vScales, grain, vCoat);
+        #endif
+        #ifdef OWL
+          // Soft bands follow the crown and wing rather than repeating a grid of spots.
+          float crown = smoothstep(0.08, 0.17, vSurface.y);
+          float wing = smoothstep(-0.05, 0.16, -vSurface.z) * smoothstep(-0.56, -0.46, vSurface.y);
+          float ripple = sin(54.0 * vSurface.x + 24.0 * vSurface.z);
+          float bar = sin(99.0 * vSurface.y + 1.6 * ripple + 0.6 * grain);
+          coat *= 1.0 + max(crown, wing) * (0.105 * bar + 0.075 * ripple);
+        #endif
+        vec3 fur = (0.958 + 0.084 * grain) * coat * (vec3(0.21, 0.24, 0.31) + light * vec3(1.06, 0.98, 0.88));
+        gl_FragColor = vec4(fur + coat * edge * vec3(0.24, 0.29, 0.39),
           smoothstep(0.0, 0.65, uReveal));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

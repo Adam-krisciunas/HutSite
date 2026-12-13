@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createCampTextures } from './textures.js';
 import { createSurfaceMaterial } from './SceneManager.js';
 
@@ -208,11 +209,33 @@ function buildNumberedD20Geometry(radius = 0.088, atlasLayout = { cols: 5, rows:
     }
   }
 
-  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geom.computeVertexNormals();
+  // Keep the original face normals and roll height, and cut a narrow bevel
+  // around each number. Shared outer edges meet at the same reduced radius.
+  const vertices = [], atlas = [];
+  for (let i = 0; i < pos.count; i += 3) {
+    const corners = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(pos, i + k));
+    centroid.copy(corners[0]).add(corners[1]).add(corners[2]).divideScalar(3);
+    const inset = corners.map(c => c.clone().lerp(centroid, 0.072));
+    function push(k, outer = false) {
+      const v = outer ? corners[k].clone().multiplyScalar(0.984) : inset[k];
+      vertices.push(v.x, v.y, v.z);
+      atlas.push(uvs[(i + k) * 2], uvs[(i + k) * 2 + 1]);
+    }
+    push(0); push(1); push(2);
+    for (let j = 0; j < 3; j++) {
+      const next = (j + 1) % 3;
+      push(j, true); push(next, true); push(j);
+      push(j); push(next, true); push(next);
+    }
+  }
+  geom.dispose();
+  const beveled = new THREE.BufferGeometry();
+  beveled.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  beveled.setAttribute('uv', new THREE.Float32BufferAttribute(atlas, 2));
+  beveled.computeVertexNormals();
 
   return {
-    geometry: geom,
+    geometry: beveled,
     faceNormals,
     faceUpAxes,
     inradius: inradiusSum / Math.max(1, faceCount),
@@ -337,7 +360,7 @@ export class CampProps {
    */
   _buildTent() {
     const tentPos = new THREE.Vector3(-3.6, 0, -2.2);
-    const tentYaw = Math.atan2(-tentPos.x, -tentPos.z); // faces campfire (0, 0, 0)
+    const tentYaw = 0.84; // Keep the entrance and lit canvas visible from the clearing.
 
     const tentGroup = new THREE.Group();
     tentGroup.name = 'prop-tent';
@@ -353,12 +376,15 @@ export class CampProps {
     function roofHeight(x, z) {
       const run = Math.abs(x) / halfW;
       const slack = 1 - (z / halfL) ** 2;
-      return ridgeH * (1 - run) - slack * (0.028 * (1 - run) + 0.055 * Math.sin(Math.PI * run));
+      const tension = Math.sin(Math.PI * run);
+      const gathers = Math.sin(17 * z + 6 * run) + 0.46 * Math.sin(29 * z - 8 * run);
+      return ridgeH * (1 - run) - slack * (0.046 * (1 - run) + 0.094 * tension)
+        + tension * Math.sqrt(Math.max(0, slack)) * (0.009 + 0.014 * run) * gathers;
     }
 
     const canvasParts = [];
     for (const side of [-1, 1]) {
-      const slope = new THREE.PlaneGeometry(1, 1, 8, 8);
+      const slope = new THREE.PlaneGeometry(1, 1, 14, 32);
       const { position, uv } = slope.attributes;
       for (let i = 0; i < position.count; i++) {
         const x = (uv.getX(i) + (side < 0 ? -1 : 0)) * halfW;
@@ -390,7 +416,7 @@ export class CampProps {
 
     // Parted front flaps pulled outward so warm lantern interior is clearly visible
     for (const side of [-1, 1]) {
-      const flap = new THREE.PlaneGeometry(1, 1, 5, 9);
+      const flap = new THREE.PlaneGeometry(1, 1, 16, 18);
       const { position, uv } = flap.attributes;
       for (let i = 0; i < position.count; i++) {
         const drop = 1 - uv.getY(i);
@@ -399,7 +425,7 @@ export class CampProps {
         const tieback = Math.exp(-(((drop - 0.66) / 0.20) ** 2));
         const inner = outer * (0.51 + 0.33 * tieback);
         const x = side * THREE.MathUtils.lerp(outer, inner, across);
-        const fold = (0.10 + 0.035 * Math.sin(3 * Math.PI * across)) * drop;
+        const fold = (0.11 + (0.056 - 0.036 * tieback) * Math.sin(5 * Math.PI * across + 3 * drop)) * drop;
         position.setXYZ(i, x, ridgeH * (1 - drop) + 0.035 * across * drop,
           halfL + across * fold);
       }
@@ -425,8 +451,8 @@ export class CampProps {
         bumpScale: 0.04,
         roughness: 0.9,
         metalness: 0.02,
-        color: 0xb3a487,
-        emissive: new THREE.Color(0x644526),
+        color: 0xf2dfbf,
+        emissive: new THREE.Color(0xbc692e),
         emissiveIntensity: 0.24,
         side: THREE.DoubleSide,
       })
@@ -446,9 +472,26 @@ export class CampProps {
         new THREE.Vector3(0, ridgeH + 0.02, halfL + 0.16),
         0.028,
         0.028,
-        7
+        12
       )
     );
+    // Reinforced end bindings, lower hems and two arched rain-fly seams.
+    for (const side of [-1, 1]) {
+      const eave = side * halfW;
+      woodParts.push(makeSegmentCylinder(
+        new THREE.Vector3(eave, 0.018, -halfL), new THREE.Vector3(eave, 0.018, halfL), 0.024, 0.024
+      ));
+      for (const z of [-halfL, -0.44, 0.44, halfL]) {
+        const binding = Math.abs(z) === halfL ? 0.019 : 0.009;
+        let last = new THREE.Vector3(0, roofHeight(0, z) + 0.005, z);
+        for (let i = 1; i <= 10; i++) {
+          const x = eave * i / 10;
+          const point = new THREE.Vector3(x, roofHeight(x, z) + 0.005, z);
+          woodParts.push(makeSegmentCylinder(last, point, binding, binding, 4));
+          last = point;
+        }
+      }
+    }
     // Front & rear vertical center poles
     woodParts.push(
       makeSegmentCylinder(
@@ -456,7 +499,7 @@ export class CampProps {
         new THREE.Vector3(0, ridgeH + 0.05, halfL + 0.02),
         0.024,
         0.028,
-        7
+        12
       )
     );
     woodParts.push(
@@ -465,7 +508,7 @@ export class CampProps {
         new THREE.Vector3(0, ridgeH + 0.05, -halfL - 0.02),
         0.024,
         0.028,
-        7
+        12
       )
     );
     // Corner stakes & guy lines
@@ -498,6 +541,16 @@ export class CampProps {
       );
     }
 
+    for (const side of [-1, 1]) {
+      const tie = new THREE.TorusGeometry(0.074, 0.012, 6, 18);
+      tie.rotateX(Math.PI / 2).translate(side * halfW * 0.61, 0.545, halfL + 0.046);
+      woodParts.push(prepForMerge(tie));
+      tie.dispose();
+      const strap = new THREE.CylinderGeometry(0.149, 0.149, 0.043, 20, 1, true);
+      strap.rotateZ(Math.PI / 2).translate(-0.22 + side * 0.21, 0.16, -0.35);
+      woodParts.push(prepForMerge(strap));
+      strap.dispose();
+    }
     const tentWoodGeom = mergeGeometries(woodParts, false);
     for (const w of woodParts) w.dispose();
 
@@ -506,7 +559,7 @@ export class CampProps {
         map: this.textures.barkMap,
         roughness: 0.88,
         metalness: 0.04,
-        color: 0x7b5c3e,
+        color: 0xd1ad83,
       })
     );
     const tentWoodMesh = new THREE.Mesh(this._track(tentWoodGeom), tentWoodMat);
@@ -516,7 +569,7 @@ export class CampProps {
 
     // Interior rolled sleeping pad + brass lantern frame (merged into 1 draw call)
     const interiorParts = [];
-    const pad = new THREE.CylinderGeometry(0.14, 0.14, 0.72, 12);
+    const pad = new THREE.CylinderGeometry(0.14, 0.14, 0.72, 22);
     pad.rotateZ(Math.PI / 2);
     pad.translate(-0.22, 0.16, -0.35);
     interiorParts.push(prepForMerge(pad));
@@ -524,12 +577,12 @@ export class CampProps {
 
     // Brass lantern cap & base hanging near front ridge
     const lanternZ = halfL - 0.10;
-    const lanCap = new THREE.ConeGeometry(0.11, 0.09, 10);
+    const lanCap = new THREE.ConeGeometry(0.11, 0.09, 24);
     lanCap.translate(0.14, 1.15, lanternZ);
     interiorParts.push(prepForMerge(lanCap));
     lanCap.dispose();
 
-    const lanBase = new THREE.CylinderGeometry(0.085, 0.095, 0.06, 10);
+    const lanBase = new THREE.CylinderGeometry(0.085, 0.095, 0.06, 24);
     lanBase.translate(0.14, 0.88, lanternZ);
     interiorParts.push(prepForMerge(lanBase));
     lanBase.dispose();
@@ -544,12 +597,36 @@ export class CampProps {
       )
     );
 
+    for (const side of [-1, 1]) {
+      const guard = new THREE.CylinderGeometry(0.008, 0.008, 0.24, 5);
+      guard.translate(0.14 + side * 0.078, 1.01, lanternZ);
+      interiorParts.push(prepForMerge(guard));
+      guard.dispose();
+    }
+    for (const h of [0.928, 1.074, 1.106]) {
+      const cage = new THREE.TorusGeometry(0.078, 0.006, 5, 22);
+      cage.rotateX(Math.PI / 2).translate(0.14, h, lanternZ);
+      interiorParts.push(prepForMerge(cage));
+      cage.dispose();
+    }
+    const handle = new THREE.TorusGeometry(0.083, 0.006, 5, 18, Math.PI);
+    handle.translate(0.14, 1.133, lanternZ);
+    interiorParts.push(prepForMerge(handle));
+    handle.dispose();
     const interiorGeom = mergeGeometries(interiorParts, false);
     for (const ip of interiorParts) ip.dispose();
 
+    const gearColor = new THREE.Color();
+    const gearTints = [];
+    const gearPos = interiorGeom.attributes.position;
+    for (let i = 0; i < gearPos.count; i++) {
+      gearColor.setHex(gearPos.getY(i) > 0.5 ? 0xc99048 : 0x54766a);
+      gearTints.push(gearColor.r, gearColor.g, gearColor.b);
+    }
+    interiorGeom.setAttribute('color', new THREE.Float32BufferAttribute(gearTints, 3));
     const interiorMat = this._track(
       this._makeSurfaceMat({
-        color: 0x4b5c49,
+        vertexColors: true,
         roughness: 0.65,
         metalness: 0.28,
       })
@@ -559,7 +636,7 @@ export class CampProps {
     tentGroup.add(interiorMesh);
 
     // Glowing warm lantern glass core (1 draw call + warm interior PointLight)
-    const lanGlassGeom = this._track(new THREE.CylinderGeometry(0.068, 0.062, 0.2, 10));
+    const lanGlassGeom = this._track(new THREE.CylinderGeometry(0.068, 0.062, 0.2, 24));
     const lanGlassMat = this._track(
       this._makeSurfaceMat({
         color: 0xffd584,
@@ -631,7 +708,7 @@ export class CampProps {
 
     // Sculpted gnarled cedar log cylinder + root stub merged into 1 draw call
     const logParts = [];
-    const mainLog = new THREE.CylinderGeometry(0.26, 0.32, 2.45, 14, 8, false);
+    const mainLog = new THREE.CylinderGeometry(0.26, 0.32, 2.45, 32, 14, false);
     mainLog.rotateZ(Math.PI / 2);
     const lPos = mainLog.attributes.position;
     for (let i = 0; i < lPos.count; i++) {
@@ -640,7 +717,8 @@ export class CampProps {
       const vz = lPos.getZ(i);
       // Slight organic curve and gnarl while keeping top flat enough for journal/flashlight
       const bendZ = Math.sin(vx * 1.1) * 0.045;
-      const ridge = 1.0 + Math.sin(Math.atan2(vy, vz) * 5 + vx * 2.2) * 0.04;
+      const angle = Math.atan2(vy, vz);
+      const ridge = 1.0 + Math.sin(angle * 5 + vx * 2.2) * 0.04 + 0.018 * Math.cos(14 * angle + vx);
       const flatTop = vy > 0.22 ? 0.22 + (vy - 0.22) * 0.45 : vy;
       lPos.setXYZ(i, vx, flatTop * ridge, vz * ridge + bendZ);
     }
@@ -656,6 +734,40 @@ export class CampProps {
     logParts.push(prepForMerge(stub));
     stub.dispose();
 
+    // A small stack of split rounds rests just outside the fire ring.
+    // Both cut faces and bark share their respective batches with the cedar seat.
+    const ends = [];
+    function cutFace(radius, x, y, z, yaw) {
+      const face = new THREE.CircleGeometry(radius, 24);
+      face.rotateY(yaw).translate(x, y, z);
+      ends.push(prepForMerge(face));
+      face.dispose();
+    }
+    cutFace(0.248, 1.227, 0, 0.044, Math.PI / 2);
+    cutFace(0.219, -1.227, 0, -0.044, -Math.PI / 2);
+    const pile = logGroup.worldToLocal(new THREE.Vector3(-1.69, 0.096, -0.32));
+    for (let row = 0; row < 3; row++) {
+      for (let n = 0; n < 3 - row; n++) {
+        const x = pile.x + (n - 1 + row * 0.5) * 0.187;
+        const y = pile.y + row * 0.157;
+        const z = pile.z + 0.044 * Math.sin(row * 3 + n);
+        const length = 0.73 + 0.09 * Math.cos(n - row);
+        const log = new THREE.CylinderGeometry(0.093, 0.096, length, 16, 1, true);
+        log.rotateX(Math.PI / 2).translate(x, y, z);
+        logParts.push(prepForMerge(log));
+        log.dispose();
+        cutFace(0.091, x, y, z + length / 2, 0);
+        cutFace(0.093, x, y, z - length / 2, Math.PI);
+      }
+    }
+    const endGrain = new THREE.Mesh(
+      this._track(mergeGeometries(ends, false)),
+      this._track(this._makeSurfaceMat({ map: this.textures.woodRingMap, roughness: 0.94 }))
+    );
+    endGrain.name = 'cedar-end-grain';
+    logGroup.add(endGrain);
+    for (const face of ends) face.dispose();
+
     const logGeom = mergeGeometries(logParts, false);
     for (const lp of logParts) lp.dispose();
 
@@ -666,7 +778,7 @@ export class CampProps {
         bumpScale: 0.07,
         roughness: 0.93,
         metalness: 0.02,
-        color: 0x9b8876,
+        color: 0xffe9d6,
       })
     );
     const logMesh = new THREE.Mesh(this._track(logGeom), logMat);
@@ -687,17 +799,17 @@ export class CampProps {
 
     // Merged stitched leather cover (top, bottom, rounded spine, strap, pen barrel)
     const leatherParts = [];
-    const topCover = new THREE.BoxGeometry(0.36, 0.016, 0.48);
+    const topCover = new RoundedBoxGeometry(0.36, 0.016, 0.48, 2, 0.007);
     topCover.translate(0, 0.036, 0);
     leatherParts.push(prepForMerge(topCover));
     topCover.dispose();
 
-    const botCover = new THREE.BoxGeometry(0.36, 0.016, 0.48);
+    const botCover = new RoundedBoxGeometry(0.36, 0.016, 0.48, 2, 0.007);
     botCover.translate(0, -0.024, 0);
     leatherParts.push(prepForMerge(botCover));
     botCover.dispose();
 
-    const spine = new THREE.CylinderGeometry(0.038, 0.038, 0.48, 10, 1, false, Math.PI * 0.5, Math.PI);
+    const spine = new THREE.CylinderGeometry(0.038, 0.038, 0.48, 20, 1, false, Math.PI * 0.5, Math.PI);
     spine.rotateX(Math.PI / 2);
     spine.translate(-0.175, 0.006, 0);
     leatherParts.push(prepForMerge(spine));
@@ -718,7 +830,7 @@ export class CampProps {
         bumpScale: 0.035,
         roughness: 0.72,
         metalness: 0.06,
-        color: 0x8f5b3a,
+        color: 0xffc893,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -746,7 +858,7 @@ export class CampProps {
 
     // Brass clasp, ribbon bookmark & tucked brass-accent field pen (merged into 1 draw call)
     const accentParts = [];
-    const clasp = new THREE.BoxGeometry(0.036, 0.018, 0.062);
+    const clasp = new RoundedBoxGeometry(0.036, 0.018, 0.062, 2, 0.006);
     clasp.translate(0.178, 0.025, 0.02);
     accentParts.push(prepForMerge(clasp));
     clasp.dispose();
@@ -771,6 +883,21 @@ export class CampProps {
     accentParts.push(prepForMerge(penTip));
     penTip.dispose();
 
+    // Brass corner protectors set flush into the journal cover.
+    for (const side of [-1, 1]) {
+      for (const [x, z, width, depth] of [[0.15, 0.234, 0.06, 0.012], [0.174, 0.21, 0.012, 0.06]]) {
+        const trim = new THREE.BoxGeometry(width, 0.018, depth);
+        trim.translate(x, 0.037, side * z);
+        accentParts.push(prepForMerge(trim));
+        trim.dispose();
+      }
+    }
+    for (const z of [-0.18, -0.125, 0.125, 0.18]) {
+      const spineBand = new THREE.TorusGeometry(0.039, 0.0027, 5, 16, Math.PI);
+      spineBand.rotateZ(Math.PI / 2).translate(-0.175, 0.006, z);
+      accentParts.push(prepForMerge(spineBand));
+      spineBand.dispose();
+    }
     const accentGeom = mergeGeometries(accentParts, false);
     for (const ap of accentParts) ap.dispose();
 
@@ -824,14 +951,14 @@ export class CampProps {
 
     // Merged brushed dark-anodized metal cylinder, knurled grip rings, beveled head, tail switch
     const metalParts = [];
-    const grip = new THREE.CylinderGeometry(0.028, 0.028, 0.24, 14);
+    const grip = new THREE.CylinderGeometry(0.028, 0.028, 0.24, 24);
     grip.rotateZ(Math.PI / 2);
     metalParts.push(prepForMerge(grip));
     grip.dispose();
 
     // Knurled tactile bands along barrel
     for (let k = -2; k <= 2; k++) {
-      const band = new THREE.CylinderGeometry(0.031, 0.031, 0.014, 14);
+      const band = new THREE.CylinderGeometry(0.031, 0.031, 0.014, 24);
       band.rotateZ(Math.PI / 2);
       band.translate(k * 0.034, 0, 0);
       metalParts.push(prepForMerge(band));
@@ -839,20 +966,26 @@ export class CampProps {
     }
 
     // Flared reflector head & bezel
-    const headCone = new THREE.CylinderGeometry(0.045, 0.03, 0.065, 16);
+    const headCone = new THREE.CylinderGeometry(0.045, 0.03, 0.065, 28);
     headCone.rotateZ(-Math.PI / 2);
     headCone.translate(0.145, 0, 0);
     metalParts.push(prepForMerge(headCone));
     headCone.dispose();
 
-    const bezel = new THREE.CylinderGeometry(0.046, 0.046, 0.032, 16);
+    const bezel = new THREE.CylinderGeometry(0.046, 0.046, 0.032, 28);
     bezel.rotateZ(Math.PI / 2);
     bezel.translate(0.19, 0, 0);
     metalParts.push(prepForMerge(bezel));
     bezel.dispose();
 
+    for (const x of [0.15, 0.159, 0.168, 0.203]) {
+      const fin = new THREE.TorusGeometry(x === 0.203 ? 0.046 : 0.042, 0.0032, 5, 24);
+      fin.rotateY(Math.PI / 2).translate(x, 0, 0);
+      metalParts.push(prepForMerge(fin));
+      fin.dispose();
+    }
     // Tail cap & click switch button
-    const tailCap = new THREE.CylinderGeometry(0.031, 0.029, 0.036, 14);
+    const tailCap = new THREE.CylinderGeometry(0.031, 0.029, 0.036, 24);
     tailCap.rotateZ(Math.PI / 2);
     tailCap.translate(-0.132, 0, 0);
     metalParts.push(prepForMerge(tailCap));
@@ -869,7 +1002,7 @@ export class CampProps {
 
     const flashMetalMat = this._track(
       this._makeSurfaceMat({
-        color: 0x2a2f38,
+        color: 0x485566,
         roughness: 0.36,
         metalness: 0.84,
         emissive: new THREE.Color(0x000000),
@@ -882,7 +1015,7 @@ export class CampProps {
 
     // Violet glass UV lens + subtle purple anodized indicator collar (merged 1 draw call)
     const uvLensParts = [];
-    const lens = new THREE.CylinderGeometry(0.039, 0.039, 0.008, 16);
+    const lens = new THREE.CylinderGeometry(0.039, 0.039, 0.008, 28);
     lens.rotateZ(Math.PI / 2);
     lens.translate(0.206, 0, 0);
     uvLensParts.push(prepForMerge(lens));
@@ -923,6 +1056,7 @@ export class CampProps {
         side: THREE.DoubleSide,
       })
     );
+    cueMat.forceSinglePass = true;
     const restCue = new THREE.Mesh(cueGeom, cueMat);
     restCue.name = 'flashlight-rest-cue';
     restCue.position.set(0.02, -0.015, 0);
@@ -956,7 +1090,7 @@ export class CampProps {
     this.group.add(diceGroup);
 
     // Weathered mossy tree stump bark body with flared roots
-    const stumpBarkGeom = new THREE.CylinderGeometry(0.42, 0.54, stumpH, 16, 4, true);
+    const stumpBarkGeom = new THREE.CylinderGeometry(0.42, 0.54, stumpH, 40, 7, true);
     stumpBarkGeom.translate(0, stumpH * 0.5, 0);
     const sPos = stumpBarkGeom.attributes.position;
     for (let i = 0; i < sPos.count; i++) {
@@ -965,7 +1099,7 @@ export class CampProps {
       const vz = sPos.getZ(i);
       const ang = Math.atan2(vz, vx);
       const rootFlare = Math.pow(Math.max(0, 1 - vy / stumpH), 2.1);
-      const rootLobes = 1.0 + rootFlare * (0.18 * Math.sin(ang * 5 + 0.4) + 0.1 * Math.cos(ang * 3));
+      const rootLobes = 1.0 + 0.01 * Math.sin(ang * 15 + vy) + rootFlare * (0.18 * Math.sin(ang * 5 + 0.4) + 0.1 * Math.cos(ang * 3));
       sPos.setXYZ(i, vx * rootLobes, vy, vz * rootLobes);
     }
     stumpBarkGeom.computeVertexNormals();
@@ -977,7 +1111,7 @@ export class CampProps {
         bumpScale: 0.06,
         roughness: 0.92,
         metalness: 0.02,
-        color: 0x8f7b68,
+        color: 0xf5dfc9,
       })
     );
     const stumpBarkMesh = new THREE.Mesh(this._track(stumpBarkGeom), stumpBarkMat);
@@ -987,7 +1121,7 @@ export class CampProps {
     diceGroup.add(stumpBarkMesh);
 
     // Cut cedar wood-ring stump top cap
-    const stumpTopGeom = this._track(new THREE.CircleGeometry(0.425, 20));
+    const stumpTopGeom = this._track(new THREE.CircleGeometry(0.425, 40));
     stumpTopGeom.rotateX(-Math.PI / 2);
     stumpTopGeom.translate(0, stumpH, 0);
     const stumpTopMat = this._track(
@@ -1017,7 +1151,7 @@ export class CampProps {
     const apothem = outerR * Math.cos(Math.PI / sides);
     for (let s = 0; s < sides; s++) {
       const ang = (s / sides) * Math.PI * 2 + Math.PI / sides;
-      const wall = new THREE.BoxGeometry(edgeLen, wallH, wallThick);
+      const wall = new RoundedBoxGeometry(edgeLen, wallH, wallThick, 1, 0.008);
       wall.rotateX(-0.18); // slight outward flare like a snap-corner valet tray
       wall.rotateY(-ang + Math.PI / 2);
       wall.translate(
@@ -1045,7 +1179,7 @@ export class CampProps {
         bumpScale: 0.035,
         roughness: 0.68,
         metalness: 0.08,
-        color: 0x8a5434,
+        color: 0xffc289,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -1062,7 +1196,7 @@ export class CampProps {
     feltGeom.translate(trayCenter.x, trayFloorY, trayCenter.z);
     const feltMat = this._track(
       this._makeSurfaceMat({
-        color: 0x16382b,
+        color: 0x27604d,
         roughness: 0.96,
         metalness: 0.02,
       })
@@ -1082,7 +1216,7 @@ export class CampProps {
       new THREE.Vector2(0.072, 0.205), // flared top ruffle
       new THREE.Vector2(0.056, 0.212),
     ];
-    const pouchGeom = new THREE.LatheGeometry(pouchPoints, 16);
+    const pouchGeom = new THREE.LatheGeometry(pouchPoints, 48);
     const pPos = pouchGeom.attributes.position;
     for (let i = 0; i < pPos.count; i++) {
       const vx = pPos.getX(i);
@@ -1101,7 +1235,7 @@ export class CampProps {
         bumpScale: 0.025,
         roughness: 0.86,
         metalness: 0.04,
-        color: 0x6f4b32,
+        color: 0xd9aa72,
         emissive: new THREE.Color(0x000000),
       })
     );
@@ -1179,7 +1313,7 @@ export class CampProps {
 
     // Flat-topped sculpted mossy granite boulder + 2 corner weighing pebbles merged into 1 draw call
     const boulderParts = [];
-    const boulderBase = new THREE.IcosahedronGeometry(0.86, 2);
+    const boulderBase = new THREE.IcosahedronGeometry(0.86, 5);
     const bPos = boulderBase.attributes.position;
     for (let i = 0; i < bPos.count; i++) {
       let vx = bPos.getX(i) * 1.12;
@@ -1190,7 +1324,7 @@ export class CampProps {
       vz *= noise;
       // Flatten top table surface cleanly around y = 0.28 (shifted up by 0.28 -> y = 0.56)
       if (vy > 0.26) {
-        vy = 0.26 + (vy - 0.26) * 0.14;
+        vy = 0.26 + (vy - 0.26) * 0.06;
       }
       if (vy < -0.28) {
         vy = -0.28;
@@ -1223,7 +1357,7 @@ export class CampProps {
         bumpScale: 0.06,
         roughness: 0.9,
         metalness: 0.05,
-        color: 0x767f78,
+        color: 0xe4eddf,
       })
     );
     const boulderMesh = new THREE.Mesh(this._track(boulderGeom), boulderMat);
@@ -1236,7 +1370,7 @@ export class CampProps {
     const mapW = 1.08;
     const mapH = 0.78;
     const buildFoldedMapGeometry = (yLift) => {
-      const g = new THREE.PlaneGeometry(mapW, mapH, 16, 12);
+      const g = new THREE.PlaneGeometry(mapW, mapH, 32, 24);
       g.rotateX(-Math.PI / 2);
       const pos = g.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -1294,12 +1428,12 @@ export class CampProps {
     this._compassBaseY = 0.576;
 
     const brassParts = [];
-    const caseBody = new THREE.CylinderGeometry(0.095, 0.098, 0.028, 20);
+    const caseBody = new THREE.CylinderGeometry(0.095, 0.098, 0.028, 40);
     caseBody.translate(0, 0.014, 0);
     brassParts.push(prepForMerge(caseBody));
     caseBody.dispose();
 
-    const bezelRing = new THREE.TorusGeometry(0.09, 0.011, 8, 22);
+    const bezelRing = new THREE.TorusGeometry(0.09, 0.011, 10, 40);
     bezelRing.rotateX(Math.PI / 2);
     bezelRing.translate(0, 0.028, 0);
     brassParts.push(prepForMerge(bezelRing));
@@ -1311,6 +1445,14 @@ export class CampProps {
     brassParts.push(prepForMerge(bailRing));
     bailRing.dispose();
 
+    const crown = new THREE.CylinderGeometry(0.012, 0.013, 0.028, 12);
+    crown.rotateX(Math.PI / 2).translate(0, 0.015, -0.099);
+    brassParts.push(prepForMerge(crown));
+    crown.dispose();
+    const pivot = new THREE.SphereGeometry(0.006, 12, 6);
+    pivot.translate(0, 0.032, 0);
+    brassParts.push(prepForMerge(pivot));
+    pivot.dispose();
     const brassGeom = mergeGeometries(brassParts, false);
     for (const bp of brassParts) bp.dispose();
 
@@ -1327,7 +1469,7 @@ export class CampProps {
     brassMesh.castShadow = false;
     compassGroup.add(brassMesh);
 
-    const dialGeom = this._track(new THREE.CircleGeometry(0.084, 20));
+    const dialGeom = this._track(new THREE.CircleGeometry(0.084, 40));
     dialGeom.rotateX(-Math.PI / 2);
     dialGeom.translate(0, 0.03, 0);
     const dialMat = this._track(

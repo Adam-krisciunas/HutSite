@@ -117,7 +117,7 @@ function buildDarkAngelsGeometry() {
   const shadowInner = 0x09110d;
   const emeraldGlow = 0x34d399;
   const swordSteel = 0x9aa8bc;
-  const swordEdge = 0x5eead4;
+  const swordEdge = 0x9ae7c9;
 
   // Armored greaves & boots
   parts.push({
@@ -607,18 +607,19 @@ function getEyeProfile(item, index) {
   const species = wildlifeSpecies(item);
   const { x, z, radius } = EYE_LOCATIONS[species];
   const rhythms = {
-    owl: [0xfbbf24, 4.6, 0.65, 1.9],
-    deer: [0xfde047, 5.4, 0.55, 2.3],
-    fox: [0xf59e0b, 3.7, 0.45, 1.5],
-    bobcat: [0x86efac, 4.1, 0.5, 2.7],
+    owl: [0xc4883c, 4.6, 0.65, 1.9],
+    deer: [0x815436, 5.4, 0.55, 2.3],
+    fox: [0xad6635, 3.7, 0.45, 1.5],
+    bobcat: [0x8e925e, 4.1, 0.5, 2.7],
   };
   const [color, period, variation, phase] = rhythms[species];
+  const barred = item.id.includes('barred');
   return {
-    color: new THREE.Color(color),
+    color: new THREE.Color(barred ? 0x784f33 : color),
     halfSpace: x * WILDLIFE_SCALE,
-    forward: (z + 0.015) * WILDLIFE_SCALE,
-    radiusX: radius * WILDLIFE_SCALE * 0.74,
-    radiusY: radius * WILDLIFE_SCALE,
+    forward: (z + (species === 'owl' ? 0.018 : 0.028)) * WILDLIFE_SCALE,
+    radiusX: radius * WILDLIFE_SCALE * (species === 'owl' ? 1.06 : 1.00),
+    radiusY: radius * WILDLIFE_SCALE * (species === 'owl' ? 1.03 : 0.77),
     blinkPeriod: period + index * variation,
     blinkPhase: index * phase,
   };
@@ -628,12 +629,12 @@ function getEyeProfile(item, index) {
  * Creates an almond-shaped single eye BufferGeometry centered at origin facing +Z.
  */
 function createAlmondEyeGeometry(rx, ry) {
-  const shape = new THREE.Shape();
-  shape.moveTo(-rx, 0);
-  shape.quadraticCurveTo(0, ry * 1.25, rx, 0);
-  shape.quadraticCurveTo(0, -ry * 1.25, -rx, 0);
-  const geom = new THREE.ShapeGeometry(shape, 8);
-  return geom.index ? geom.toNonIndexed() : geom;
+  const dome = new THREE.CircleGeometry(1, 24);
+  dome.scale(rx, ry, 1);
+  dome.attributes.position.setZ(0, rx * 0.11);
+  const result = dome.toNonIndexed();
+  dome.dispose();
+  return result;
 }
 
 /**
@@ -695,7 +696,9 @@ export class EasterEggsSystem {
       const distance = Number(item.distance) || 11.5;
       const elevation = Number(item.elevation) || 0;
       const basePos = bearingToWorld(bearingDeg, distance, elevation);
-      const rotY = -THREE.MathUtils.degToRad(bearingDeg);
+      const snake = item.type === 'eyes' && wildlifeSpecies(item) === 'rattlesnake';
+      const rotY = snake ? Math.atan2(-basePos.x, 6.75 - basePos.z) - 0.22
+        : -THREE.MathUtils.degToRad(bearingDeg);
 
       // Compute focal world center (where beam & raycasting target)
       let focalY = elevation;
@@ -775,7 +778,9 @@ export class EasterEggsSystem {
         // Sculpted 3D woodland critter body positioned directly behind its blinking eyes
         const localGround = (getTerrainHeight(basePos.x, basePos.z) - basePos.y) / WILDLIFE_SCALE;
         const critterGeom = buildWildlifeGeometry(item, localGround);
-        const critterMat = createWildlifeMaterial(this.uvUniforms.uUvOrigin);
+        const critterMat = createWildlifeMaterial(
+          this.uvUniforms.uUvOrigin, snake, wildlifeSpecies(item) === 'owl'
+        );
         const critterMesh = new THREE.Mesh(critterGeom, critterMat);
         critterMesh.name = `easter-egg-critter-${item.id}`;
         critterMesh.position.copy(basePos);
@@ -786,7 +791,8 @@ export class EasterEggsSystem {
 
         entry.figureMesh = critterMesh;
         entry.figureMaterial = critterMat;
-        eyeItems.push(entry);
+        // Snakes have clear eye scales and never blink.
+        if (!snake) eyeItems.push(entry);
       } else if (item.type === 'foxfire') {
         foxfireItems.push(entry);
       }
@@ -825,6 +831,11 @@ export class EasterEggsSystem {
         const offsetMat = baseMatrix
           .clone()
           .multiply(new THREE.Matrix4().makeTranslation(side * profile.halfSpace, 0, profile.forward));
+        const eyePos = eyeGeom.attributes.position;
+        const uv = eyeGeom.attributes.uv;
+        for (let i = 0; i < eyePos.count; i++) {
+          uv.setXY(i, eyePos.getX(i) / profile.radiusX, eyePos.getY(i) / profile.radiusY);
+        }
         eyeGeom.applyMatrix4(offsetMat);
 
         const count = eyeGeom.attributes.position.count;
@@ -842,12 +853,14 @@ export class EasterEggsSystem {
 
     const positions = new Float32Array(totalVerts * 3);
     const colors = new Float32Array(totalVerts * 3);
+    const eyeUVs = new Float32Array(totalVerts * 2);
     const centerYs = new Float32Array(totalVerts);
     const reveals = new Float32Array(totalVerts);
     const blinks = new Float32Array(totalVerts);
 
     let offset = 0;
     for (const chunk of partChunks) {
+      eyeUVs.set(chunk.geom.attributes.uv.array, offset * 2);
       positions.set(chunk.geom.attributes.position.array, offset * 3);
       const { r, g, b } = chunk.color;
       for (let i = 0; i < chunk.count; i++) {
@@ -866,6 +879,7 @@ export class EasterEggsSystem {
     this._eyesGeometry = new THREE.BufferGeometry();
     this._eyesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     this._eyesGeometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    this._eyesGeometry.setAttribute('uv', new THREE.BufferAttribute(eyeUVs, 2));
     this._eyesGeometry.setAttribute('aCenterY', new THREE.BufferAttribute(centerYs, 1));
     this._eyesRevealAttr = new THREE.BufferAttribute(reveals, 1);
     this._eyesRevealAttr.setUsage(THREE.DynamicDrawUsage);
@@ -877,11 +891,8 @@ export class EasterEggsSystem {
     this._eyesMaterial = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
-      uniforms: {
-        uTime: { value: 0.0 },
-      },
       vertexShader: /* glsl */ `
         attribute vec3 aColor;
         attribute float aCenterY;
@@ -891,6 +902,7 @@ export class EasterEggsSystem {
         varying vec3 vColor;
         varying float vReveal;
         varying float vBlink;
+        varying vec2 vIris;
 
         void main() {
           vec3 pos = position;
@@ -899,25 +911,37 @@ export class EasterEggsSystem {
           vColor = aColor;
           vReveal = aReveal;
           vBlink = aBlink;
+          vIris = uv;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uTime;
         varying vec3 vColor;
         varying float vReveal;
         varying float vBlink;
+        varying vec2 vIris;
 
         void main() {
           if (vReveal < 0.005 || vBlink < 0.05) discard;
-          float shimmer = 0.90 + 0.10 * sin(uTime * 3.1);
-          float alpha = clamp(vReveal * smoothstep(0.05, 0.35, vBlink), 0.0, 1.0);
-          vec3 glow = mix(vColor, vec3(1.0, 0.99, 0.92), 0.35) * shimmer * 1.35;
-          gl_FragColor = vec4(glow * alpha, alpha);
+          // A dark pupil, a little reflected sky and a warm crescent below
+          // the pupil. Use ordinary alpha so a bright beam can't blow out the iris.
+          float alpha = vReveal * smoothstep(0.05, 0.35, vBlink);
+          float r = length(vIris);
+          float iris = smoothstep(0.52, 0.85, length(vIris - vec2(0., 0.10)))
+                     * (1.0 - smoothstep(0.76, 1.0, r));
+          float lower = 1.0 - smoothstep(-0.8, 0.28, vIris.y);
+          vec3 eye = vec3(0.012, 0.009, 0.008) + vColor * iris * (0.09 + 0.54 * lower);
+          vec2 sky = (vIris - vec2(-0.07, 0.38)) * vec2(1.05, 1.9);
+          eye += vec3(0.048, 0.066, 0.082) * (1.0 - smoothstep(0.0, 0.86, length(sky)));
+          float glint = 1.0 - smoothstep(0.08, 0.25, length(vIris - vec2(-0.29, 0.31)));
+          eye += vec3(1.0, 0.96, 0.88) * glint;
+          gl_FragColor = vec4(eye, alpha * (1.0 - smoothstep(0.92, 1.0, r)));
+          #include <colorspace_fragment>
         }
       `,
     });
 
+    this._eyesMaterial.forceSinglePass = true;
     this._eyesMesh = new THREE.Mesh(this._eyesGeometry, this._eyesMaterial);
     this._eyesMesh.name = 'woods-wildlife-eyes';
     // Draw glints after the fading fur, retaining depth testing against the faces.
@@ -935,6 +959,7 @@ export class EasterEggsSystem {
     }
 
     const rng = createSeededRandom(55109);
+    const moss = createSeededRandom(712);
     const chunks = [];
     let totalVerts = 0;
 
@@ -943,7 +968,14 @@ export class EasterEggsSystem {
       const basePos = entry.basePos;
 
       // Low mossy root mound under cluster
-      const mound = new THREE.SphereGeometry(0.42, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      const mound = new THREE.SphereGeometry(0.42, 36, 15);
+      const substrate = mound.attributes.position;
+      for (let i = 0; i < substrate.count; i++) {
+        const x = substrate.getX(i), z = substrate.getZ(i);
+        const ripple = Math.cos(x * 28 + z * 17) * Math.sin(z * 39 - x * 11);
+        substrate.setY(i, substrate.getY(i) + ripple * 0.045);
+      }
+      mound.computeVertexNormals();
       const moundGeom = mound.index ? mound.toNonIndexed() : mound.clone();
       mound.dispose();
       moundGeom.applyMatrix4(
@@ -952,19 +984,36 @@ export class EasterEggsSystem {
       if (!moundGeom.attributes.normal) moundGeom.computeVertexNormals();
       chunks.push({
         geom: moundGeom,
-        color: new THREE.Color(0x16383a),
+        color: new THREE.Color(0x456441),
         glow: 0.25,
         count: moundGeom.attributes.position.count,
       });
       totalVerts += moundGeom.attributes.position.count;
+
+      // Small moss sporophytes and curled leaves follow the domed substrate.
+      // Keep them in the same reveal batch as the mushrooms.
+      for (let i = 0; i < 95; i++) {
+        const a = i * 2.39996, r = Math.sqrt(moss()) * 0.98;
+        const x = 0.446 * Math.cos(a) * r, z = 0.354 * Math.sin(a) * r;
+        const y = 0.126 * Math.sqrt(1 - r * r);
+        const h = 0.016 + 0.025 * moss();
+        const leaf = new THREE.TetrahedronGeometry(1);
+        leaf.applyMatrix4(makeTransform(
+          [basePos.x + x, basePos.y + y - 0.059, basePos.z + z],
+          [moss() - 0.5, a, moss() - 0.5], [h * 0.42, h * 1.6, h * 0.67]
+        ));
+        const count = leaf.attributes.position.count;
+        chunks.push({ geom: leaf, color: new THREE.Color(i % 3 ? 0x587542 : 0x899957), glow: 0.24, count });
+        totalVerts += count;
+      }
 
       // 7 varied bioluminescent mycena mushrooms per cluster
       const capCount = 7;
       for (let i = 0; i < capCount; i++) {
         const angle = (i / capCount) * Math.PI * 2 + rng() * 0.55;
         const rad = i === 0 ? 0.04 : 0.14 + rng() * 0.26;
-        const height = 0.14 + rng() * 0.22;
-        const capRad = 0.065 + rng() * 0.065;
+        const height = 0.16 + rng() * 0.22 + (i === 0 ? 0.12 : 0);
+        const capRad = 0.048 + rng() * 0.055;
         const leanX = (rng() - 0.5) * 0.35;
         const leanZ = (rng() - 0.5) * 0.35;
 
@@ -973,7 +1022,14 @@ export class EasterEggsSystem {
         const my = basePos.y;
 
         // Slender curved stalk
-        const stemRaw = new THREE.CylinderGeometry(0.012, 0.020, height, 6);
+        const stemRaw = new THREE.CylinderGeometry(0.009, 0.017, height, 12, 8);
+        const stem = stemRaw.attributes.position;
+        for (let j = 0; j < stem.count; j++) {
+          const bend = Math.cos(Math.PI * stem.getY(j) / height);
+          stem.setX(j, stem.getX(j) + bend * 0.021 * Math.sin(angle));
+          stem.setZ(j, stem.getZ(j) + bend * 0.021 * Math.cos(angle));
+        }
+        stemRaw.computeVertexNormals();
         const stemGeom = stemRaw.index ? stemRaw.toNonIndexed() : stemRaw.clone();
         stemRaw.dispose();
         stemGeom.applyMatrix4(
@@ -982,19 +1038,30 @@ export class EasterEggsSystem {
         if (!stemGeom.attributes.normal) stemGeom.computeVertexNormals();
         chunks.push({
           geom: stemGeom,
-          color: new THREE.Color(0x5eead4),
+          color: new THREE.Color(0x9ae7c9),
           glow: 0.55,
           count: stemGeom.attributes.position.count,
         });
         totalVerts += stemGeom.attributes.position.count;
 
         // Fluted glowing umbrella cap
-        const capRaw = new THREE.ConeGeometry(capRad, capRad * 0.72, 9);
+        const profile = [[0, 0.24], [0.23, 0.18], [0.73, -0.06], [0.97, -0.18],
+          [1, -0.135], [0.87, 0.21], [0.71, 0.47], [0.55, 0.66], [0.28, 0.79], [0, 0.835]];
+        const capRaw = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 48);
+        const surface = capRaw.attributes.position;
+        for (let j = 0; j < surface.count; j++) {
+          const a = capRaw.attributes.uv.getX(j) * Math.PI * 2;
+          const r = Math.hypot(surface.getX(j), surface.getZ(j));
+          const gill = Math.cos(a * 24) * (j % profile.length < 4 ? 0.056 : 0.016);
+          surface.setY(j, surface.getY(j) + r * (gill - 0.073 * Math.sin(5 * a + i)));
+        }
+        capRaw.computeVertexNormals();
+        capRaw.scale(capRad, capRad, capRad);
         const capGeom = capRaw.index ? capRaw.toNonIndexed() : capRaw.clone();
         capRaw.dispose();
         capGeom.applyMatrix4(
           makeTransform(
-            [mx + Math.sin(leanZ) * -height * 0.35, my + height + capRad * 0.18, mz + Math.sin(leanX) * height * 0.35],
+            [mx + Math.sin(leanZ) * -height * 0.5, my + height - capRad * 0.035, mz + Math.sin(leanX) * height * 0.5],
             [leanX * 0.7, rng() * Math.PI, leanZ * 0.7]
           )
         );
@@ -1002,7 +1069,7 @@ export class EasterEggsSystem {
         const isVioletAccent = i % 3 === 0;
         chunks.push({
           geom: capGeom,
-          color: new THREE.Color(isVioletAccent ? 0xa78bfa : 0x2dd4bf),
+          color: new THREE.Color(isVioletAccent ? 0x9e8eff : 0x37dcbc),
           glow: 0.96,
           count: capGeom.attributes.position.count,
         });
@@ -1060,12 +1127,14 @@ export class EasterEggsSystem {
         varying float vGlow;
         varying float vReveal;
         varying vec3 vNormalWorld;
+        varying vec3 vPosition;
 
         void main() {
           vColor = aColor;
           vGlow = aGlow;
           vReveal = aReveal;
           vNormalWorld = normalize(mat3(modelMatrix) * normal);
+          vPosition = position;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
@@ -1075,14 +1144,26 @@ export class EasterEggsSystem {
         varying float vGlow;
         varying float vReveal;
         varying vec3 vNormalWorld;
+        varying vec3 vPosition;
 
         void main() {
           if (vReveal < 0.005) discard;
           float breathe = 0.86 + 0.14 * sin(uTime * 2.1);
-          float softShade = 0.65 + 0.35 * (vNormalWorld.y * 0.5 + 0.5);
-          vec3 col = vColor * (0.4 + 0.9 * vGlow) * softShade * breathe;
+          float diffuse = max(0., dot(vNormalWorld, normalize(vec3(-0.7, 0.65, 0.56))));
+          float gills = vGlow > 0.9 ? smoothstep(0.0, 0.64, -vNormalWorld.y) : 0.0;
+          float softShade = 0.29 + 0.79 * diffuse + gills;
+          vec3 col = vColor * (0.54 + 0.62 * vGlow) * softShade * breathe;
+          if (vGlow < 0.3) {
+            vec3 p = vPosition * 87.0;
+            float flecks = sin(p.x + cos(p.z)) * cos(p.y + p.z) * sin(p.z);
+            float moss = fract(sin(dot(floor(p * 3.4), vec3(5.1, 61.3, 37.7))) * 4672.9);
+            col *= 0.55 + 0.7 * moss + 0.63 * flecks;
+          }
+          col += 0.56 * gills * vec3(0.69, 1.0, 0.92);
           float alpha = clamp(vReveal * (0.45 + 0.55 * vGlow), 0.0, 0.95);
-          gl_FragColor = vec4(col * alpha, alpha);
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
@@ -1112,7 +1193,7 @@ export class EasterEggsSystem {
     return 1.0;
   }
 
-  update(dt, elapsed, uvUniforms = this.uvUniforms) {
+  update(dt, elapsed, uvUniforms = this.uvUniforms, reducedMotion = false) {
     const clampedDt = Math.min(Math.max(Number.isFinite(dt) ? dt : 0, 0), 0.1);
     const uniforms = uvUniforms || this.uvUniforms;
     const time = Number.isFinite(elapsed) ? elapsed : uniforms?.uTime?.value ?? 0.0;
@@ -1191,7 +1272,10 @@ export class EasterEggsSystem {
         entry.customModel.visible = show;
         const opacity = THREE.MathUtils.smoothstep(nextReveal, 0.0, 0.65);
         if (show && opacity !== entry.customOpacity) {
-          for (const material of entry.customMaterials) material.opacity = opacity;
+          for (const material of entry.customMaterials) {
+            material.opacity = opacity;
+            if (material.uniforms?.uReveal) material.uniforms.uReveal.value = nextReveal;
+          }
           entry.customOpacity = opacity;
         }
       } else {
@@ -1199,11 +1283,12 @@ export class EasterEggsSystem {
         if (entry.figureMesh) entry.figureMesh.visible = show;
         if (show && entry.figureMaterial) {
           entry.figureMaterial.uniforms.uReveal.value = nextReveal;
-          if (entry.figureMaterial.uniforms.uTime) entry.figureMaterial.uniforms.uTime.value = time;
+          if (entry.figureMaterial.uniforms.uTime) entry.figureMaterial.uniforms.uTime.value = reducedMotion ? 0 : time;
         }
       }
 
-      if (entry.type === 'eyes' && eyeRevealArr && eyeBlinkArr) {
+      if (entry.type === 'eyes' && entry.vertexCount && eyeRevealArr && eyeBlinkArr
+        && (!entry.customModel || entry.useEyeBatch)) {
         if (nextReveal > maxEyeReveal) maxEyeReveal = nextReveal;
         if (Math.abs(nextReveal - prevReveal) > 1e-5) {
           eyesRevealDirty = true;
@@ -1259,7 +1344,6 @@ export class EasterEggsSystem {
       }
       if (showEyes) {
         this._eyesBlinkAttr.needsUpdate = true;
-        this._eyesMaterial.uniforms.uTime.value = time;
       }
     }
 
@@ -1292,7 +1376,7 @@ export class EasterEggsSystem {
    * Swaps a procedural treeline figure or critter for a loaded GLTF/GLB model while
    * preserving its compass placement, UV reveal behavior, and click hitbox.
    */
-  attachCustomModel(secretId, modelRoot) {
+  attachCustomModel(secretId, modelRoot, { useEyeBatch = false, loadDetail } = {}) {
     const entry = this._entryById.get(secretId);
     if (!entry || !modelRoot) return false;
     if (entry.figureMesh) {
@@ -1308,21 +1392,35 @@ export class EasterEggsSystem {
     wrapper.rotation.y = entry.rotY;
     wrapper.visible = entry.reveal > 0.005;
     entry.customModel?.removeFromParent();
+    entry.useEyeBatch = useEyeBatch && entry.type === 'eyes';
     const materials = new Set();
     modelRoot.traverse(child => {
       if (!child.isMesh) return;
+      // Match the procedural animals' coat lighting. The scene's violet
+      // spotlight overwhelms the warm tones of vertex-painted fur.
+      if (entry.useEyeBatch && child.material.vertexColors && !child.material.map) {
+        child.material.dispose();
+        child.material = createWildlifeMaterial(this.uvUniforms.uUvOrigin);
+        child.material.uniforms.uReveal.value = entry.reveal;
+      }
       for (const m of Array.isArray(child.material) ? child.material : [child.material]) {
         if (m && 'opacity' in m) materials.add(m);
       }
     });
+    if (!entry.useEyeBatch && entry.type === 'eyes' && entry.vertexCount) {
+      this._eyesRevealAttr.array.fill(0, entry.vertexStart, entry.vertexStart + entry.vertexCount);
+      this._eyesRevealAttr.needsUpdate = true;
+    }
     entry.customMaterials = [...materials];
     entry.customOpacity = THREE.MathUtils.smoothstep(entry.reveal, 0.0, 0.65);
     for (const material of materials) {
       material.transparent = true;
+      material.forceSinglePass = true;
       material.opacity = entry.customOpacity;
     }
     wrapper.add(modelRoot);
     this.group.add(wrapper);
+    entry.loadDetail = loadDetail;
     entry.customModel = wrapper;
     return true;
   }
@@ -1339,6 +1437,74 @@ export class EasterEggsSystem {
       }
     }
     return out;
+  }
+
+  // The inspection view shares the sculpt but owns its lighting and reveal state.
+  createSpecimen(id) {
+    const entry = this._entryById.get(id);
+    if (!entry) return null;
+    const specimen = new THREE.Group();
+    const source = entry.customModel || entry.figureMesh;
+    if (source) {
+      const copy = source.clone();
+      copy.visible = true;
+      copy.position.set(0, 0, 0);
+      copy.rotation.set(0, source.rotation.y - entry.rotY, 0);
+      copy.traverse(child => {
+        if (!child.isMesh) return;
+        function inspectMaterial(original) {
+          const material = original.clone();
+          material.opacity = 1;
+          if (entry.customModel) material.transparent = false;
+          if (material.uniforms?.uReveal) material.uniforms.uReveal.value = 1;
+          if (material.uniforms?.uUvOrigin) material.uniforms.uUvOrigin.value.set(0, 2, 9);
+          return material;
+        }
+        child.material = Array.isArray(child.material)
+          ? child.material.map(inspectMaterial) : inspectMaterial(child.material);
+      });
+      specimen.add(copy);
+      if (entry.loadDetail) {
+        // Reuse the decoded geometry across visits. Each field note owns its
+        // material copies so closing the note cannot affect the UV scene.
+        specimen.loadDetail = async () => {
+          entry.detailPromise ??= entry.loadDetail().catch(error => {
+            entry.detailPromise = null;
+            throw error;
+          });
+          const detail = (await entry.detailPromise).clone();
+          detail.traverse(child => {
+            if (child.isMesh) child.material = Array.isArray(child.material)
+              ? child.material.map(m => m.clone()) : child.material.clone();
+          });
+          return { preview: copy, detail };
+        };
+      }
+    }
+    if (entry.vertexCount && (!entry.customModel || entry.useEyeBatch)) {
+      // Only copy this discovery's vertices from the shared eye or mushroom batch.
+      const batch = entry.type === 'eyes' ? this._eyesMesh : this._foxfireMesh;
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(batch.geometry.attributes)) {
+        const start = entry.vertexStart * attr.itemSize;
+        const data = attr.array.slice(start, start + entry.vertexCount * attr.itemSize);
+        if (name === 'aBlink' || name === 'aReveal') data.fill(1);
+        if (name === 'aCenterY') data.fill(0);
+        geometry.setAttribute(name, new THREE.BufferAttribute(data, attr.itemSize));
+      }
+      const { x, y, z } = entry.basePos;
+      geometry.translate(-x, -y, -z).rotateY(-entry.rotY);
+      const details = new THREE.Mesh(geometry, batch.material.clone());
+      if (entry.type === 'foxfire') {
+        details.material.blending = THREE.NormalBlending;
+        details.material.depthWrite = true;
+        details.material.transparent = false;
+      }
+      details.userData.isBatchSlice = true;
+      details.renderOrder = 1;
+      specimen.add(details);
+    }
+    return specimen.children.length ? specimen : null;
   }
 
   getRevealStates() {
@@ -1383,6 +1549,13 @@ export class EasterEggsSystem {
     for (const entry of this._entries) {
       entry.figureMesh?.geometry.dispose();
       entry.figureMaterial?.dispose();
+      const release = root => root.traverse(child => {
+        if (!child.isMesh) return;
+        child.geometry.dispose();
+        for (const material of [child.material].flat()) material.dispose();
+      });
+      if (entry.customModel) release(entry.customModel);
+      entry.detailPromise?.then(release, () => {});
     }
 
     if (this._eyesGeometry) this._eyesGeometry.dispose();

@@ -58,37 +58,33 @@ function prepForMerge(geom) {
   return g;
 }
 
-// Each whorl has a drooping outer ring, a crown and a dark underside. Rotate
-// successive rings so the branch tips do not line up into vertical columns.
+// A spiral of paired branch planes. One instance per tree, with a folded
+// cross-section so the needled sprays still read when seen from underneath.
 function buildPineCanopy() {
-  const positions = [];
-  const colors = [];
-  const indices = [];
-  const tiers = [
-    { y: 1.44, height: 2.65, radius: 1.85, tips: 10, color: 0x385440 },
-    { y: 2.96, height: 2.61, radius: 1.50, tips: 10, color: 0x3d5946 },
-    { y: 4.52, height: 2.51, radius: 1.11, tips: 9, color: 0x486551 },
-    { y: 6.05, height: 1.98, radius: 0.71, tips: 8, color: 0x536f5b },
-  ];
-  for (const [tier, { y, height, radius, tips, color }] of tiers.entries()) {
-    const needle = new THREE.Color(color);
-    const tip = positions.length / 3;
-    positions.push(0.035 * tier, y + height, -0.025 * tier, 0, y + 0.20, 0);
-    colors.push(needle.r, needle.g, needle.b, needle.r * 0.48, needle.g * 0.48, needle.b * 0.48);
-    for (let i = 0; i < tips; i++) {
-      const angle = (i / tips) * Math.PI * 2 + tier * 1.17;
-      const reach = radius * (1 + 0.09 * Math.cos(angle * 3) + 0.05 * Math.sin(angle * 5));
-      const droop = 0.16 * Math.cos(angle * 3 - tier);
-      positions.push(reach * Math.cos(angle), y - droop, reach * Math.sin(angle));
-      colors.push(needle.r * 0.81, needle.g * 0.82, needle.b * 0.78);
-      const here = tip + 2 + i;
-      const next = tip + 2 + (i + 1) % tips;
-      indices.push(tip, next, here, tip + 1, here, next);
+  const rng = createRng(7317);
+  const positions = [], uvs = [], indices = [];
+  for (let i = 0; i < 55; i++) {
+    const t = i / 55;
+    const h = 2.44 + 5.42 * t;
+    const a = i * 2.39996 + rng() * 0.36;
+    const length = (0.22 + 1.88 * (1 - t ** 1.48)) * (0.79 + 0.36 * rng());
+    const droop = -0.55 + t * 0.89 + rng() * 0.29;
+    const roll = (rng() - 0.5) * 1.05;
+    const start = positions.length / 3;
+    for (const k of [-1, 0, 1]) {
+      const side = k * length * 0.38;
+      for (const end of [0, 1]) {
+        const radius = length * end;
+        const y = h + droop * end + side * roll - Math.abs(side) * 0.61;
+        positions.push(radius * Math.cos(a) - side * Math.sin(a), y, radius * Math.sin(a) + side * Math.cos(a));
+        uvs.push((k + 1) * 0.5, end);
+      }
     }
+    for (const j of [start, start + 2]) indices.push(j, j + 2, j + 1, j + 2, j + 3, j + 1);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -115,6 +111,7 @@ export class CampEnvironment {
     this._buildMountainRidge();
     this._buildScatteredRocks();
     this._buildFernTufts();
+    this._buildGrass();
     this._buildFireflies();
   }
 
@@ -124,9 +121,9 @@ export class CampEnvironment {
   }
 
   _buildGround() {
-    // High-resolution polar disk so clearing edge rises smoothly with natural vertex coloring
+    // Subdivided ground so clearing edge rises smoothly with natural vertex coloring
     const radius = 40;
-    const rings = 30;
+    const rings = 56;
     const segs = 64;
     const geom = new THREE.PlaneGeometry(radius * 2, radius * 2, segs, rings);
     geom.rotateX(-Math.PI / 2);
@@ -134,15 +131,16 @@ export class CampEnvironment {
     const pos = geom.attributes.position;
     const colors = new Float32Array(pos.count * 3);
     const tmpColor = new THREE.Color();
-    const fireEarth = new THREE.Color(0x3a2f24);
-    const clearingMoss = new THREE.Color(0x283524);
-    const deepForest = new THREE.Color(0x131b15);
+    const fireEarth = new THREE.Color(0xffd5a1);
+    const clearingMoss = new THREE.Color(0xbcbca8);
+    const deepForest = new THREE.Color(0x6b8081);
 
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const y = getTerrainHeight(x, z);
-      pos.setY(i, y);
+      // Concentrate vertices around the props where contact shading matters.
+      const x = pos.getX(i) * (0.28 + 0.72 * Math.abs(pos.getX(i)) / radius);
+      const z = pos.getZ(i) * (0.28 + 0.72 * Math.abs(pos.getZ(i)) / radius);
+      pos.setXYZ(i, x, getTerrainHeight(x, z), z);
+      geom.attributes.uv.setXY(i, 0.5 + x / (2 * radius), 0.5 - z / (2 * radius));
 
       const r = Math.hypot(x, z);
       const noise = Math.sin(x * 0.65) * Math.cos(z * 0.55) * 0.5 + 0.5;
@@ -157,6 +155,12 @@ export class CampEnvironment {
         tmpColor.copy(deepForest).multiplyScalar(1.0 - k * 0.35 + noise * 0.08);
       }
 
+      // Soft contact shading under the props also works with shadows disabled.
+      const shade = (cx, cz, rx, rz) => Math.exp(-(((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2));
+      tmpColor.multiplyScalar(1 - 0.85 * Math.max(
+        shade(-3.6, -2.2, 1.7, 1.6), shade(-2.1, 2.2, 1.5, 0.65),
+        shade(2.45, 1.95, 0.8, 0.8), shade(3.3, -1.25, 1.2, 1.0)
+      ));
       colors[i * 3] = tmpColor.r;
       colors[i * 3 + 1] = tmpColor.g;
       colors[i * 3 + 2] = tmpColor.b;
@@ -286,15 +290,17 @@ export class CampEnvironment {
     const count = placements.length;
 
     // Geometry 1: Tapered cedar trunks
-    const trunkGeom = new THREE.CylinderGeometry(0.11, 0.28, 4.4, 7, 1);
-    trunkGeom.translate(0, 2.1, 0);
+    const trunkGeom = new THREE.CylinderGeometry(0.026, 0.29, 7.96, 9, 1, true);
+    trunkGeom.translate(0, 3.83, 0);
     const trunkMat = new THREE.MeshLambertMaterial({
       map: this.textures.barkMap,
-      color: 0xb8a08a,
+      color: 0xffeddd,
     });
 
     const canopyGeom = buildPineCanopy();
-    const canopyMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const canopyMat = new THREE.MeshLambertMaterial({
+      map: this.textures.firSpray, side: THREE.DoubleSide, alphaTest: 0.28,
+    });
     const trunkMesh = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
     const canopyMesh = new THREE.InstancedMesh(canopyGeom, canopyMat, count);
     trunkMesh.name = 'forest-pine-trunks';
@@ -316,10 +322,10 @@ export class CampEnvironment {
       canopyMesh.setMatrixAt(i, dummy.matrix);
 
       // Subtle natural per-tree hue/value variation
-      color.setHSL(0.07 + (rng() - 0.5) * 0.02, 0.24, 0.34 * p.shade);
+      color.setHSL(0.07 + (rng() - 0.5) * 0.02, 0.24, 0.62 * p.shade);
       trunkMesh.setColorAt(i, color);
 
-      color.setHSL(0.39 + (rng() - 0.5) * 0.04, 0.24 + rng() * 0.10, 0.28 * p.shade);
+      color.setHSL(0.39 + (rng() - 0.5) * 0.04, 0.24 + rng() * 0.10, 0.46 * p.shade);
       canopyMesh.setColorAt(i, color);
     }
 
@@ -479,7 +485,7 @@ export class CampEnvironment {
 
   _buildScatteredRocks() {
     const rng = createRng(519201);
-    const rockGeom = new THREE.DodecahedronGeometry(0.42, 1);
+    const rockGeom = new THREE.DodecahedronGeometry(0.42, 0);
     const pos = rockGeom.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
@@ -492,7 +498,7 @@ export class CampEnvironment {
 
     const rockMat = new THREE.MeshLambertMaterial({
       map: this.textures.stoneMap,
-      color: 0x7b837e,
+      color: 0xdde7d9,
     });
 
     const count = 28;
@@ -538,16 +544,16 @@ export class CampEnvironment {
     const fronds = [];
     const frondCount = 6;
     for (let f = 0; f < frondCount; f++) {
-      const frond = new THREE.PlaneGeometry(0.18, 0.68, 1, 4);
+      const frond = new THREE.PlaneGeometry(0.18, 0.68, 1, 10);
       const pos = frond.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i);
         const vy = pos.getY(i);
         const t = Math.max(0, Math.min(1, (vy + 0.34) / 0.68)); // 0 at base, 1 at tip
-        const taper = Math.sin(Math.pow(t, 0.75) * Math.PI);
-        const archZ = t * 0.42;
-        const archY = Math.sin(t * Math.PI * 0.68) * 0.46;
-        pos.setXYZ(i, vx * (0.3 + taper * 0.9), archY, archZ);
+        const taper = 0.92 + 0.08 * Math.cos(f * 7.9);
+        const archZ = t * (0.415 + 0.096 * Math.sin(f * 7.9));
+        const archY = Math.sin(t * Math.PI * (0.63 + 0.15 * Math.cos(f * 5.1))) * 0.47;
+        pos.setXYZ(i, vx * taper, archY, archZ);
       }
       frond.rotateY((f / frondCount) * Math.PI * 2 + (f % 2) * 0.18);
       frond.computeVertexNormals();
@@ -559,7 +565,8 @@ export class CampEnvironment {
     for (const f of fronds) f.dispose();
 
     const fernMat = new THREE.MeshLambertMaterial({
-      color: 0x2a4a2b,
+      map: this.textures.fernLeaf, alphaTest: 0.33,
+      color: 0xe1f1c5,
       side: THREE.DoubleSide,
     });
 
@@ -595,6 +602,44 @@ export class CampEnvironment {
     this.group.add(ferns);
     this._track(fernGeom);
     this._track(fernMat);
+  }
+
+  _buildGrass() {
+    // Scattered fans of grass break up the boundary between moss and the fire pit.
+    const random = createRng(7863);
+    const positions = [], colors = [];
+    for (let i = 0; i < 11; i++) {
+      const angle = random() * 2 * Math.PI;
+      const x = Math.cos(angle), z = Math.sin(angle);
+      const reach = 0.08 + 0.16 * random();
+      const height = 0.09 + 0.18 * random();
+      positions.push(x * 0.08 - 0.018 * z, 0, z * 0.08 + 0.018 * x,
+        x * reach, height, z * reach, x * 0.08 + 0.018 * z, 0, z * 0.08 - 0.018 * x);
+      colors.push(0.08, 0.11, 0.03, 0.51, 0.55, 0.17, 0.12, 0.16, 0.04);
+    }
+    const geometry = this._track(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    const material = this._track(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true }));
+    const meadow = new THREE.InstancedMesh(geometry, material, 225);
+    meadow.name = 'clearing-grasses';
+    const tuft = new THREE.Object3D();
+    let visibleCount = 0;
+    for (let i = 0; i < meadow.count; i++) {
+      const a = random() * Math.PI * 2;
+      const r = 2.3 + random() * 9.4;
+      const x = Math.sin(a) * r, z = Math.cos(a) * r;
+      tuft.position.set(x, getTerrainHeight(x, z) - 0.018, z);
+      tuft.rotation.y = random() * Math.PI * 2;
+      tuft.scale.setScalar((0.6 + random()) * Math.min(1, r / 6));
+      tuft.updateMatrix();
+      if (Math.hypot(x + 3.6, z + 2.2) < 1.87) continue;
+      meadow.setMatrixAt(visibleCount++, tuft.matrix);
+    }
+    meadow.count = visibleCount;
+    this.group.add(meadow);
+    this._track(meadow);
   }
 
   _buildFireflies() {
@@ -641,7 +686,7 @@ export class CampEnvironment {
 
     const mat = new THREE.PointsMaterial({
       map: this.textures.glowSprite,
-      size: 0.24,
+      size: 0.125,
       transparent: true,
       opacity: 0.85,
       blending: THREE.AdditiveBlending,
