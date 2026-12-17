@@ -1,6 +1,6 @@
 {
   "entries": [
-    { "roll": 1, "tag": "CRITICAL FAIL", "text": "You bumped the paint pot with your elbow. Take a slow breath, grab a damp brush, and call it involuntary weathering." },
+    { "roll": 1, "tag": "CRITICAL FAIL", "text": "ITS OVER. ITS SO OVER. BLOW IT ALL SMOOVE OFF" },
     { "roll": 2, "tag": "FIELD NOTE", "text": "A raven watches silently from a hemlock bough. It clearly knows you still have an open branch from three weeks ago." },
     { "roll": 3, "tag": "PHILOSOPHY", "text": "Diogenes tossed his wooden cup after seeing a child drink from cupped hands. Delete one unnecessary dependency today." },
     { "roll": 4, "tag": "WARHAMMER", "text": "Two thin coats solve more problems in miniature painting — and software architecture — than anyone likes to admit." },
@@ -19,6 +19,6 @@
     { "roll": 17, "tag": "TRAIL", "text": "Cold pine air and thermos coffee on a misty granite overlook beat almost any indoor venue on earth." },
     { "roll": 18, "tag": "NIGHT SKY", "text": "Raise the UV beam into the high stars — five constellations wait along the real starfield, and shooting stars cross on their own schedule." },
     { "roll": 19, "tag": "LORE", "text": "Old forest rumors say a hooded marine of the First Legion and a golden sentinel of the Ten Thousand both admire a quiet perimeter." },
-    { "roll": 20, "tag": "NATURAL 20", "text": "Critical Success! The embers flare bright, a meteor cuts the ridge, and the next stubborn bug folds on the very first breakpoint." }
+    { "roll": 20, "tag": "NATURAL 20", "text": "Critical Success! You're Goated!!!" }
   ]
 }

@@ -189,11 +189,11 @@ export class SkySystem {
           float h = clamp(dir.y, 0.0, 1.0);
 
           // Deep alpine horizon indigo -> mid slate -> zenith midnight
-          vec3 horizonCol = vec3(0.062, 0.098, 0.184);
-          vec3 midCol     = vec3(0.032, 0.052, 0.112);
+          vec3 horizonCol = vec3(0.32, 0.47, 0.61);
+          vec3 midCol     = vec3(0.057, 0.114, 0.204);
           vec3 zenithCol  = vec3(0.015, 0.025, 0.058);
 
-          vec3 skyCol = mix(horizonCol, midCol, smoothstep(0.0, 0.34, h));
+          vec3 skyCol = mix(horizonCol, midCol, smoothstep(0.01, 0.36, h));
           skyCol = mix(skyCol, zenithCol, smoothstep(0.28, 0.92, h));
 
           // Faint Milky Way dust band arching diagonally across the upper sky
@@ -332,7 +332,7 @@ export class SkySystem {
 
           vec4 mvPos = viewMatrix * worldPos;
           gl_Position = projectionMatrix * mvPos;
-          gl_PointSize = clamp(aSize * (1.0 + uvBoost * 0.42), 1.8, 12.0);
+          gl_PointSize = clamp(aSize * (1.16 + uvBoost * 0.42), 2.1, 12.0);
         }
       `,
       fragmentShader: /* glsl */ `

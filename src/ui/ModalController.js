@@ -20,6 +20,7 @@ const SECRET_TYPE_LABELS = {
 export class ModalController {
   constructor({ onClose } = {}) {
     this._onClose = onClose || (() => {});
+    this.background = document.querySelectorAll('#camp-canvas, #top-nav, .hud-bottom, #webgl-fallback, .skip-link');
     this.overlay = document.getElementById('panel-overlay');
     this.sheet = this.overlay?.querySelector('.panel-sheet') || null;
     this.kickerEl = document.getElementById('panel-kicker');
@@ -94,6 +95,7 @@ export class ModalController {
       }
     }
 
+    for (const el of this.background) el.inert = true;
     this._activePanel = panelId;
     this.overlay.setAttribute('data-panel', panelId);
     if (this.kickerEl) this.kickerEl.textContent = kicker || 'NIGHT CAMP';
@@ -133,6 +135,7 @@ export class ModalController {
       this.bodyEl.innerHTML = '';
     }
 
+    for (const el of this.background) el.inert = false;
     const restore = this._previousFocus;
     this._previousFocus = null;
     if (restore && restore.isConnected && typeof restore.focus === 'function') {

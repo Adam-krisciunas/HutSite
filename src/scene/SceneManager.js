@@ -387,6 +387,8 @@ export class SceneManager {
     const safeH = Math.max(1, Math.floor(height));
 
     this.camera.aspect = safeW / safeH;
+    // Widen the portrait view without changing the physical position of props.
+    this.camera.zoom = THREE.MathUtils.clamp(this.camera.aspect / 0.95, 0.56, 1);
     this.camera.updateProjectionMatrix();
 
     if (this.renderer) {

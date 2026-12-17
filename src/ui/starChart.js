@@ -71,14 +71,19 @@ export function initStarChart(onChange, lookToward) {
     updateBearing();
   }
 
+  function useCurrentTime() {
+    utc.value = new Date().toISOString().slice(0, 16);
+  }
+
   function applyObservation(lat, lon, explicitLabel = null) {
+    if (!utc.reportValidity()) return;
     const clampedLat = Math.max(-90, Math.min(90, Number(lat)));
     const clampedLon = Math.max(-180, Math.min(180, Number(lon)));
     if (!Number.isFinite(clampedLat) || !Number.isFinite(clampedLon)) return;
 
     latitude.value = Number(clampedLat.toFixed(2));
     longitude.value = Number(clampedLon.toFixed(2));
-    const utcVal = utc.value ? `${utc.value}Z` : DEFAULT_OBSERVATION.utc;
+    const utcVal = `${utc.value}Z`;
     const observation = { latitude: clampedLat, longitude: clampedLon, utc: utcVal };
     onChange(observation);
     show(observation, explicitLabel);
@@ -179,7 +184,8 @@ export function initStarChart(onChange, lookToward) {
           }
           closeSuggestions();
           setStatus(nearest ? `Sky adjusted to your location (${nearest}).` : 'Sky adjusted to your location.');
-          applyObservation(lat, lon, nearest || 'Your Location');
+          useCurrentTime();
+          applyObservation(lat, lon, nearest || 'Your location');
         },
         () => {
           setStatus('Location permission declined — search any city above instead.');
@@ -198,22 +204,13 @@ export function initStarChart(onChange, lookToward) {
     const lat = latitude.valueAsNumber;
     const lon = longitude.valueAsNumber;
     const nearest = findCityByCoords(lat, lon);
-    if (cityInput && nearest) {
-      cityInput.value = nearest;
-    }
+    if (cityInput) cityInput.value = nearest || '';
     applyObservation(lat, lon, nearest);
   });
 
   details.querySelector('#chart-now').addEventListener('click', () => {
-    utc.value = new Date().toISOString().slice(0, 16);
-    setStatus('');
-    const observation = {
-      latitude: latitude.valueAsNumber,
-      longitude: longitude.valueAsNumber,
-      utc: `${utc.value}Z`,
-    };
-    onChange(observation);
-    show(observation, activePlaceLabel);
+    useCurrentTime();
+    form.requestSubmit();
   });
 
   look.addEventListener('click', () => {

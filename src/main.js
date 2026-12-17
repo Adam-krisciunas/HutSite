@@ -128,13 +128,17 @@ function setUrlHash(hashStr) {
   if (typeof window === 'undefined' || !window.history) return;
   try {
     if (!hashStr) {
-      if (window.location.hash) {
+      const depth = window.history.state?.campDepth;
+      if (depth) {
+        window.history.go(-depth);
+      } else if (window.location.hash) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
     } else {
       const normalized = hashStr.startsWith('#') ? hashStr : `#${hashStr}`;
       if (window.location.hash !== normalized) {
-        window.history.replaceState(null, '', normalized);
+        const depth = (window.history.state?.campDepth || 0) + 1;
+        window.history.pushState({ campDepth: depth }, '', normalized);
       }
     }
   } catch {
@@ -185,6 +189,8 @@ async function bootstrapNightCamp() {
   let uvSystem = null;
   let sky = null;
   let easterEggs = null;
+  let requestSecrets;
+  const secretsRequested = new Promise(resolve => { requestSecrets = resolve; });
   let input = null;
 
   const hud = new HudController({
@@ -368,6 +374,7 @@ async function bootstrapNightCamp() {
         hikes: content.hikes,
         initialView,
         initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
+        onViewChange: (view) => setUrlHash(view === 'topo' ? '#map/topo' : '#map'),
         onNavigateHash: (hash) => {
           const route = parseRouteFromHash(hash);
           if (route) {
@@ -428,6 +435,7 @@ async function bootstrapNightCamp() {
       hud.setUvActive(false);
       return false;
     }
+    if (next) requestSecrets();
     uvSystem.setActive(next);
     props?.setFlashlightOnLog(!next);
     cameraRig.setParallaxSuspended(next);
@@ -453,6 +461,7 @@ async function bootstrapNightCamp() {
   function setFullUv(bool) {
     const next = Boolean(bool);
     if (!uvSystem) return false;
+    if (next) requestSecrets();
     uvSystem.setFullUvMode(next);
     const active = uvSystem.isActive();
     props?.setFlashlightOnLog(!active);
@@ -729,6 +738,7 @@ async function bootstrapNightCamp() {
       const reduced = isReducedMotionPreferred();
       input.update(dt);
       cameraRig.update(dt, elapsed);
+      hud.setHeading(cameraRig.yaw);
       environment.update(dt, elapsed, sceneManager.getQuality());
       campfire.update(dt, elapsed);
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
@@ -744,7 +754,11 @@ async function bootstrapNightCamp() {
     sceneManager.start(tickScene);
 
     // Optional drop-in GLB/GLTF 3D model overrides from public/content/models.json
-    loadCustomModels({ scene: sceneManager.scene, easterEggs }).then((res) => {
+    for (const button of document.querySelectorAll('#btn-uv, [data-dock-action="uv"]')) {
+      button.addEventListener('pointerenter', () => requestSecrets(), { once: true });
+      button.addEventListener('focus', () => requestSecrets(), { once: true });
+    }
+    loadCustomModels({ scene: sceneManager.scene, easterEggs, secretsRequested }).then((res) => {
       if (res?.loaded?.length) {
         sanitizeSceneGeometries(sceneManager.scene);
         sceneManager.markActive();
@@ -753,6 +767,10 @@ async function bootstrapNightCamp() {
   } else {
     hud.showWebglFallback(true);
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyR' && !e.repeat && activePanel === 'dice') {
+        e.preventDefault();
+        rollD20();
+      }
       if (e.key === 'Escape' && modal.isOpen()) {
         e.preventDefault();
         closePanel();
@@ -769,6 +787,21 @@ async function bootstrapNightCamp() {
       closePanel({ preserveHash: true });
     }
   };
+  // An external deep link has no previous campsite page to return to.
+  if (parseRouteFromHash(window.location.hash) && !window.history.state?.campDepth) {
+    const requested = window.location.hash;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setUrlHash(requested);
+  }
+  document.getElementById('panel-body').addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const href = event.target.closest('a[href^="#"]')?.getAttribute('href');
+    const route = parseRouteFromHash(href);
+    if (route) {
+      event.preventDefault();
+      openPanel(route.panelId, route.slug);
+    }
+  });
   applyCurrentHash();
   window.addEventListener('hashchange', applyCurrentHash);
 

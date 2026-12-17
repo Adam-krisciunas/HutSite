@@ -25,6 +25,8 @@ export class HudController {
     this._onToggleAudio = onToggleAudio || (() => {});
     this._onCycleQuality = onCycleQuality || (() => {});
 
+    this.heading = document.getElementById('heading');
+    this.needle = document.getElementById('north-needle');
     this.navHome = document.getElementById('nav-home');
     this.btnUv = document.getElementById('btn-uv');
     this.btnAudio = document.getElementById('btn-audio');
@@ -88,6 +90,15 @@ export class HudController {
     }
   }
 
+  setHeading(yaw) {
+    const degrees = (Math.round(yaw) + 360) % 360;
+    if (this._heading === degrees) return;
+    this._heading = degrees;
+    const dir = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+    this.heading.textContent = String(degrees).padStart(3, '0') + '° ' + dir;
+    this.needle.setAttribute('transform', 'rotate(' + (-degrees) + ' 26 26)');
+  }
+
   hydrateBrand(site) {
     if (!site) return;
     const monikerEl = document.querySelector('#nav-home .brand-moniker');
@@ -96,7 +107,7 @@ export class HudController {
       monikerEl.textContent = site.moniker;
     }
     if (subEl && site.name) {
-      subEl.textContent = `${site.name} · Night Camp`;
+      subEl.textContent = `${site.name}`;
     }
     if (site.title) {
       document.title = site.title;

@@ -51,8 +51,9 @@ DOM: dict[str, str] = {
     "canvas": "#camp-canvas",
     "top_nav": "#top-nav",
     "nav_home": "#nav-home",
-    "nav_writings": "#nav-writings",
-    "nav_resume": "#nav-resume",
+    "nav_journal": "#nav-journal",
+    "nav_writings": "#nav-journal",
+    "nav_resume": "[data-work-history]",
     "nav_personal": "#nav-personal",
     "nav_map": "#nav-map",
     "nav_dice": "#nav-dice",
@@ -70,8 +71,7 @@ DOM: dict[str, str] = {
 
 TOP_NAV_CONTROL_IDS: tuple[str, ...] = (
     "#nav-home",
-    "#nav-writings",
-    "#nav-resume",
+    "#nav-journal",
     "#nav-personal",
     "#nav-map",
     "#nav-dice",
@@ -83,7 +83,7 @@ TOP_NAV_CONTROL_IDS: tuple[str, ...] = (
 VALID_FIRE_STATES: tuple[str, ...] = ("steady", "stoked", "smolder")
 VALID_QUALITIES: tuple[str, ...] = ("auto", "high", "eco")
 VALID_MODES: tuple[str, ...] = ("free", "transitioning", "focused")
-VALID_PANELS: tuple[str, ...] = ("writings", "resume", "personal", "map", "dice", "secret")
+VALID_PANELS: tuple[str, ...] = ("journal", "writings", "resume", "personal", "map", "dice", "secret")
 
 # ---------------------------------------------------------------------------
 # Anti-Cringe Hard-Banned Patterns (PROJECT.md § Tone & Anti-Cringe Policy)
@@ -464,7 +464,9 @@ def is_panel_open(page: Page, expected_panel: str | None = None, state: dict[str
         return False
     if dom["opacity"] <= 0.02 and dom["pointerEvents"] == "none":
         return False
-    if expected_panel is not None and dom["dataPanel"] != expected_panel:
+    # The field journal houses both the reader and the printable résumé.
+    sheet = "journal" if expected_panel in ("writings", "resume") else expected_panel
+    if sheet is not None and dom["dataPanel"] != sheet:
         return False
     return True
 

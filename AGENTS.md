@@ -29,7 +29,7 @@ python3 tests/e2e/run_e2e.py --tier 4   # Run 11 end-to-end Playwright WebGL2 jo
 ### Editable Content & Assets (No Code Edits Needed)
 - `public/content/site.json` — Brand moniker, name, bio, links, interests, and Tent photo gallery.
 - `public/content/resume.json` — Work experience, education, skills, and bookshelf (opened via the **Leather Journal**).
-- `public/content/projects.json` — Interactive **Topo Map** pins (currently starter examples; easily repurposed to hikes, finds, or projects).
+- `public/content/projects.json` — Interactive **Topo Map** pins.
 - `public/content/dice.json` — 20 entries for the **3D d20 Campfire Oracle** (`roll` 1–20).
 - `public/content/secrets.json` — 5 UV sky constellations + 11 treeline UV secrets (Dark Angels, Custodes, 6 woodland critters, 3 foxfire clusters).
 - `public/content/models.json` + `public/models/` — Optional drop-in `.glb` / `.gltf` 3D model override manifest (empty URLs fall back cleanly to procedural Three.js models).
@@ -50,8 +50,8 @@ python3 tests/e2e/run_e2e.py --tier 4   # Run 11 end-to-end Playwright WebGL2 jo
 - `src/interaction/CameraRig.js` — Mouse/touch 360° look-around, scroll/pinch dolly zoom, and smooth prop focus presets.
 - `src/interaction/InputController.js` — Pointer drag vs click disambiguation, 3D raycasting, UV aiming, and keyboard shortcuts (`U` UV flashlight, `F` campfire state, `R` roll d20, `Esc` close/holster).
 - `src/interaction/audio.js` — Procedural Web Audio wind + campfire crackle + UI SFX (muted by default).
-- `src/content/{contentLoader,markdown,fallbackData}.js` — Runtime JSON/Markdown loader with XSS sanitization and `file://` fallback.
-- `src/ui/{HudController,ModalController}.js` & `src/ui/panels/` — Top nav (`Writings` highlighted), hover labels, mobile dock, and accessible modals (`writingsPanel`, `resumePanel`, `personalPanel`, `mapPanel`, `dicePanel`).
+- `src/content/{contentLoader,markdown}.js` and `scripts/embedded-content.mjs` — Runtime JSON/Markdown loader with XSS sanitization and embedded content fallback.
+- `src/ui/{HudController,ModalController}.js` & `src/ui/panels/` — Journal, trails, about and D20 navigation, hover labels, mobile dock, and accessible modals (`journalPanel`, `resumePanel`, `personalPanel`, `mapPanel`, `dicePanel`).
 - `src/main.js` — App orchestrator, safe URL hash routing, monotonic async render guards, and `window.__NIGHT_CAMP__` runtime inspection/control API.
 
 ---

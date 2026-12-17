@@ -491,12 +491,15 @@ def test_t1_f07_1_journal_screen_projection_valid(ctx: TestContext) -> None:
 def test_t1_f07_2_click_3d_journal_opens_resume(ctx: TestContext) -> None:
     page = ctx.page
     click_3d_prop(page, "journal")
+    wait_panel_open(page, expected_panel="journal")
+    page.locator(DOM["nav_resume"]).click()
     st = wait_panel_open(page, expected_panel="resume", timeout=4.5)
     assert st["activePanel"] == "resume"
 
 
 def test_t1_f07_3_nav_resume_opens_resume(ctx: TestContext) -> None:
     page = ctx.page
+    page.locator(DOM["nav_journal"]).click()
     page.locator(DOM["nav_resume"]).click()
     st = wait_panel_open(page, expected_panel="resume", timeout=4.5)
     assert st["activePanel"] == "resume"
@@ -505,6 +508,7 @@ def test_t1_f07_3_nav_resume_opens_resume(ctx: TestContext) -> None:
 def test_t1_f07_4_resume_renders_all_contracted_sections(ctx: TestContext) -> None:
     page = ctx.page
     resume = load_dist_json(ctx.dist_dir, "content/resume.json")
+    page.locator(DOM["nav_journal"]).click()
     page.locator(DOM["nav_resume"]).click()
     wait_panel_open(page, expected_panel="resume", timeout=4.5)
     text = page.locator(DOM["panel_body"]).inner_text().lower()
@@ -522,6 +526,7 @@ def test_t1_f07_4_resume_renders_all_contracted_sections(ctx: TestContext) -> No
 
 def test_t1_f07_5_resume_print_button_and_media_print_hides_chrome(ctx: TestContext) -> None:
     with ctx.fresh_context() as (page, _tracker):
+        page.locator(DOM["nav_journal"]).click()
         page.locator(DOM["nav_resume"]).click()
         wait_panel_open(page, expected_panel="resume", timeout=4.5)
         locate_resume_print_button(page)
@@ -556,21 +561,21 @@ def test_t1_f07_5_resume_print_button_and_media_print_hides_chrome(ctx: TestCont
 def test_t1_f08_1_nav_writings_prominent_in_top_nav(ctx: TestContext) -> None:
     page = ctx.page
     top_nav = page.locator(DOM["top_nav"])
-    nav_w = page.locator(DOM["nav_writings"])
-    assert top_nav.is_visible() and nav_w.is_visible(), "#top-nav and #nav-writings must be visible"
+    nav_w = page.locator(DOM["nav_journal"])
+    assert top_nav.is_visible() and nav_w.is_visible(), "#top-nav and #nav-journal must be visible"
     bbox = nav_w.bounding_box()
     assert bbox is not None and bbox["y"] < 120 and bbox["width"] >= 40 and bbox["height"] >= 20, (
-        f"#nav-writings bbox unexpected: {bbox}"
+        f"#nav-journal bbox unexpected: {bbox}"
     )
     txt = (nav_w.inner_text() or nav_w.get_attribute("aria-label") or "").lower()
-    assert "writing" in txt, f"#nav-writings label should mention Writings, got {txt!r}"
+    assert "journal" in txt, f"#nav-journal label should mention Journal, got {txt!r}"
 
 
 def test_t1_f08_2_click_nav_writings_opens_panel(ctx: TestContext) -> None:
     page = ctx.page
-    page.locator(DOM["nav_writings"]).click()
-    st = wait_panel_open(page, expected_panel="writings", timeout=4.5)
-    assert st["activePanel"] == "writings"
+    page.locator(DOM["nav_journal"]).click()
+    st = wait_panel_open(page, expected_panel="journal", timeout=4.5)
+    assert st["activePanel"] == "journal"
 
 
 def test_t1_f08_3_writings_index_lists_all_posts(ctx: TestContext) -> None:
@@ -578,8 +583,8 @@ def test_t1_f08_3_writings_index_lists_all_posts(ctx: TestContext) -> None:
     idx = load_dist_json(ctx.dist_dir, "content/writings/index.json")
     posts = idx.get("posts", [])
     assert len(posts) >= 3, f"Expected >=3 writings in index.json, got {len(posts)}"
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     text = page.locator(DOM["panel_body"]).inner_text().lower()
     for post in posts:
         assert post["title"].lower() in text, f"Writing title missing from index: {post['title']}"
@@ -594,8 +599,8 @@ def test_t1_f08_4_open_essay_renders_formatted_markdown(ctx: TestContext) -> Non
     page = ctx.page
     idx = load_dist_json(ctx.dist_dir, "content/writings/index.json")
     post = idx["posts"][0]
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     click_writing_by_title(page, post["title"])
 
     wait_until(
@@ -603,6 +608,7 @@ def test_t1_f08_4_open_essay_renders_formatted_markdown(ctx: TestContext) -> Non
         timeout=4.5,
         message=f"activeWritingSlug did not update to '{post['slug']}'",
     )
+    page.locator("#panel-body .writing-prose").wait_for()
     info = page.evaluate(
         """() => {
             const body = document.querySelector('#panel-body');
@@ -637,8 +643,8 @@ def test_t1_f08_5_category_filter_and_bookshelf(ctx: TestContext) -> None:
     categories = sorted({str(p["category"]) for p in posts if p.get("category")})
     assert len(categories) >= 1
 
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
 
     chosen_cat = str(posts[0]["category"])
     click_category_filter(page, chosen_cat)
@@ -1406,8 +1412,8 @@ def test_t1_f19_1_top_nav_semantic_landmarks_and_controls(ctx: TestContext) -> N
 
 def test_t1_f19_2_panel_overlay_aria_dialog_contract(ctx: TestContext) -> None:
     page = ctx.page
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     overlay = page.locator(DOM["panel_overlay"])
     assert overlay.get_attribute("role") == "dialog"
     assert overlay.get_attribute("aria-modal") == "true"
@@ -1419,9 +1425,9 @@ def test_t1_f19_2_panel_overlay_aria_dialog_contract(ctx: TestContext) -> None:
 
 def test_t1_f19_3_esc_closes_modal_and_restores_focus(ctx: TestContext) -> None:
     page = ctx.page
-    page.locator(DOM["nav_writings"]).focus()
+    page.locator(DOM["nav_journal"]).focus()
     page.keyboard.press("Enter")
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     page.keyboard.press("Escape")
     wait_panel_closed(page, timeout=4.0)
     in_hidden = page.evaluate(
@@ -1461,11 +1467,13 @@ def test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable(ctx: TestC
         assert st["webglAvailable"] is False
         assert page.locator(DOM["webgl_fallback"]).is_visible(), "#webgl-fallback must be visible when WebGL is disabled"
         for nav_sel, panel_id in (
-            (DOM["nav_writings"], "writings"),
+            (DOM["nav_journal"], "journal"),
             (DOM["nav_resume"], "resume"),
             (DOM["nav_personal"], "personal"),
             (DOM["nav_map"], "map"),
         ):
+            if panel_id == "resume":
+                page.locator(DOM["nav_journal"]).click()
             page.locator(nav_sel).click()
             wait_panel_open(page, expected_panel=panel_id, timeout=4.5, min_text=50)
             page.locator(DOM["panel_close"]).click()
@@ -1573,10 +1581,12 @@ def test_t1_f20_5_fallback_data_boots_when_json_fetches_aborted(ctx: TestContext
         for nav_sel, panel_id in (
             (DOM["nav_resume"], "resume"),
             (DOM["nav_personal"], "personal"),
-            (DOM["nav_writings"], "writings"),
+            (DOM["nav_journal"], "journal"),
             (DOM["nav_map"], "map"),
             (DOM["nav_dice"], "dice"),
         ):
+            if panel_id == "resume":
+                page.locator(DOM["nav_journal"]).click()
             page.locator(nav_sel).click()
             wait_panel_open(page, expected_panel=panel_id, timeout=4.5, min_text=40)
             page.locator(DOM["panel_close"]).click()
@@ -1670,6 +1680,8 @@ def test_t1_f22_3_zero_banned_phrases_in_live_rendered_dom(ctx: TestContext) -> 
         (DOM["nav_resume"], "resume", True),
         (DOM["nav_dice"], "dice", False),
     ):
+        if panel_id == "resume":
+            page.locator(DOM["nav_journal"]).click()
         page.locator(nav_sel).click()
         wait_panel_open(page, expected_panel=panel_id, timeout=4.5)
         txt = page.locator(DOM["panel_body"]).inner_text()
@@ -1678,8 +1690,8 @@ def test_t1_f22_3_zero_banned_phrases_in_live_rendered_dom(ctx: TestContext) -> 
         wait_panel_closed(page, timeout=4.0)
 
     # Writings index + every essay
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     all_hits.extend(f"[writings-index] {h}" for h in find_cringe_matches(page.locator(DOM["panel_body"]).inner_text()))
     for post in idx["posts"]:
         page.evaluate("slug => window.__NIGHT_CAMP__.openPanel('writings', slug)", post["slug"])
@@ -1768,13 +1780,13 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F06_5", 1, ("F6",), "Personal panel renders loaded gallery images & links", test_t1_f06_5_personal_panel_gallery_images_and_links, "desktop"),
         # F7
         TestCase("T1_F07_1", 1, ("F7",), "3D Journal on cedar log projects inside viewport", test_t1_f07_1_journal_screen_projection_valid, "desktop"),
-        TestCase("T1_F07_2", 1, ("F7",), "Clicking 3D Journal opens Resume panel", test_t1_f07_2_click_3d_journal_opens_resume, "desktop"),
-        TestCase("T1_F07_3", 1, ("F7",), "Clicking #nav-resume opens Resume panel", test_t1_f07_3_nav_resume_opens_resume, "desktop"),
+        TestCase("T1_F07_2", 1, ("F7",), "3D Journal opens contents with a work history link", test_t1_f07_2_click_3d_journal_opens_resume, "desktop"),
+        TestCase("T1_F07_3", 1, ("F7",), "Journal work history opens Resume panel", test_t1_f07_3_nav_resume_opens_resume, "desktop"),
         TestCase("T1_F07_4", 1, ("F7",), "Resume renders headline, summary, experience, skills, education", test_t1_f07_4_resume_renders_all_contracted_sections, "desktop"),
         TestCase("T1_F07_5", 1, ("F7",), "Resume Print/PDF button present & @media print hides chrome", test_t1_f07_5_resume_print_button_and_media_print_hides_chrome, "fresh"),
         # F8
-        TestCase("T1_F08_1", 1, ("F8",), "#nav-writings is prominently visible in #top-nav", test_t1_f08_1_nav_writings_prominent_in_top_nav, "desktop"),
-        TestCase("T1_F08_2", 1, ("F8",), "Clicking #nav-writings opens Writings panel", test_t1_f08_2_click_nav_writings_opens_panel, "desktop"),
+        TestCase("T1_F08_1", 1, ("F8",), "#nav-journal is prominently visible in #top-nav", test_t1_f08_1_nav_writings_prominent_in_top_nav, "desktop"),
+        TestCase("T1_F08_2", 1, ("F8",), "Clicking #nav-journal opens the contents", test_t1_f08_2_click_nav_writings_opens_panel, "desktop"),
         TestCase("T1_F08_3", 1, ("F8",), "Writings index lists >=3 essays from writings/index.json", test_t1_f08_3_writings_index_lists_all_posts, "desktop"),
         TestCase("T1_F08_4", 1, ("F8",), "Opening an essay renders formatted Markdown HTML & images", test_t1_f08_4_open_essay_renders_formatted_markdown, "desktop"),
         TestCase("T1_F08_5", 1, ("F8",), "Writings category filter & bookshelf render cleanly", test_t1_f08_5_category_filter_and_bookshelf, "desktop"),

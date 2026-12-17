@@ -682,7 +682,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'tent',
       label: 'Canvas Tent',
-      subtitle: 'Personal stuff, hobbies & photos',
+      subtitle: 'About Adam · Interests and contact',
       hitboxGeom: hitGeom,
       worldPos: tentPos,
       anchorWorld: new THREE.Vector3(-3.6, 1.55, -2.2),
@@ -929,7 +929,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'journal',
       label: 'Field Journal',
-      subtitle: 'Table of contents · Resume & writings',
+      subtitle: 'Essays and work history',
       hitboxGeom: jHitGeom,
       worldPos: journalPos,
       anchorWorld: new THREE.Vector3(-2.55, 0.88, 2.15),
@@ -1489,7 +1489,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'map',
       label: 'Topographical Map',
-      subtitle: 'Projects, trails & curiosities',
+      subtitle: 'Trail atlas and camp map',
       hitboxGeom: mHitGeom,
       worldPos: boulderPos,
       anchorWorld: new THREE.Vector3(3.3, 0.98, -1.25),

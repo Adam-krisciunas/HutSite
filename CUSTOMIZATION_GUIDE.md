@@ -23,7 +23,7 @@ You only ever need to edit files inside `public/content/` and `public/images/`.
 | `public/models/` | Drop custom `.glb` / `.gltf` 3D assets here and wire them in `public/content/models.json` | **Yes** |
 | `src/`, `scripts/`, `index.html`, `vite.config.js`, `package.json` | 3D engine, shaders, UI panels, stylesheets, and build tooling | **Leave alone** (unless upgrading 3D models or features — see §7) |
 
-> **Note about `src/content/fallbackData.js`:** That file is only an emergency backup used if someone double-clicks `dist/index.html` directly from their hard drive (`file://`) where browsers block `fetch()`. Whenever your site runs via `npm run dev`, `npm run preview`, or any web host (Cloudflare Pages, GitHub Pages, Netlify), it always loads your live files directly from `public/content/`.
+The build embeds a fallback copy of the published JSON and indexed essays via `scripts/embedded-content.mjs`. The live files take priority. Use `npm run preview` to serve the built site. Keep unpublished examples in `assets/sample-writings/`, outside the served directory. This is a public repository, so keep private drafts off GitHub entirely.
 
 ---
 
@@ -75,7 +75,7 @@ Open `public/content/site.json` in any text editor (VS Code, Notepad++, TextEdit
 
 ## 3. Updating Your Resume & Saving a PDF (`public/content/resume.json`)
 
-Open `public/content/resume.json` to update the **Leather Journal (Resume)** panel:
+Open `public/content/resume.json` to update the **Journal → Work history** panel:
 
 ```json
 {
@@ -133,7 +133,7 @@ Open `public/content/resume.json` to update the **Leather Journal (Resume)** pan
 Every essay is a standard Markdown (`.md`) file stored inside `public/content/writings/`.
 
 ### Step 1: Create a New `.md` File
-Name the file using lowercase letters, numbers, and hyphens only — no spaces (follow the pattern of `public/content/writings/on-walking-in-the-dark.md`, e.g., create `cascade-pass-notes.md` inside `public/content/writings/`). The filename becomes the essay's direct link: `#writings/cascade-pass-notes`.
+Name the file using lowercase letters, numbers, and hyphens only — no spaces (follow the pattern of `public/content/writings/ai-alignment-thoughts.md`, e.g., create `cascade-pass-notes.md` inside `public/content/writings/`). The filename becomes the essay's direct link: `#writings/cascade-pass-notes`.
 
 ### Step 2: Add the Frontmatter Block & Write
 Copy this exact template at the top of your new `.md` file:
@@ -279,7 +279,7 @@ The **Star chart** opens at Snoqualmie Pass, Washington (47.42° N, 121.41° W),
 
 ## 7. Upgrading & Swapping 3D Models (For You & Future AI / Codex Sessions)
 
-The clearing combines procedural Three.js models with locally hosted GLBs. The two miniatures, fox, bobcat, and deer each have a lightweight campsite model and a more detailed field-note model. See [the model authoring guide](assets/models/README.md) for editable sources and rebuild instructions.
+The clearing combines procedural Three.js models with locally hosted GLBs. The UV control loads hidden models on hover, keyboard focus, or activation. The two miniatures, fox, bobcat, and deer each have a lightweight campsite model and a more detailed field-note model. See [the model authoring guide](assets/models/README.md) for editable sources and rebuild instructions.
 
 - `url` selects the campsite GLB. Leave it empty to use the procedural fallback.
 - `detailUrl` optionally selects a matching higher-resolution GLB for the inspection view. It loads on first inspection. Remove this field when replacing a pair with a single file.

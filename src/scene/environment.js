@@ -205,8 +205,8 @@ export class CampEnvironment {
     // 1. Deliberate framing trunks on both sides of the two hero sentinel alcoves (348° & 22°)
     const heroFraming = [
       { deg: 339.5, r: 10.6, scale: 1.16 },
-      { deg: 354.5, r: 11.2, scale: 0.88 },
-      { deg: 14.8, r: 11.2, scale: 0.9 },
+      { deg: 326, r: 11.2, scale: 1.02 },
+      { deg: 41, r: 11.2, scale: 1.14 },
       { deg: 30.5, r: 10.5, scale: 1.1 },
     ];
     for (const f of heroFraming) {
@@ -242,7 +242,7 @@ export class CampEnvironment {
       const deg = rng() * 360;
 
       // Keep a clear northern valley vista framed by pines so distant Baldy Mountain is unmistakable
-      if (angularDiffDeg(deg, 4.5) < 7.5) continue;
+      if (angularDiffDeg(deg, 2) < 24) continue;
 
       // Respect alcove sightlines along the inner perimeter so M3 easter eggs peek cleanly between trunks
       if (r < 14.2) {
@@ -338,7 +338,7 @@ export class CampEnvironment {
 
   _buildMountainRidge() {
     // 360° distant Cascade mountain ridge silhouette around horizon (r = 52..60)
-    const segs = 96;
+    const segs = 256;
     const radius = 55;
     const geom = new THREE.CylinderGeometry(radius, radius + 5, 18, segs, 3, true);
     const pos = geom.attributes.position;
@@ -361,7 +361,8 @@ export class CampEnvironment {
         Math.abs(Math.sin(ang * 5 - 0.3)) * 3.2;
 
       const normY = (vy + 9) / 18; // 0 at bottom, 1 at top
-      const finalY = -1.5 + normY * (7.5 + ridge);
+      const valley = THREE.MathUtils.smoothstep(Math.abs(ang + Math.PI / 2), 0.04, 0.62);
+      const finalY = -1.5 + normY * (5.2 + Math.max(0, ridge) * valley + Math.sin(ang * 72) * 0.24);
       const radPull = 1.0 + Math.sin(ang * 5) * 0.06;
       pos.setXYZ(i, vx * radPull, finalY, vz * radPull);
 
@@ -377,7 +378,7 @@ export class CampEnvironment {
     const mat = new THREE.MeshBasicMaterial({
       vertexColors: true,
       side: THREE.BackSide,
-      fog: true,
+      fog: false,
     });
 
     const ridge = new THREE.Mesh(geom, mat);
@@ -388,14 +389,45 @@ export class CampEnvironment {
     this._track(mat);
 
     this._buildBaldyMountain();
+    this._buildValley();
+  }
+
+  // Two overlapping bands of fir silhouettes, batched into one draw.
+  _buildValley() {
+    const rng = createRng(4419);
+    const positions = [], colors = [];
+    for (const layer of [0, 1]) {
+      const base = new THREE.Color(layer ? 0x0c1720 : 0x1d3244);
+      for (let i = 0; i < 220; i++) {
+        const x = (i + rng()) * 0.23 - 25;
+        const z = -43 + layer * 12 + rng() * 1.5;
+        const h = 3.4 - layer + Math.abs(x) * 0.16 + 0.52 * Math.sin(x * 0.52 + layer * 3) + 2.1 * rng();
+        const color = base.clone().multiplyScalar(0.68 + rng() * 0.48);
+        for (let j = 0; j < 4; j++) {
+          const y = h - j * 0.53, w = 0.24 + j * 0.14;
+          const foot = j === 3 ? 0 : y - 1.1;
+          positions.push(x - w, foot, z, x + w, foot, z, x, y, z);
+          for (let k = 0; k < 3; k++) colors.push(color.r, color.g, color.b);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+    const trees = new THREE.Mesh(geometry, material);
+    trees.name = 'valley-firs';
+    this.group.add(trees);
+    this._track(geometry);
+    this._track(material);
   }
 
   _buildBaldyMountain() {
     // Iconic distant Baldy Mountain (Philmont, Sangre de Cristo Range, NM)
     // Broad Sangre de Cristo massif rising cleanly above the northern pine treeline
     // with dark forested lower slopes and a distinct moonlit treeless ("bald") granite crown.
-    const cols = 38;
-    const rows = 16;
+    const cols = 120;
+    const rows = 34;
     const width = 68;
     const depth = 22;
     const geom = new THREE.PlaneGeometry(width, depth, cols, rows);
@@ -405,10 +437,10 @@ export class CampEnvironment {
     const colors = new Float32Array(pos.count * 3);
 
     const baseCol = new THREE.Color(0x09111e);
-    const timberCol = new THREE.Color(0x0f1a29);
+    const timberCol = new THREE.Color(0x263e57);
     const screeShadowCol = new THREE.Color(0x1f2e44);
-    const baldMoonCol = new THREE.Color(0x3a4e6b);
-    const summitRimCol = new THREE.Color(0x556c8e);
+    const baldMoonCol = new THREE.Color(0x89a3be);
+    const summitRimCol = new THREE.Color(0x9db4cc);
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -439,7 +471,7 @@ export class CampEnvironment {
 
       const edgeFade = Math.max(0, 1 - Math.pow(Math.max(Math.abs(nx), Math.abs(nz)), 3.2));
       const h = Math.max(0, (Math.max(cappedMain, shoulderE, shoulderW) + ridgeNoise) * edgeFade);
-      const finalY = -1.5 + h;
+      const finalY = -1.5 + h + edgeFade * (Math.sin(3.2 * x + z) + Math.cos(1.7 * x - z)) * 0.55;
 
       pos.setXYZ(i, x, finalY, z);
 
@@ -448,7 +480,8 @@ export class CampEnvironment {
       const aboveTimber = THREE.MathUtils.smoothstep(finalY, 16.5, 22.5);
 
       // Soft western moonlight grazing the bare upper dome and front ridges
-      const moonSide = THREE.MathUtils.clamp(0.54 - nx * 0.52 + nz * 0.26, 0, 1);
+      const facets = Math.sin(2.6 * x - z * 1.2) * 0.26 + Math.cos(x * 6.1 + z * 3.3) * 0.2;
+      const moonSide = THREE.MathUtils.clamp(0.4 - nx * 1.6 + nz * 0.26 + facets, 0, 1);
 
       tmp.copy(baseCol).lerp(timberCol, THREE.MathUtils.smoothstep(heightT, 0.08, 0.56));
       if (aboveTimber > 0) {
@@ -472,6 +505,7 @@ export class CampEnvironment {
     });
 
     const baldy = new THREE.Mesh(geom, mat);
+    baldy.scale.y = 0.45;
     baldy.name = 'baldy-mountain-peak';
     const bearingRad = THREE.MathUtils.degToRad(4.5);
     const dist = 62.0;

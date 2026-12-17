@@ -14,6 +14,7 @@ import io
 import json
 import math
 import os
+import shutil
 import struct
 import sys
 import tempfile
@@ -44,7 +45,7 @@ except ImportError:
 # Constants & Configuration
 # ---------------------------------------------------------------------------
 
-CHROME_EXECUTABLE = "/usr/bin/google-chrome"
+CHROME_EXECUTABLE = os.getenv("CHROME_EXECUTABLE") or shutil.which("google-chrome") or shutil.which("chromium")
 
 CHROME_WEBGL_ARGS: list[str] = [
     "--use-gl=angle",

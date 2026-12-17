@@ -16,7 +16,7 @@ const STATE_PRESETS = {
     haloScale: 1.5,
     haloOpacity: 0.54,
     emberSpeed: 1.0,
-    emberHeight: 3.2,
+    emberHeight: 2.45,
     smokeOpacity: 0.14,
     lightColor: new THREE.Color(0xff903d),
   },

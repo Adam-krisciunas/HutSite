@@ -171,7 +171,7 @@ function normalizeHikes(hikesData) {
  */
 export function renderMapPanel(
   container,
-  { projects, hikes, initialView = 'atlas', initialUvOn = false, onNavigateHash }
+  { projects, hikes, initialView = 'atlas', initialUvOn = false, onNavigateHash, onViewChange }
 ) {
   if (!container) return;
 
@@ -182,6 +182,13 @@ export function renderMapPanel(
   const allHikes = normalizeHikes(atlasData);
 
   // View state
+  function selectView(btn) {
+    activeView = btn.dataset.mapView === 'topo' ? 'topo' : 'atlas';
+    onViewChange?.(activeView);
+    render();
+    container.querySelector('[data-map-view][aria-selected="true"]')?.focus({ preventScroll: true });
+  }
+
   let activeView = initialView === 'topo' ? 'topo' : 'atlas';
   let uvLayerOn = Boolean(initialUvOn);
 
@@ -938,8 +945,7 @@ export function renderMapPanel(
 
       container.querySelectorAll('[data-map-view]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          activeView = btn.getAttribute('data-map-view') === 'topo' ? 'topo' : 'atlas';
-          render();
+          selectView(btn);
         });
       });
 
@@ -1100,8 +1106,7 @@ export function renderMapPanel(
 
     container.querySelectorAll('[data-map-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeView = btn.getAttribute('data-map-view') === 'topo' ? 'topo' : 'atlas';
-        render();
+        selectView(btn);
       });
     });
 

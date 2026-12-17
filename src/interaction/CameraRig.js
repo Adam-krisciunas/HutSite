@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const MIN_PITCH_DEG = -14;
 const MAX_PITCH_DEG = 72;
 
-const DEFAULT_FOV = 48;
+const DEFAULT_FOV = 52;
 const MIN_FOV = 34;
 const MAX_FOV = 56;
 
@@ -11,8 +11,7 @@ const MIN_ZOOM_OFFSET = -2.1;
 const MAX_ZOOM_OFFSET = 2.0;
 
 const HOME_POS = new THREE.Vector3(0, 2.25, 6.75);
-const HOME_YAW_DEG = 0;
-const HOME_PITCH_DEG = -11.5;
+const HOME_PITCH_DEG = -6.2;
 const LOOK_DISTANCE = 6.9;
 
 const PARALLAX_MAX_YAW_DEG = 2.0;
@@ -81,9 +80,9 @@ export class CameraRig {
     this._currentPos = HOME_POS.clone();
     this._currentTarget = new THREE.Vector3();
 
-    this._yawDeg = HOME_YAW_DEG;
+    this._yawDeg = this.homeYaw;
     this._pitchDeg = HOME_PITCH_DEG;
-    this._targetYawDeg = HOME_YAW_DEG;
+    this._targetYawDeg = this.homeYaw;
     this._targetPitchDeg = HOME_PITCH_DEG;
 
     this._fov = DEFAULT_FOV;
@@ -104,6 +103,13 @@ export class CameraRig {
     this._tmpDesiredPos = new THREE.Vector3();
 
     this._applyFreeCameraImmediate();
+  }
+
+  get yaw() { return this._yawDeg; }
+
+  // Include the tent to the left of the fire on portrait screens.
+  get homeYaw() {
+    return this.camera.aspect < 0.85 ? 350 : 0;
   }
 
   _computeFreePos(zoomOffset, out) {
@@ -262,12 +268,12 @@ export class CameraRig {
   }
 
   resetCamera(immediate = false) {
-    const homeDir = anglesToDirection(HOME_YAW_DEG, HOME_PITCH_DEG, new THREE.Vector3());
+    const homeDir = anglesToDirection(this.homeYaw, HOME_PITCH_DEG, new THREE.Vector3());
     const homeTarget = this._homePos.clone().addScaledVector(homeDir, LOOK_DISTANCE);
 
     this._parallaxYaw = 0;
     this._parallaxPitch = 0;
-    this._targetYawDeg = HOME_YAW_DEG;
+    this._targetYawDeg = this.homeYaw;
     this._targetPitchDeg = HOME_PITCH_DEG;
     this._targetFov = DEFAULT_FOV;
     this._targetZoomOffset = 0;
@@ -276,7 +282,7 @@ export class CameraRig {
     if (immediate || isReducedMotionPreferred()) {
       this._tween = null;
       this.mode = 'free';
-      this._yawDeg = HOME_YAW_DEG;
+      this._yawDeg = this.homeYaw;
       this._pitchDeg = HOME_PITCH_DEG;
       this._fov = DEFAULT_FOV;
       this._zoomOffset = 0;
@@ -286,7 +292,7 @@ export class CameraRig {
 
     // Only animate reset if camera has meaningfully moved away from home vantage
     const distFromHome = this._currentPos.distanceTo(this._homePos);
-    const yawDiff = Math.abs(shortestYawDelta(this._yawDeg, HOME_YAW_DEG));
+    const yawDiff = Math.abs(shortestYawDelta(this._yawDeg, this.homeYaw));
     const pitchDiff = Math.abs(this._pitchDeg - HOME_PITCH_DEG);
     if (
       distFromHome < 0.08 &&
@@ -296,7 +302,7 @@ export class CameraRig {
     ) {
       this._tween = null;
       this.mode = 'free';
-      this._yawDeg = HOME_YAW_DEG;
+      this._yawDeg = this.homeYaw;
       this._pitchDeg = HOME_PITCH_DEG;
       this._zoomOffset = 0;
       this._applyFreeCameraImmediate();
@@ -346,9 +352,9 @@ export class CameraRig {
         if (finishedType === 'reset') {
           this.mode = 'free';
           this.focusedPropId = null;
-          this._yawDeg = HOME_YAW_DEG;
+          this._yawDeg = this.homeYaw;
           this._pitchDeg = HOME_PITCH_DEG;
-          this._targetYawDeg = HOME_YAW_DEG;
+          this._targetYawDeg = this.homeYaw;
           this._targetPitchDeg = HOME_PITCH_DEG;
           this._fov = DEFAULT_FOV;
           this._targetFov = DEFAULT_FOV;
