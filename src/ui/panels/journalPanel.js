@@ -1,5 +1,6 @@
 import { loadWritingBody } from '../../content/contentLoader.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
+import { renderLogbookPage } from './logbookPage.js';
 import { renderResumePanel } from './resumePanel.js';
 
 const containerRenderSeq = new WeakMap();
@@ -13,7 +14,8 @@ function padPage(num) {
  *   - Page 0 (toc): Table of Contents
  *   - Page 1 (resume): Resume & Field Experience
  *   - Pages 2..N (writing:<slug>): Essays & Field Notes
- *   - Final Page (bookshelf): Camp Bookshelf (if present)
+ *   - Camp Bookshelf (if present)
+ *   - Final Page (logbook): Shared Trail Logbook / Visitor Register
  *
  * Returns a small controller with `dispose()` to clean up keyboard page-turn listeners.
  */
@@ -63,6 +65,14 @@ export function renderJournalPanel(
       title: 'Camp Bookshelf',
     });
   }
+
+  pages.push({
+    id: 'logbook',
+    kind: 'logbook',
+    pageNum: pages.length,
+    shortLabel: 'Logbook',
+    title: 'Trail Logbook',
+  });
 
   const totalContentPages = pages.length - 1; // exclude TOC from "Page X of Y"
 
@@ -264,6 +274,24 @@ export function renderJournalPanel(
         `
         : '';
 
+    const logbookIdx = pages.findIndex((p) => p.id === 'logbook');
+    const logbookRowHtml =
+      logbookIdx >= 0
+        ? `
+          <div class="journal-toc-section">
+            <h4 class="journal-toc-heading">Camp Register</h4>
+            <button class="journal-toc-row journal-toc-row--featured" type="button" data-journal-page="${logbookIdx}">
+              <span class="journal-toc-main">
+                <span class="journal-toc-title">Trail Logbook</span>
+                <span class="journal-toc-meta">Sign the shared visitor register &amp; read notes left at camp</span>
+              </span>
+              <span class="journal-toc-dots" aria-hidden="true"></span>
+              <span class="journal-toc-page">p. ${padPage(pages[logbookIdx].pageNum)}</span>
+            </button>
+          </div>
+        `
+        : '';
+
     const noticeHtml = noticeText
       ? `<div class="panel-card" role="status" style="margin-bottom:14px; border-color: var(--border-warm);"><p style="margin:0; color: var(--ember-bright);">${escapeHtml(noticeText)}</p></div>`
       : '';
@@ -275,7 +303,7 @@ export function renderJournalPanel(
           <span class="panel-kicker">LEATHER-BOUND FIELD JOURNAL</span>
           <h3 class="journal-cover-title">Table of Contents</h3>
           <p class="interest-detail" style="max-width: 58ch;">
-            Resume, essays, and trail notes bound in one notebook. Select any chapter below or turn pages with the arrows.
+            Resume, essays, reading notes, and a shared visitor logbook bound in one notebook. Select any chapter below or turn pages with the arrows.
           </p>
         </header>
 
@@ -303,6 +331,7 @@ export function renderJournalPanel(
         </div>
 
         ${bookshelfRowHtml}
+        ${logbookRowHtml}
       </div>
     `;
   };
@@ -378,6 +407,19 @@ export function renderJournalPanel(
         title: 'Camp Bookshelf',
       });
       container.innerHTML = buildShell(page, renderBookshelfHtml());
+      bindShellControls();
+      container.scrollTop = 0;
+      return;
+    }
+
+    if (page.kind === 'logbook') {
+      onUpdateHeader?.({
+        kicker: `FIELD JOURNAL // PAGE ${padPage(page.pageNum)}`,
+        title: 'Trail Logbook',
+      });
+      container.innerHTML = buildShell(page, `<div data-journal-logbook-mount></div>`);
+      const mount = container.querySelector('[data-journal-logbook-mount]');
+      renderLogbookPage(mount, { isStale: isRenderStale });
       bindShellControls();
       container.scrollTop = 0;
       return;

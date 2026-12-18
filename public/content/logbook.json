@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "id": "seed-camp-host",
+      "name": "Camp Host",
+      "from": "Baldy Basin, NM",
+      "message": "Firewood is stacked dry by the cedar log. Leave a note, a trail recommendation, or just sign in to say you stopped by.",
+      "createdAt": "2026-12-01T04:00:00.000Z",
+      "pinned": true
+    }
+  ]
+}

@@ -17,6 +17,7 @@ You only ever need to edit files inside `public/content/` and `public/images/`.
 | `public/content/hikes.json` | Interactive US Trail Atlas pins (`done` vs `wishlist` hikes placed by state, area, and lat/lon) | **Yes** |
 | `public/content/projects.json` | Camp Topo tab pins (projects, trail routes, curiosities, and UV-only trail pins) | **Yes** |
 | `public/content/dice.json` | The 20 entries for the d20 Campfire Oracle (`roll` 1 through 20) | **Yes** |
+| `public/content/logbook.json` | Starter host welcome note shown at the base of the Journal's shared Trail Logbook | **Yes** |
 | `public/content/secrets.json` | The 5 UV sky constellations and the UV treeline discoveries (Dark Angels, Custodes, 3D woodland critters, foxfire) | **Yes** |
 | `public/content/models.json` | Optional custom `.glb`/`.gltf` 3D model overrides for camp props, Warhammer sentinels, and critters | **Yes** |
 | `public/images/` | All photos, screenshots, and illustrations referenced across writings, gallery, and map pins | **Yes** |
@@ -378,6 +379,14 @@ Avoid registrars that bait with a cheap year-1 promo and triple renewal prices l
    - **Build output directory:** `dist`
 4. Click **Save and Deploy**. Every time you push an edited JSON file, new essay, or image, Cloudflare rebuilds and publishes automatically in under a minute.
 5. **Connect your domain:** Open your Pages project → **Custom domains → Set up a custom domain**, enter `yourdomain.com`. If registered on Cloudflare, DNS & HTTPS configure automatically in one click.
+6. **Enable the Shared Trail Logbook (free Cloudflare KV):**
+   The Journal includes a shared **Trail Logbook** powered by `functions/api/logbook.js`. To make visitors' notes stick across browsers and devices:
+   - In Cloudflare Dashboard, go to **Storage & Databases → Workers KV → Create a namespace** and name it `LOGBOOK_KV`.
+   - Open your Pages project → **Settings → Bindings → Add → KV namespace**:
+     - **Variable name:** `LOGBOOK_KV` *(exact spelling)*
+     - **KV namespace:** select `LOGBOOK_KV`
+   - Save and trigger one redeploy (or push any commit). The Logbook badge in the Field Journal will switch to **Shared Register · Live** and every visitor's signed note will persist globally.
+   - *(Optional moderation)* Add an encrypted Environment Variable named `LOGBOOK_ADMIN_KEY` in **Settings → Variables and Secrets** so you can remove any entry with `curl -X DELETE -H "x-admin-key: YOUR_KEY" "https://yourdomain.com/api/logbook?id=ENTRY_ID"`.
 
 #### Option B: GitHub Pages
 1. Push your repo to GitHub.

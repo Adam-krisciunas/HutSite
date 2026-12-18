@@ -109,7 +109,11 @@ function parseRouteFromHash(rawHash) {
     if (!sub) return { panelId: 'journal', slug: null };
     if (sub.toLowerCase() === 'resume') return { panelId: 'resume', slug: null };
     if (sub.toLowerCase() === 'bookshelf') return { panelId: 'journal', slug: 'bookshelf' };
+    if (sub.toLowerCase() === 'logbook') return { panelId: 'journal', slug: 'logbook' };
     return { panelId: 'writings', slug: sub };
+  }
+  if (head === 'logbook') {
+    return { panelId: 'journal', slug: 'logbook' };
   }
   if (head === 'writings') {
     return { panelId: 'writings', slug: parts[1] ? safeDecodeUriComponent(parts[1]) : null };
@@ -282,6 +286,10 @@ async function bootstrapNightCamp() {
         initialPage = 'bookshelf';
         activePanel = 'journal';
         activeWritingSlug = null;
+      } else if (panelId === 'journal' && slug === 'logbook') {
+        initialPage = 'logbook';
+        activePanel = 'journal';
+        activeWritingSlug = null;
       } else {
         initialPage = 'toc';
         activePanel = panelId === 'writings' ? 'writings' : 'journal';
@@ -297,6 +305,8 @@ async function bootstrapNightCamp() {
 
       if (updateHash) {
         if (initialPage === 'resume') setUrlHash('#resume');
+        else if (initialPage === 'bookshelf') setUrlHash('#journal/bookshelf');
+        else if (initialPage === 'logbook') setUrlHash('#journal/logbook');
         else if (initialPage.startsWith('writing:')) {
           setUrlHash(`#writings/${encodeURIComponent(slug)}`);
         } else {
@@ -324,6 +334,10 @@ async function bootstrapNightCamp() {
             activePanel = 'journal';
             activeWritingSlug = null;
             setUrlHash('#journal/bookshelf');
+          } else if (page.kind === 'logbook') {
+            activePanel = 'journal';
+            activeWritingSlug = null;
+            setUrlHash('#journal/logbook');
           } else {
             activePanel = 'journal';
             activeWritingSlug = null;
