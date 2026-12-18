@@ -272,7 +272,7 @@ The **Star chart** opens at Snoqualmie Pass, Washington (47.42° N, 121.41° W),
 `src/content/brightStars.json` contains 2,851 catalog entries through visual magnitude 5.5. Each row holds HIP ID, J2000 right ascension and declination in degrees, apparent visual magnitude, and B−V color index. Positions use precession and Greenwich mean sidereal time. The chart omits proper motion, atmospheric refraction, planets, and the Moon. The Milky Way glow follows the galactic equator. Meteor animations are decorative. Catalog sources are [XHIP, Anderson & Francis (2012)](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=V/137D) and the [D3-Celestial distribution](https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json). Its license is in `public/licenses/d3-celestial.txt`.
 
 - **`woodsSecrets`**: Array of treeline discoveries revealed by the 3D UV beam:
-  - `id`: unique lowercase identifier (e.g., `"dark-angels-watcher"`, `"custodes-sentinel"`, `"eyes-barred-owl"`)
+  - `id`: unique lowercase identifier (e.g., `"dark-angels-watcher"`, `"custodes-sentinel"`, `"eyes-snowy-owl"`)
   - `type`: `"dark_angels"`, `"custodes"`, `"eyes"`, or `"foxfire"`
   - `name`, `whisper` (short status-bar sighting text), `note` (field-note card text)
   - `bearingDeg` (`0–360`), `distance` (`8.5–11.5` along the inner treeline), `elevation` (height in meters: `0.0` for standing sentinels, `0.5–3.8` for ground/canopy critters, `0.15–0.2` for rootline foxfire)
@@ -281,13 +281,13 @@ The **Star chart** opens at Snoqualmie Pass, Washington (47.42° N, 121.41° W),
 
 ## 7. Upgrading & Swapping 3D Models (For You & Future AI / Codex Sessions)
 
-The clearing combines procedural Three.js models with locally hosted GLBs. The UV control loads hidden models on hover, keyboard focus, or activation. The two miniatures, fox, bobcat, and deer each have a lightweight campsite model and a more detailed field-note model. See [the model authoring guide](assets/models/README.md) for editable sources and rebuild instructions.
+The clearing combines procedural Three.js models with locally hosted GLBs. The UV control loads hidden models on hover, keyboard focus, or activation. The two miniatures, fox, mountain lion, tapir, and deer each have a lightweight campsite model and a more detailed field-note model. See [the model authoring guide](assets/models/README.md) for editable sources and rebuild instructions.
 
 - `url` selects the campsite GLB. Leave it empty to use the procedural fallback.
 - `detailUrl` optionally selects a matching higher-resolution GLB for the inspection view. It loads on first inspection. Remove this field when replacing a pair with a single file.
 - `useEyeBatch` enables the site’s blinking eye overlays for aligned animal sculpts. Set it to false for models with their own eyes. The bundled mammals use an eye-line pivot, the offsets in `src/scene/wildlife.js`, and a scale of 1.15.
 
-Click a revealed discovery to inspect its model in the field note. Drag or use the arrow keys to rotate it. Pinch, scroll or use the + and − buttons to zoom. Drag vertically to move up and down while zoomed in. Select the magnification readout to reset. The `eyes-rattlesnake` slot uses the snake’s eye line as its origin. Its built-in model includes the rock ledge, a moving rattle and a forked tongue. Reduced motion holds the pose still.
+Click a revealed discovery to inspect its model in the field note. Drag or use the arrow keys to rotate it. Pinch, scroll or use the + and − buttons to zoom. Drag vertically to move up and down while zoomed in. Select the magnification readout to reset. The `eyes-timber-rattlesnake` slot uses the snake’s eye line as its origin. Its built-in model includes the rock ledge, a moving rattle and a forked tongue. Reduced motion holds the pose still.
 
 ### Option A: Drop In Real `.glb` / `.gltf` 3D Assets *(Zero Code Edits!)*
 The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLoader.js`) driven by `public/content/models.json`.
@@ -309,7 +309,7 @@ The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLo
 
 **Supported Slots in `public/content/models.json`:**
 - **`props`**: `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
-- **`secrets`**: `dark-angels-watcher`, `custodes-sentinel`, `eyes-barred-owl`, `eyes-blacktail-deer`, `eyes-red-fox`, `eyes-coastal-bobcat`, `eyes-great-horned-owl`, `eyes-rattlesnake`
+- **`secrets`**: `dark-angels-watcher`, `custodes-sentinel`, `eyes-snowy-owl`, `eyes-blacktail-deer`, `eyes-red-fox`, `eyes-mountain-lion`, `eyes-red-tailed-hawk`, `eyes-harris-hawk`, `eyes-water-monitor`, `eyes-orange-salamander`, `eyes-tapir`, `eyes-timber-rattlesnake`
 
 **Asset Conventions & Budgets:**
 - **Format:** Single binary `.glb` with embedded PBR textures (`MeshStandardMaterial`).
@@ -326,7 +326,7 @@ If you want Codex or another AI assistant to sculpt higher-detail procedural mes
 | Pine trees, forest floor, clearing terrain, ferns, fireflies | `src/scene/environment.js` | `CampEnvironment` |
 | Handheld UV flashlight body, volumetric beam cone, dual-ring UV SpotLights | `src/scene/uvSystem.js` | `UvSystem`, `createFlashlightBodyGeometry` |
 | Miniature fallbacks, eye overlays, foxfire mushrooms | `src/scene/easterEggs.js` | `buildDarkAngelsGeometry`, `buildCustodesGeometry`, `_buildBatchedEyes`, `_buildBatchedFoxfire` |
-| Owls, snake, procedural mammal fallbacks | `src/scene/wildlife.js`, `src/scene/rattlesnake.js` | `buildWildlifeGeometry`, `rattlesnake` |
+| Wildlife and procedural mammal fallbacks | `src/scene/wildlife.js`, `src/scene/groundWildlife.js`, `src/scene/rattlesnake.js` | `buildWildlifeGeometry`, `groundWildlife`, `rattlesnake` |
 | Stars, UV constellations, random shooting stars | `src/scene/sky.js` | `SkySystem` |
 | Procedural bark, canvas, stone, leather, topo parchment & d20 number textures | `src/scene/textures.js` | `createCampTextures` |
 | Global ambient lighting, fog density/color, stoked/smolder atmosphere transitions | `src/scene/SceneManager.js` | `SceneManager.updateFireAtmosphere` |

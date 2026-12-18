@@ -949,7 +949,7 @@ function buildStoneTextures() {
 }
 
 /**
- * Radial soft-glow sprite for fire embers, fireflies, lantern halo, and campfire core.
+ * Radial soft-glow sprite for fire embers, drifting motes, lantern halo, and campfire core.
  */
 function buildGlowSprite() {
   const size = 128;

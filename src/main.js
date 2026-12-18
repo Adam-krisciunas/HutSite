@@ -658,7 +658,7 @@ async function bootstrapNightCamp() {
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
     textures = createCampTextures();
-    environment = new CampEnvironment(sceneManager.scene, textures);
+    environment = new CampEnvironment(sceneManager.scene, textures, content.secrets?.woodsSecrets);
     campfire = new CampfireSystem(sceneManager.scene, textures, renderOpts);
     props = new CampProps(sceneManager.scene, textures, renderOpts);
     uvSystem = new UvSystem(sceneManager.scene, sceneManager.camera, renderOpts);

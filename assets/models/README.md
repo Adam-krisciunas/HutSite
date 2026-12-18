@@ -1,13 +1,14 @@
 # Building the campsite sculpts
 
-The site ships the finished GLBs. The authoring tools are optional. Run the examples from the repository root. The Blender files preserve separate parts, named collections, and editable modifiers. The three mammals come from a signed distance field, colored after smoothing and simplification.
+The site ships the finished GLBs. The authoring tools are optional. Run the examples from the repository root. The Blender files preserve separate parts, named collections, and editable modifiers. The four mammals come from a signed distance field, colored after smoothing and simplification.
 
 | Sculpt | Triangles in camp | Triangles in a field note |
 | --- | ---: | ---: |
 | Inner Circle Companion | 19,903 | 85,182 |
 | Custodian | 17,673 | 86,000 |
 | Black-tailed deer | 10,735 | 39,780 |
-| Bobcat | 9,926 | 36,780 |
+| Mountain lion | 9,450 | 35,020 |
+| Malayan tapir | 8,888 | 32,920 |
 | Red fox | 9,448 | 35,020 |
 
 ## Rebuild
@@ -32,6 +33,6 @@ Verify with `npm run sync && npm run build`. In the UV beam, check the eyes from
 These links document the shapes and markings studied for the designs. All geometry and textures are made for the site. No reference photographs are bundled.
 
 - Games Workshop’s [Inner Circle Companions](https://www.warhammer.com/en-US/shop/dark-angels-inner-circle-companions-2024) and [Custodian Wardens](https://www.warhammer.com/en-US/shop/Adeptus-Custodes-Custodian-Wardens-2018) informed the robes, cowl, crest, trim, and posture. The Companion carries a lantern and a votive seal for this campsite.
-- [Red fox](https://en.wikipedia.org/wiki/Red_fox), [bobcat](https://en.wikipedia.org/wiki/Bobcat), and [black-tailed deer](https://en.wikipedia.org/wiki/Black-tailed_deer) photographs guided the legs, tails, ear silhouettes, coats, and antlers.
-- [Barred owl](https://en.wikipedia.org/wiki/Barred_owl), [great horned owl](https://en.wikipedia.org/wiki/Great_horned_owl), [Northern Pacific rattlesnake](https://en.wikipedia.org/wiki/Crotalus_oreganus), and [Mycena](https://en.wikipedia.org/wiki/Mycena) informed the procedural wildlife in `src/scene/`.
+- [Red fox](https://en.wikipedia.org/wiki/Red_fox), and [black-tailed deer](https://en.wikipedia.org/wiki/Black-tailed_deer) photographs guided the legs, tails, ear silhouettes, coats, and antlers.
+- The snowy owl and two hawks share a perch. The orange salamander (a red eft) and Asian water monitor use curved spines with markings that follow each bend. The timber rattlesnake uses a separate coil shader. These six models live in `src/scene/` and need no GLB export.
 - [Douglas fir](https://en.wikipedia.org/wiki/Pseudotsuga_menziesii), [western sword fern](https://en.wikipedia.org/wiki/Polystichum_munitum), [tent profiles](https://en.wikipedia.org/wiki/Tent), [lantern](https://en.wikipedia.org/wiki/Lantern), [flashlight](https://en.wikipedia.org/wiki/Flashlight), [bookbinding](https://en.wikipedia.org/wiki/Bookbinding), [compass](https://en.wikipedia.org/wiki/Compass), [topographic map](https://en.wikipedia.org/wiki/Topographic_map), [icosahedron](https://en.wikipedia.org/wiki/Icosahedron), [tree stump](https://en.wikipedia.org/wiki/Tree_stump), [firewood](https://en.wikipedia.org/wiki/Firewood) and [campfire](https://en.wikipedia.org/wiki/Campfire) guided the clearing.

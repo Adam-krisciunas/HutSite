@@ -91,7 +91,7 @@ function buildPineCanopy() {
 }
 
 export class CampEnvironment {
-  constructor(scene, textures = null) {
+  constructor(scene, textures = null, secrets = []) {
     this.scene = scene;
     this._ownsTextures = !textures;
     this.textures = textures || createCampTextures();
@@ -101,18 +101,18 @@ export class CampEnvironment {
     this.scene.add(this.group);
 
     this._disposables = [];
-    this._fireflyBase = null;
-    this._fireflySeeds = null;
-    this._fireflyPoints = null;
-    this._fireflyCount = 56;
+    this._moteBase = null;
+    this._moteSeeds = null;
+    this._motePoints = null;
+    this._moteCount = 56;
 
     this._buildGround();
-    this._buildForestPines();
+    this._buildForestPines(secrets);
     this._buildMountainRidge();
     this._buildScatteredRocks();
-    this._buildFernTufts();
+    this._buildFernTufts(secrets);
     this._buildGrass();
-    this._buildFireflies();
+    this._buildMotes();
   }
 
   _track(obj) {
@@ -183,21 +183,13 @@ export class CampEnvironment {
     this._track(mat);
   }
 
-  _buildForestPines() {
+  _buildForestPines(secrets) {
     // Bearings (0° = North = -Z, clockwise toward East = +X) where M3 places woods easter eggs.
     // Keep clean viewing corridors at r = 9.5..13.5 while flanking them naturally with pine trunks.
-    const alcoveBearings = [
-      { deg: 348, halfWidth: 7.5 }, // Dark Angels sentinel
-      { deg: 22, halfWidth: 7.5 },  // Adeptus Custodes guardian
-      { deg: 52, halfWidth: 6.0 },  // Barred owl
-      { deg: 105, halfWidth: 6.5 }, // Black-tailed deer
-      { deg: 162, halfWidth: 6.0 }, // Red fox
-      { deg: 248, halfWidth: 6.5 }, // Coastal bobcat
-      { deg: 280, halfWidth: 6.0 }, // Great horned owl
-      { deg: 6, halfWidth: 4.5 },   // Foxfire north roots
-      { deg: 84, halfWidth: 4.5 },  // Foxfire east hollow
-      { deg: 215, halfWidth: 4.5 }, // Foxfire west fern
-    ];
+    const alcoveBearings = secrets.map(({ type, bearingDeg }) => ({
+      deg: Number(bearingDeg),
+      halfWidth: type === 'foxfire' ? 4.5 : type === 'eyes' ? 6.5 : 7.5,
+    }));
 
     const rng = createRng(409611);
     const placements = [];
@@ -572,7 +564,12 @@ export class CampEnvironment {
     this._track(rockMat);
   }
 
-  _buildFernTufts() {
+  _buildFernTufts(secrets) {
+    // Keep low ground cover around the animals' feet without masking their faces.
+    const wildlife = secrets.filter(s => s.type === 'eyes' && s.elevation < 2).map(s => {
+      const angle = THREE.MathUtils.degToRad(s.bearingDeg);
+      return [s.distance * Math.sin(angle), -s.distance * Math.cos(angle)];
+    });
     const rng = createRng(637189);
     // Build a 6-frond radial sword-fern tuft merged into a single geometry
     const fronds = [];
@@ -618,7 +615,8 @@ export class CampEnvironment {
       const x = Math.cos(ang) * r;
       const z = Math.sin(ang) * r;
       const y = getTerrainHeight(x, z);
-      const sc = 0.75 + rng() * 0.85;
+      const nearAnimal = wildlife.some(([ax, az]) => Math.hypot(x - ax, z - az) < 2.4);
+      const sc = (0.75 + rng() * 0.85) * (nearAnimal ? 0.38 : 1);
 
       dummy.position.set(x, y - 0.03, z);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
@@ -676,16 +674,15 @@ export class CampEnvironment {
     this._track(meadow);
   }
 
-  _buildFireflies() {
+  _buildMotes() {
     const rng = createRng(774123);
-    const count = this._fireflyCount;
-    const positions = new Float32Array(count * 3);
+    const count = this._moteCount;
     const colors = new Float32Array(count * 3);
     const base = new Float32Array(count * 3);
-    const seeds = new Float32Array(count * 4);
+    const seeds = new Float32Array(count * 3);
 
     const warmGold = new THREE.Color(0xf6df82);
-    const softLime = new THREE.Color(0xc8ec78);
+    const moonlight = new THREE.Color(0xd3e5ff);
     const tmp = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
@@ -699,30 +696,25 @@ export class CampEnvironment {
       base[i * 3 + 1] = y;
       base[i * 3 + 2] = z;
 
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
+      seeds[i * 3] = rng() * Math.PI * 2;     // phase
+      seeds[i * 3 + 1] = 0.16 + rng() * 0.28; // drift speed
+      seeds[i * 3 + 2] = 0.25 + rng() * 0.45; // orbit radius
 
-      seeds[i * 4] = rng() * Math.PI * 2;     // phase
-      seeds[i * 4 + 1] = 0.45 + rng() * 0.65; // drift speed
-      seeds[i * 4 + 2] = 0.25 + rng() * 0.45; // orbit radius
-      seeds[i * 4 + 3] = 0.7 + rng() * 1.4;   // blink speed
-
-      tmp.copy(warmGold).lerp(softLime, rng() * 0.55);
+      tmp.copy(warmGold).lerp(moonlight, rng() * 0.55);
       colors[i * 3] = tmp.r;
       colors[i * 3 + 1] = tmp.g;
       colors[i * 3 + 2] = tmp.b;
     }
 
     const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
     geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
       map: this.textures.glowSprite,
-      size: 0.125,
+      size: 0.083,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.59,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       vertexColors: true,
@@ -730,34 +722,32 @@ export class CampEnvironment {
     });
 
     const points = new THREE.Points(geom, mat);
-    points.name = 'clearing-fireflies';
+    points.name = 'clearing-motes';
     this.group.add(points);
 
-    this._fireflyBase = base;
-    this._fireflySeeds = seeds;
-    this._fireflyPoints = points;
+    this._moteBase = base;
+    this._moteSeeds = seeds;
+    this._motePoints = points;
     this._track(geom);
     this._track(mat);
   }
 
   update(_dt, elapsed, quality = 'auto') {
-    if (!this._fireflyPoints) return;
+    if (!this._motePoints) return;
 
-    const geom = this._fireflyPoints.geometry;
+    const geom = this._motePoints.geometry;
     const pos = geom.attributes.position;
-    const col = geom.attributes.color;
-    const activeCount = quality === 'eco' ? Math.floor(this._fireflyCount * 0.5) : this._fireflyCount;
+    const activeCount = quality === 'eco' ? Math.floor(this._moteCount * 0.5) : this._moteCount;
     geom.setDrawRange(0, activeCount);
 
     for (let i = 0; i < activeCount; i++) {
-      const bx = this._fireflyBase[i * 3];
-      const by = this._fireflyBase[i * 3 + 1];
-      const bz = this._fireflyBase[i * 3 + 2];
+      const bx = this._moteBase[i * 3];
+      const by = this._moteBase[i * 3 + 1];
+      const bz = this._moteBase[i * 3 + 2];
 
-      const phase = this._fireflySeeds[i * 4];
-      const speed = this._fireflySeeds[i * 4 + 1];
-      const amp = this._fireflySeeds[i * 4 + 2];
-      const blink = this._fireflySeeds[i * 4 + 3];
+      const phase = this._moteSeeds[i * 3];
+      const speed = this._moteSeeds[i * 3 + 1];
+      const amp = this._moteSeeds[i * 3 + 2];
 
       const t = elapsed * speed + phase;
       pos.setXYZ(
@@ -766,14 +756,9 @@ export class CampEnvironment {
         by + Math.sin(t * 1.4 + phase) * 0.24,
         bz + Math.cos(t * 0.85) * amp
       );
-
-      // Gentle breathing glow pulse
-      const pulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * blink + phase * 2.1), 2.0);
-      col.setXYZ(i, 0.94 * pulse, 0.88 * pulse, 0.46 * pulse);
     }
 
     pos.needsUpdate = true;
-    col.needsUpdate = true;
   }
 
   dispose() {

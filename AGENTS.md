@@ -31,7 +31,7 @@ python3 tests/e2e/run_e2e.py --tier 4   # Run 11 end-to-end Playwright WebGL2 jo
 - `public/content/resume.json` — Work experience, education, skills, and bookshelf (opened via the **Leather Journal**).
 - `public/content/projects.json` — Interactive **Topo Map** pins.
 - `public/content/dice.json` — 20 entries for the **3D d20 Campfire Oracle** (`roll` 1–20).
-- `public/content/secrets.json` — 5 UV sky constellations + 11 treeline UV secrets (Dark Angels, Custodes, 6 woodland critters, 3 foxfire clusters).
+- `public/content/secrets.json` — 5 UV sky constellations + 15 treeline UV secrets (Dark Angels, Custodes, 10 critters, 3 foxfire clusters).
 - `public/content/models.json` + `public/models/` — Optional drop-in `.glb` / `.gltf` 3D model override manifest (empty URLs fall back cleanly to procedural Three.js models).
 - `public/content/writings/*.md` — Markdown essays with YAML frontmatter; run `npm run sync` to update `index.json`.
 - `public/images/` — Local SVG/image assets referenced via `./images/<filename>`.
@@ -42,9 +42,9 @@ python3 tests/e2e/run_e2e.py --tier 4   # Run 11 end-to-end Playwright WebGL2 jo
 - `src/scene/props.js` — Clickable 3D props: A-frame **Tent** (`prop-tent`), cedar log (`prop-cedar-log`), **Leather Journal** (`prop-journal`), resting **UV Flashlight** (`flashlight-mesh-group`), cedar stump with leather **Dice Tray & numbered 3D d20** (`prop-dice`), and boulder with folded **Topo Map & compass** (`prop-map`).
 - `src/scene/uvSystem.js` — Handheld camera-mounted 3D UV flashlight, `12.5m` volumetric beam cone, high-power dual-ring UV `SpotLight`s (wide spill + tight core hotspot), and shared `uvUniforms`.
 - `src/scene/sky.js` — observer-relative Hipparcos stars, UV-connected constellations, and randomized shooting stars.
-- `src/scene/easterEggs.js` — Sculpted 3D **Dark Angels Veteran**, **Adeptus Custodes Guardian**, sculpted 3D **woodland critters** (Barred Owl, Great Horned Owl, antlered Black-Tailed Deer, Red Fox, Coastal Bobcat, Northern Pacific Rattlesnake) with species-specific eyes, and foxfire mushroom clusters. Uses flashlight-aligned UV reveal shader + `attachCustomModel()` hook.
+- `src/scene/easterEggs.js` — Sculpted 3D **Dark Angels Veteran**, **Adeptus Custodes Guardian**, sculpted 3D **woodland critters** (Harris’s Hawk, Snowy Owl, Red-tailed Hawk, Tapir, Orange Salamander, Water Monitor, Mountain Lion, Red Fox, Timber Rattlesnake, Black-tailed Deer) with species-specific eyes, and foxfire mushroom clusters. Uses flashlight-aligned UV reveal shader + `attachCustomModel()` hook.
 - `src/scene/modelLoader.js` — Three.js `GLTFLoader` pipeline reading `public/content/models.json` to swap procedural meshes for custom `.glb` models while preserving hitboxes, flames, and UV reveals.
-- `src/scene/environment.js` & `src/scene/textures.js` — Clearing terrain, pine treeline, ferns, fireflies, and procedural canvas textures.
+- `src/scene/environment.js` & `src/scene/textures.js` — Clearing terrain, pine treeline, ferns, drifting motes, and procedural canvas textures.
 
 ### Interaction, Content & UI (`src/interaction/`, `src/content/`, `src/ui/`, `src/styles/`)
 - `src/interaction/CameraRig.js` — Mouse/touch 360° look-around, scroll/pinch dolly zoom, and smooth prop focus presets.
