@@ -14,6 +14,7 @@ import { CampfireSystem } from './scene/campfire.js';
 import { CampProps } from './scene/props.js';
 import { UvSystem, uvUniforms } from './scene/uvSystem.js';
 import { initStarChart } from './ui/starChart.js';
+import { SkyLabels } from './ui/skyLabels.js';
 import { SkySystem } from './scene/sky.js';
 import { EasterEggsSystem } from './scene/easterEggs.js';
 import { loadCustomModels } from './scene/modelLoader.js';
@@ -659,6 +660,7 @@ async function bootstrapNightCamp() {
     props.attachUvUniforms(uvUniforms);
 
     sky = new SkySystem(sceneManager.scene, content.secrets?.constellations || [], uvUniforms);
+    const skyLabels = new SkyLabels(document.getElementById('sky-labels'));
     easterEggs = new EasterEggsSystem(
       sceneManager.scene,
       content.secrets?.woodsSecrets || [],
@@ -746,6 +748,7 @@ async function bootstrapNightCamp() {
       uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.group.position.copy(sceneManager.camera.position);
       sky.update(dt, elapsed, uvUniforms, reduced);
+      skyLabels.update(sky.constellations, sceneManager.camera);
       easterEggs.update(dt, elapsed, uvUniforms, reduced);
     };
 

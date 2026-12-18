@@ -36,62 +36,6 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * Creates a crisp offscreen canvas texture for a constellation title sprite.
- * Falls back cleanly when running in a headless Node environment without DOM.
- */
-function createConstellationLabelTexture(name, subtitle) {
-  if (typeof document === 'undefined') {
-    const data = new Uint8Array([255, 255, 255, 0]);
-    const tex = new THREE.DataTexture(data, 1, 1);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    const fallback = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1);
-    fallback.needsUpdate = true;
-    return fallback;
-  }
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Subtle translucent backdrop pill glow
-  const grad = ctx.createRadialGradient(256, 64, 10, 256, 64, 215);
-  grad.addColorStop(0, 'rgba(30, 18, 62, 0.52)');
-  grad.addColorStop(0.65, 'rgba(18, 12, 42, 0.22)');
-  grad.addColorStop(1, 'rgba(10, 8, 24, 0.0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // Constellation title
-  ctx.font = '600 28px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = 'rgba(235, 224, 255, 0.96)';
-  ctx.shadowColor = 'rgba(139, 92, 246, 0.85)';
-  ctx.shadowBlur = 12;
-  ctx.fillText(name || '', 256, 52);
-
-  // Subtitle
-  if (subtitle) {
-    ctx.shadowBlur = 6;
-    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(167, 216, 255, 0.86)';
-    ctx.fillText(subtitle.toUpperCase(), 256, 86);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-/**
  * 3D Night Sky, Unified Starfield, UV-Revealed Constellations, and Random Shooting Stars.
  */
 export class SkySystem {
@@ -123,8 +67,6 @@ export class SkySystem {
     this._constellations = [];
     this._constellationCoords = new Map();
     this._constellationCenters = new Map();
-    this._labelSprites = [];
-    this._labelTextures = [];
 
     // Reusable scratch vectors
     this._tmpVec = new THREE.Vector3();
@@ -264,7 +206,7 @@ export class SkySystem {
       center.normalize().multiplyScalar(SKY_STAR_RADIUS);
       const edges = item.edges.filter(([a, b]) => coords[a] && coords[b]);
       this._constellations.push({
-        ...item, coords, starVectors, center, edges, reveal: 0, sprite: null,
+        ...item, coords, starVectors, center, edges, reveal: 0,
         edgeVertexStart: totalEdgeVerts, edgeVertexCount: edges.length * 2,
       });
       this._constellationCoords.set(item.id, visible);
@@ -385,31 +327,6 @@ export class SkySystem {
         lineCoords[vCursor] = 1.0;
         vCursor++;
       }
-
-      // Subtle canvas-textured constellation title sprite positioned just below centroid
-      const labelTex = createConstellationLabelTexture(c.name, c.subtitle);
-      this._labelTextures.push(labelTex);
-      const spriteMat = new THREE.SpriteMaterial({
-        map: labelTex,
-        transparent: true,
-        opacity: 0.0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const sprite = new THREE.Sprite(spriteMat);
-      sprite.name = `constellation-label-${c.id}`;
-      // Place slightly closer on sky dome and shifted slightly down in elevation
-      const labelPos = c.center.clone().multiplyScalar(74.0 / SKY_STAR_RADIUS);
-      labelPos.y = Math.max(labelPos.y - 7.0, 8.0);
-      sprite.position.copy(labelPos);
-      sprite.scale.set(22, 5.5, 1);
-      sprite.visible = false;
-      sprite.frustumCulled = false;
-      sprite.renderOrder = -2;
-      this.group.add(sprite);
-
-      c.sprite = sprite;
-      this._labelSprites.push(sprite);
     }
 
     this._lineGeometry = new THREE.BufferGeometry();
@@ -788,14 +705,6 @@ export class SkySystem {
           revealArr[vi] = nextReveal;
         }
       }
-
-      if (c.sprite) {
-        const showLabel = nextReveal > 0.015;
-        c.sprite.visible = showLabel;
-        if (showLabel) {
-          c.sprite.material.opacity = nextReveal * 0.92;
-        }
-      }
     }
 
     if (revealsDirty) {
@@ -829,6 +738,10 @@ export class SkySystem {
     if (anyActive || this._meteorMesh.visible) {
       this._syncShootingStarGeometry();
     }
+  }
+
+  get constellations() {
+    return this._constellations;
   }
 
   getConstellationRevealStates() {
@@ -871,14 +784,5 @@ export class SkySystem {
     this._lineMaterial.dispose();
     this._meteorGeometry.dispose();
     this._meteorMaterial.dispose();
-
-    for (const sprite of this._labelSprites) {
-      sprite.material.dispose();
-    }
-    for (const tex of this._labelTextures) {
-      tex.dispose();
-    }
-    this._labelSprites.length = 0;
-    this._labelTextures.length = 0;
   }
 }

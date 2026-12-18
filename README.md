@@ -82,6 +82,7 @@ night-camp/
 - **Star chart** — Start at Baldy Mountain on a winter night. Select **My location now** for local bearings at the current UTC time, or set a city, coordinates and UTC manually. The chart is a snapshot. The mountain and trees stay in place.
 - **Sharing** — Use `#journal`, `#writings/<slug>`, `#map`, `#map/topo`, `#personal`, `#resume`, or `#dice`. Browser Back retraces page turns. Close returns to camp.
 - **Keyboard shortcuts**:
+  - **Menu** in the upper left or `M` — Show or hide the navigation and camp controls. The clearing opens with both tucked away.
   - `U` — Pick up or holster the UV flashlight
   - `F` — Cycle campfire intensity
   - `R` — Roll the d20

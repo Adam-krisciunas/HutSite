@@ -33,7 +33,38 @@
   transition: background .18s, color .18s;
 }
 .nav-brand-btn { gap: 13px; text-align: left; padding: 0; }
-.camp-mark { width: 52px; color: var(--brass); }
+/* The same corner stays available when both rows of controls are folded away. */
+.camp-brand-group { display: flex; gap: 12px; align-items: center; justify-self: start; }
+#menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 9px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: var(--rim);
+  border-radius: 24px;
+  background: var(--glass);
+  color: #fbf3e1;
+  font: 500 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+#menu-toggle:hover { background: #263432; }
+#menu-toggle .camp-mark { width: 30px; color: var(--brass); }
+#menu-toggle[aria-expanded="false"] { padding: 0 16px 0 10px; }
+#menu-toggle[aria-expanded="true"] :is(.camp-mark, span),
+.camp-quiet #menu-toggle .menu-close,
+.camp-quiet :is(.nav-brand, .nav-links, .nav-controls),
+.camp-quiet .hud-bottom > :not(#whisper-bar) { display: none; }
+.camp-quiet #top-nav, .camp-quiet .hud-bottom { background: none; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.camp-quiet) :is(.nav-brand, .nav-links, .nav-controls, .hud-bottom) {
+    animation: show-controls .18s ease-out;
+  }
+  @keyframes show-controls { from { opacity: 0; } }
+}
 .brand-copy { display: grid; gap: 6px; }
 .brand-moniker { font: 500 clamp(21px, 1.85vw, 30px)/1 var(--font-serif); }
 .brand-sub, #heading {
@@ -86,7 +117,6 @@
 @media (max-width: 1120px) {
   .nav-pill { padding-inline: 11px; gap: 6px; font-size: 13px; }
   .nav-brand-btn { gap: 9px; }
-  .camp-mark { width: 42px; }
   .nav-controls { gap: 5px; }
   #btn-quality .camp-icon { display: none; }
 }
@@ -103,15 +133,16 @@
 @media (max-width: 530px) {
   .brand-moniker { font-size: 19px; }
   .brand-sub { font-size: 9px; }
-  .camp-mark { width: 36px; }
+  .camp-brand-group { gap: 8px; }
   .nav-controls summary span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   #btn-quality { padding: 0; font-size: 12px; }
   .nav-controls summary { padding: 0; }
 }
 @media (max-width: 360px) {
-  .camp-mark { display: none; }
+  .brand-sub { letter-spacing: .08em; }
+  .nav-controls { gap: 2px; }
   #top-nav { padding-inline: 9px; }
-  .brand-moniker { font-size: 17px; }
+  .brand-moniker { font-size: min(4.7vw, 17px); }
 }
 @media (max-height: 510px) {
   .hud-bottom { padding-block: 6px; }
@@ -358,3 +389,37 @@ body[data-fire-state="smolder"]:not(.uv-active) .hud-bottom:hover {
   margin: 0 0 .55rem !important;
 }
 @media print { .star-chart { display: none; } }
+
+/* Screen-space type stays sharp at every render quality and above the canopy. */
+#sky-labels {
+  position: fixed;
+  inset: calc(var(--nav-height) + var(--safe-top) + 6px) 12px calc(88px + var(--safe-bottom));
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.camp-quiet #sky-labels { inset-block: calc(12px + var(--safe-top)) calc(12px + var(--safe-bottom)); }
+body:has(#top-nav[inert]) #sky-labels { visibility: hidden; }
+.sky-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 8px 16px;
+  border: 1px solid #efdaaf55;
+  border-radius: 10px;
+  background: #0a142ae8;
+  color: #fff9e9;
+  box-shadow: 0 3px 14px #02071b40;
+  text-align: center;
+  white-space: nowrap;
+  font: 600 18px/1.15 var(--font-serif);
+}
+.sky-label span {
+  display: block;
+  margin-top: 4px;
+  color: var(--brass);
+  font: 11px/1.2 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}

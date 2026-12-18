@@ -1,4 +1,4 @@
-"""Tier 1 E2E Tests — Feature Coverage (110 tests: 5 per feature x F1–F22).
+"""Tier 1 E2E Tests — Feature Coverage (F1–F22).
 
 Strict opaque-box discipline:
 - Zero imports from src/**.
@@ -1382,7 +1382,7 @@ def test_t1_f18_5_stats_schema_complete_and_valid(ctx: TestContext) -> None:
 
 
 # ===========================================================================
-# F19 — Accessibility, Keyboard Nav & WebGL Fallback (5 tests)
+# F19 — Accessibility, Keyboard Nav & WebGL Fallback
 # ===========================================================================
 
 
@@ -1459,6 +1459,39 @@ def test_t1_f19_4_keyboard_arrows_wasd_rotate_camera(ctx: TestContext) -> None:
     cam1 = get_state(page)["camera"]
     assert angular_diff_deg(cam1["yawDeg"], yaw0) > 1.5, f"ArrowRight did not rotate yaw: {yaw0:.2f} -> {cam1['yawDeg']:.2f}"
     assert abs(float(cam1["pitchDeg"]) - pitch0) > 1.0, f"ArrowUp did not rotate pitch: {pitch0:.2f} -> {cam1['pitchDeg']:.2f}"
+
+
+def test_t1_f19_6_quiet_camp_and_sky_labels(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, expand_menu=False
+    ) as (page, _tracker):
+        toggle = page.locator("#menu-toggle")
+        dock = page.locator("#mobile-dock")
+        assert toggle.get_attribute("aria-expanded") == "false"
+        assert dock.is_hidden() and page.locator("#camp-tools").is_hidden()
+        toggle.tap()
+        assert dock.is_visible() and page.locator("#camp-tools").is_visible()
+        page.locator('[data-dock-action="uv"]').tap()
+        page.keyboard.press("m")
+        assert dock.is_hidden() and get_state(page)["uvActive"]
+        for cid in ("little-dipper", "big-dipper"):
+            aim_uv_at_target(page, "constellation", cid, min_reveal=0.5, timeout=6)
+            label = page.locator(f'.sky-label[data-constellation="{cid}"]')
+            box = label.bounding_box()
+            assert box and 0 <= box["x"] <= 390 - box["width"]
+            assert 0 <= box["y"] <= 844 - box["height"]
+            assert label.evaluate("el => getComputedStyle(el).opacity") == "1"
+
+        page.keyboard.press("m")
+        page.locator("#star-chart summary").tap()
+        page.locator("#chart-city").press("m")
+        assert toggle.get_attribute("aria-expanded") == "true"
+        page.locator('[name="latitude"]').fill("-80")
+        page.locator('#chart-form button[type="submit"]').tap()
+        page.wait_for_function("() => !document.querySelector('[data-constellation=little-dipper]')")
+        toggle.tap()
+        assert not page.locator("#star-chart").evaluate("el => el.open")
+        assert dock.is_hidden()
 
 
 def test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable(ctx: TestContext) -> None:
@@ -1856,6 +1889,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_3", 1, ("F19",), "Esc closes open modal & restores focus outside dialog", test_t1_f19_3_esc_closes_modal_and_restores_focus, "desktop"),
         TestCase("T1_F19_4", 1, ("F19",), "Keyboard Arrow keys rotate camera when no modal is open", test_t1_f19_4_keyboard_arrows_wasd_rotate_camera, "desktop"),
         TestCase("T1_F19_5", 1, ("F19",), "WebGL-disabled fallback keeps all content panels reachable", test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable, "fresh", expect_errors=True),
+        TestCase("T1_F19_6", 1, ("F19", "F12"), "Quiet camp menu, UV captions and observer changes", test_t1_f19_6_quiet_camp_and_sky_labels, "fresh"),
         # F20
         TestCase("T1_F20_1", 1, ("F20",), "All 6 dist/content JSONs return HTTP 200 & valid schema", test_t1_f20_1_all_content_jsons_http_200_and_valid_schema, "static"),
         TestCase("T1_F20_2", 1, ("F20",), "writings/index.json matches .md files newest-first", test_t1_f20_2_writings_index_matches_md_files_newest_first, "static"),

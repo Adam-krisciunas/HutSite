@@ -27,6 +27,7 @@ export class HudController {
 
     this.heading = document.getElementById('heading');
     this.needle = document.getElementById('north-needle');
+    this.menuToggle = document.getElementById('menu-toggle');
     this.navHome = document.getElementById('nav-home');
     this.btnUv = document.getElementById('btn-uv');
     this.btnAudio = document.getElementById('btn-audio');
@@ -53,7 +54,26 @@ export class HudController {
     this._listeners.push(() => el.removeEventListener(event, handler));
   }
 
+  _toggleMenu() {
+    const open = !document.body.classList.toggle('camp-quiet');
+    const action = open ? 'Hide camp menu' : 'Show camp menu';
+    this.menuToggle.setAttribute('aria-expanded', String(open));
+    this.menuToggle.setAttribute('aria-label', action);
+    this.menuToggle.title = action + ' (M)';
+    if (!open) document.getElementById('star-chart').open = false;
+    this.menuToggle.focus({ preventScroll: true });
+  }
+
   _bindEvents() {
+    this._listen(this.menuToggle, 'click', () => this._toggleMenu());
+    this._listen(window, 'keydown', (event) => {
+      if (event.code !== 'KeyM' || event.repeat || event.defaultPrevented ||
+          event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+          event.target.isContentEditable || event.target.matches?.('input, select, textarea') ||
+          this.menuToggle.closest('[inert]')) return;
+      event.preventDefault();
+      this._toggleMenu();
+    });
     this._listen(this.navHome, 'click', () => this._onHome());
 
     for (const [panelId, elId] of Object.entries(NAV_ID_BY_PANEL)) {
