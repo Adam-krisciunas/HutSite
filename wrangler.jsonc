@@ -1,0 +1,22 @@
+{
+  "name": "hutsite",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  }
+  // Once you create a KV namespace in Cloudflare Dashboard
+  // (Storage & Databases -> Workers KV -> Create namespace),
+  // uncomment the block below and paste its 32-character ID so
+  // the shared Trail Logbook stays bound across every Git deploy:
+  //
+  // ,
+  // "kv_namespaces": [
+  //   {
+  //     "binding": "LOGBOOK_KV",
+  //     "id": "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+  //   }
+  // ]
+}

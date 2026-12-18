@@ -5,6 +5,7 @@ import {
   onRequestGet,
   onRequestPost,
 } from '../functions/api/logbook.js';
+import worker from '../worker/index.js';
 
 function createMemoryKv() {
   const store = new Map();
@@ -132,4 +133,46 @@ test('DELETE requires matching LOGBOOK_ADMIN_KEY and removes entry by id', async
   assert.equal(okDel.status, 200);
   const delBody = await okDel.json();
   assert.equal(delBody.entries.length, 0);
+});
+
+test('Cloudflare Worker entrypoint routes /api/logbook and delegates other paths to ASSETS', async () => {
+  const kv = createMemoryKv();
+  let assetCalled = false;
+  const env = {
+    LOGBOOK_KV: kv,
+    ASSETS: {
+      async fetch(req) {
+        assetCalled = true;
+        return new Response(`asset:${new URL(req.url).pathname}`, { status: 200 });
+      },
+    },
+  };
+
+  const postRes = await worker.fetch(
+    new Request('https://camp.test/api/logbook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.20' },
+      body: JSON.stringify({ name: 'Taylor', from: 'Zion, UT', message: 'Great stars tonight.' }),
+    }),
+    env,
+    {}
+  );
+  assert.equal(postRes.status, 201);
+
+  const getRes = await worker.fetch(new Request('https://camp.test/api/logbook'), env, {});
+  assert.equal(getRes.status, 200);
+  const getBody = await getRes.json();
+  assert.equal(getBody.entries.length, 1);
+  assert.equal(getBody.entries[0].name, 'Taylor');
+
+  const putRes = await worker.fetch(
+    new Request('https://camp.test/api/logbook', { method: 'PUT' }),
+    env,
+    {}
+  );
+  assert.equal(putRes.status, 405);
+
+  const assetRes = await worker.fetch(new Request('https://camp.test/index.html'), env, {});
+  assert.equal(assetCalled, true);
+  assert.equal(await assetRes.text(), 'asset:/index.html');
 });

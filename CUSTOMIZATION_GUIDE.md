@@ -379,14 +379,12 @@ Avoid registrars that bait with a cheap year-1 promo and triple renewal prices l
    - **Build output directory:** `dist`
 4. Click **Save and Deploy**. Every time you push an edited JSON file, new essay, or image, Cloudflare rebuilds and publishes automatically in under a minute.
 5. **Connect your domain:** Open your Pages project → **Custom domains → Set up a custom domain**, enter `yourdomain.com`. If registered on Cloudflare, DNS & HTTPS configure automatically in one click.
-6. **Enable the Shared Trail Logbook (free Cloudflare KV):**
-   The Journal includes a shared **Trail Logbook** powered by `functions/api/logbook.js`. To make visitors' notes stick across browsers and devices:
-   - In Cloudflare Dashboard, go to **Storage & Databases → Workers KV → Create a namespace** and name it `LOGBOOK_KV`.
-   - Open your Pages project → **Settings → Bindings → Add → KV namespace**:
-     - **Variable name:** `LOGBOOK_KV` *(exact spelling)*
-     - **KV namespace:** select `LOGBOOK_KV`
-   - Save and trigger one redeploy (or push any commit). The Logbook badge in the Field Journal will switch to **Shared Register · Live** and every visitor's signed note will persist globally.
-   - *(Optional moderation)* Add an encrypted Environment Variable named `LOGBOOK_ADMIN_KEY` in **Settings → Variables and Secrets** so you can remove any entry with `curl -X DELETE -H "x-admin-key: YOUR_KEY" "https://yourdomain.com/api/logbook?id=ENTRY_ID"`.
+6. **Enable the Shared Trail Logbook (free Cloudflare Workers KV):**
+   The repo includes `wrangler.jsonc` + `worker/index.js` (for Cloudflare Workers with Static Assets) and `functions/api/logbook.js` (for Cloudflare Pages). To make visitors' notes stick across browsers and devices:
+   - In Cloudflare Dashboard, go to **Storage & Databases → Workers KV → Create a namespace**, name it `LOGBOOK_KV`, and copy its **ID**.
+   - **Recommended (Cloudflare Workers):** Uncomment the `kv_namespaces` block in `wrangler.jsonc`, paste your KV namespace **ID**, and push to GitHub. That keeps `LOGBOOK_KV` permanently bound across every future deploy.
+   - **Alternative (Dashboard Bindings):** Once `worker/index.js` has deployed, **Settings → Bindings → Add → KV namespace** is unlocked (variable name `LOGBOOK_KV`).
+   - *(Optional moderation)* Add an encrypted secret named `LOGBOOK_ADMIN_KEY` in **Settings → Variables and secrets** so you can remove any entry with `curl -X DELETE -H "x-admin-key: YOUR_KEY" "https://yourdomain.com/api/logbook?id=ENTRY_ID"`.
 
 #### Option B: GitHub Pages
 1. Push your repo to GitHub.
