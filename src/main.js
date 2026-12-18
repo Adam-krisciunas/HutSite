@@ -3,6 +3,7 @@ import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
 import './styles/themes.css';
+import './styles/field-guide.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -298,7 +299,7 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('journal');
       const body = modal.open({
         panelId: 'journal',
-        kicker: 'FIELD JOURNAL // TABLE OF CONTENTS',
+        kicker: 'Contents',
         title: 'Field Journal',
       });
 
@@ -351,11 +352,11 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('personal');
       const body = modal.open({
         panelId: 'personal',
-        kicker: 'CANVAS TENT // ABOUT ME',
+        kicker: 'Inside the tent',
         title: content.site?.name && content.site.name !== 'Your Name' ? content.site.name : 'Inside the Tent',
       });
       if (updateHash) setUrlHash('#personal');
-      renderPersonalPanel(body, { site: content.site });
+      renderPersonalPanel(body, { site: content.site, onExplore: focusProp });
       return true;
     }
 
@@ -365,8 +366,8 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('map');
       const body = modal.open({
         panelId: 'map',
-        kicker: 'TRAIL ATLAS & CAMP TOPO',
-        title: content.hikes?.atlasTitle || 'US Trail Atlas',
+        kicker: 'Field maps',
+        title: 'Trails & camp',
       });
       const initialView = slug === 'topo' ? 'topo' : 'atlas';
       if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
@@ -387,12 +388,16 @@ async function bootstrapNightCamp() {
     }
 
     if (panelId === 'dice') {
+      // A direct link to the tray should frame the physical die too.
+      if (webglAvailable && props && cameraRig.mode === 'free') {
+        cameraRig.focusPreset(props.getPropFocusPreset('dice'), 'dice');
+      }
       activePanel = 'dice';
       activeWritingSlug = null;
       hud.setActiveNav('dice');
       const body = modal.open({
         panelId: 'dice',
-        kicker: 'LEATHER TRAY // D20 ORACLE',
+        kicker: 'The dice tray',
         title: 'Campfire D20',
       });
       if (updateHash) setUrlHash('#dice');
@@ -740,6 +745,19 @@ async function bootstrapNightCamp() {
       const reduced = isReducedMotionPreferred();
       input.update(dt);
       cameraRig.update(dt, elapsed);
+      // Center the tray in the part of the canvas left clear by the dice panel.
+      const camera = sceneManager.camera;
+      if (activePanel === 'dice') {
+        const portrait = innerWidth <= 768 && innerHeight > innerWidth;
+        const x = portrait ? 0 : Math.min(innerWidth * 0.21, 190);
+        const y = portrait ? innerHeight * 0.19 : 0;
+        const view = camera.view;
+        if (!view?.enabled || view.fullWidth !== innerWidth || view.fullHeight !== innerHeight) {
+          camera.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+        }
+      } else if (camera.view?.enabled) {
+        camera.clearViewOffset();
+      }
       hud.setHeading(cameraRig.yaw);
       environment.update(dt, elapsed, sceneManager.getQuality());
       campfire.update(dt, elapsed);

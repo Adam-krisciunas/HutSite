@@ -118,6 +118,7 @@ export function renderJournalPanel(
           <nav class="journal-folio-bar no-print" aria-label="Journal pages">
             <button class="journal-tab" type="button" data-journal-page="0">← Contents</button>
             <span class="journal-folio-num">Page ${padPage(page.pageNum)} of ${padPage(totalContentPages)}</span>
+            ${page.kind === 'writing' ? '<span class="read-progress" aria-hidden="true"></span>' : ''}
           </nav>`}
 
         <div class="journal-sheet${animClass}" data-journal-current="${escapeHtml(page.id)}">
@@ -208,6 +209,7 @@ export function renderJournalPanel(
             const pNum = pageIdx >= 0 ? padPage(pages[pageIdx].pageNum) : '--';
             return `
               <button class="journal-toc-row" type="button" data-journal-page="${pageIdx}">
+                <span class="entry-mark" data-subject="${post.category === 'Books' && pageIdx % 2 === 0 ? 'Moon' : escapeHtml(post.category)}" aria-hidden="true"></span>
                 <span class="journal-toc-main">
                   <span class="journal-toc-title">${escapeHtml(post.title || post.slug)}</span>
                   <span class="journal-toc-meta">
@@ -253,7 +255,7 @@ export function renderJournalPanel(
         <div class="journal-toc-section">
           <div class="journal-toc-heading-row">
             <h4 class="journal-toc-heading">Writing</h4>
-            <span class="resume-meta">${posts.length} ${posts.length === 1 ? 'entry' : 'entries'}</span>
+            <span class="resume-meta">${filteredPosts.length} ${filteredPosts.length === 1 ? 'entry' : 'entries'}</span>
           </div>
           ${filterHtml}
           <div class="journal-toc-list">
@@ -313,7 +315,7 @@ export function renderJournalPanel(
 
     if (page.kind === 'toc') {
       onUpdateHeader?.({
-        kicker: 'Table of contents',
+        kicker: 'After the Treeline',
         title: 'Field Journal',
       });
       container.innerHTML = buildShell(page, renderTocHtml());
@@ -357,7 +359,7 @@ export function renderJournalPanel(
 
     if (page.kind === 'writing') {
       onUpdateHeader?.({
-        kicker: 'Reading',
+        kicker: `Entry ${padPage(page.pageNum)} · ${page.post.category || 'Essay'}`,
         title: 'Field Journal',
       });
       container.innerHTML = buildShell(
@@ -439,11 +441,19 @@ export function renderJournalPanel(
     window.addEventListener('keydown', onKeyDown);
   }
 
+  const updateProgress = () => {
+    const progress = container.querySelector('.read-progress');
+    if (!progress) return;
+    const length = container.scrollHeight - container.clientHeight;
+    progress.style.transform = `scaleX(${length > 0 ? container.scrollTop / length : 1})`;
+  };
+  container.addEventListener('scroll', updateProgress, { passive: true });
   renderCurrentPage();
 
   return {
     dispose() {
       disposed = true;
+      container.removeEventListener('scroll', updateProgress);
       if (typeof window !== 'undefined') {
         window.removeEventListener('keydown', onKeyDown);
       }

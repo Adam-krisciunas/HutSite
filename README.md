@@ -75,9 +75,10 @@ night-camp/
   - **Canvas Tent** — Personal Stuff (bio, interests, photo gallery, links)
   - **Leather Journal (on cedar log)** — Writing, filters, and a printable work history at the back
   - **Folded map (on boulder)** — US trail atlas and camp topo with a hidden UV layer
-  - **d20 (in leather tray on stump)** — Animated 3D D20 roll & Campfire Oracle
+  - **d20 (in leather tray on stump)** — Roll for a campfire note. Select a recent number to reread its note. The first roll of the day stays in this browser.
   - **UV Flashlight (on cedar log)** — Pick up & aim into the night sky and pines
   - **Campfire (center)** — Cycle fire intensity (`steady` → `stoked` → `smolder`)
+- **Night and paper** — Use the sun or moon beside the close button to switch styles. The site remembers the choice in this browser. The journal, maps, tent and dice tray share it.
 - **Navigation** — Journal, Trails, About and D20. On phones use the bottom dock. Audio starts muted.
 - **Star chart** — Start at Baldy Mountain on a winter night. Select **My location now** for local bearings at the current UTC time, or set a city, coordinates and UTC manually. The chart is a snapshot. The mountain and trees stay in place.
 - **Sharing** — Use `#journal`, `#writings/<slug>`, `#map`, `#map/topo`, `#personal`, `#resume`, or `#dice`. Browser Back retraces page turns. Close returns to camp.

@@ -137,7 +137,7 @@ function buildTopoSvgMarkup(uvLayerOn) {
         <polygon points="0,-16 3,-4 -3,-4" fill="${compassFill}" stroke="none" />
         <text x="0" y="-21" text-anchor="middle" fill="${textFill}" font-size="8" font-family="monospace" stroke="none">N</text>
       </g>
-      <text x="14" y="288" fill="${textFill}" font-size="8" font-family="monospace">CONTOUR INT. 80 FT · MAG N</text>
+      <text x="14" y="288" fill="${textFill}" font-size="8" font-family="monospace">CAMP SKETCH · NOT TO SCALE</text>
     </svg>
   `;
 }
@@ -178,6 +178,7 @@ export function renderMapPanel(
   const topoData = projects || {};
   const allTopoPins = Array.isArray(topoData.pins) ? topoData.pins : [];
 
+  const waypointNumber = (pin) => String(allTopoPins.indexOf(pin) + 1).padStart(2, '0');
   const atlasData = hikes || {};
   const allHikes = normalizeHikes(atlasData);
 
@@ -186,7 +187,7 @@ export function renderMapPanel(
     activeView = btn.dataset.mapView === 'topo' ? 'topo' : 'atlas';
     onViewChange?.(activeView);
     render();
-    container.querySelector('[data-map-view][aria-selected="true"]')?.focus({ preventScroll: true });
+    container.querySelector('[data-map-view][aria-pressed="true"]')?.focus({ preventScroll: true });
   }
 
   let activeView = initialView === 'topo' ? 'topo' : 'atlas';
@@ -301,7 +302,7 @@ export function renderMapPanel(
       isZoomed ? st.code === selectedStateCode : stateStats.has(st.code)
     )
       .map((st) => {
-        const fontSize = (isZoomed ? 14 : 10.5) * zoomRatio;
+        const fontSize = (isZoomed ? 17 : 14) * zoomRatio;
         const [lx, ly] = st.labelPos;
         return `
           <text
@@ -324,21 +325,21 @@ export function renderMapPanel(
 
     const pinR = (isZoomed ? 7.2 : 6.4) * zoomRatio;
     const hitR = (isZoomed ? 16 : 13) * zoomRatio;
-    const labelFontSize = 11.2 * zoomRatio;
-    const labelOffsetX = 11.5 * zoomRatio;
+    const labelFontSize = 19 * zoomRatio;
+    const labelOffsetX = 14 * zoomRatio;
 
     // Compute clean non-overlapping label positions for zoomed state pins
     const labelMetaById = new Map();
     if (isZoomed && pinsToPlot.length > 0) {
       const sorted = [...pinsToPlot].sort((a, b) => a.y - b.y || a.x - b.x);
-      const minGapY = 14.5 * zoomRatio;
+      const minGapY = 25 * zoomRatio;
       const placed = [];
       for (const h of sorted) {
         // Prefer placing label to the left if pin is in right third OR has another pin just to its right
         const hasRightNeighbor = sorted.some(
           (o) => o.id !== h.id && o.x > h.x && o.x - h.x < 115 * zoomRatio && Math.abs(o.y - h.y) < 30 * zoomRatio
         );
-        const placeLeft = h.x > vb.x + vb.w * 0.64 || hasRightNeighbor;
+        const placeLeft = h.x > vb.x + vb.w * 0.50 || hasRightNeighbor;
         let ly = h.y + 0.8 * zoomRatio;
         for (const p of placed) {
           if (p.placeLeft === placeLeft && Math.abs(ly - p.ly) < minGapY && Math.abs(h.x - p.x) < 110 * zoomRatio) {
@@ -366,6 +367,8 @@ export function renderMapPanel(
           .filter(Boolean)
           .join(' ');
 
+        // The full park name remains in the trail log and accessible pin label.
+        const pinLabel = h.area.replace(/ National Park$/, ' NP');
         const lm = labelMetaById.get(h.id) || {
           textAnchor: 'start',
           lx: h.x + labelOffsetX,
@@ -407,7 +410,7 @@ export function renderMapPanel(
                     text-anchor="${lm.textAnchor}"
                     dominant-baseline="central"
                     stroke-width="${(3.2 * zoomRatio).toFixed(2)}"
-                  >${escapeHtml(h.area)}</text>`
+                  >${escapeHtml(pinLabel)}</text>`
                 : ''
             }
           </g>
@@ -423,7 +426,7 @@ export function renderMapPanel(
         class="us-atlas-svg${isZoomed ? ' is-zoomed' : ''}"
         viewBox="${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}"
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        role="group"
         aria-label="${escapeHtml(stateObj ? `${stateObj.name} trail map` : 'United States interactive trail map')}"
       >
         <defs>
@@ -508,7 +511,7 @@ export function renderMapPanel(
 
           ${
             showUvNote
-              ? `<div class="pin-uv-note" style="margin-bottom:12px;"><strong>UV Margin Note:</strong> ${escapeHtml(selectedHike.uvNote)}</div>`
+              ? `<div class="pin-uv-note" style="margin-bottom:12px;"><strong>In the margins ·</strong> ${escapeHtml(selectedHike.uvNote)}</div>`
               : ''
           }
 
@@ -601,7 +604,7 @@ export function renderMapPanel(
       return `
         <aside class="pin-detail us-sidebar" data-selected-state="${escapeHtml(stateObj.code)}" aria-live="polite">
           <div class="us-breadcrumb">
-            <button class="us-crumb-btn" type="button" data-us-reset>← All 50 States</button>
+            <button class="us-crumb-btn" type="button" data-us-reset>← All states</button>
             <span class="us-crumb-sep" aria-hidden="true">/</span>
             <span class="us-crumb-current">${escapeHtml(stateObj.name)}</span>
           </div>
@@ -617,7 +620,7 @@ export function renderMapPanel(
                   ${wishInState ? `<span class="chip">${wishInState} want to do</span>` : ''}
                   <span class="chip">${areas.length} ${areas.length === 1 ? 'area' : 'areas'}</span>
                 </div>
-                <p class="interest-detail" style="margin-bottom:10px;">Select an area or park on the map or below to inspect trail notes:</p>
+                <p class="interest-detail" style="margin-bottom:10px;">Choose a park or trail to read the notes.</p>
                 <div class="map-waypoint-list" style="margin-bottom:12px;">
                   ${areas
                     .map(
@@ -640,10 +643,7 @@ export function renderMapPanel(
                 <p class="interest-detail" style="margin:10px 0 14px;">
                   No ${hikeStatusFilter === 'all' ? '' : hikeStatusFilter === 'done' ? 'completed ' : 'wishlist '}trails logged in ${escapeHtml(stateObj.name)} yet.
                 </p>
-                <p class="resume-meta" style="margin:0 0 12px;">
-                  Add a hike anytime in <code>public/content/hikes.json</code> using <code>"state": "${escapeHtml(stateObj.code)}"</code> with its lat/lon coordinates.
-                </p>
-                <button class="btn-ghost" type="button" data-us-reset>← Back to Full US Map</button>
+                <button class="btn-ghost" type="button" data-us-reset>← Back to the atlas</button>
               `
           }
         </aside>
@@ -674,21 +674,14 @@ export function renderMapPanel(
 
     return `
       <aside class="pin-detail us-sidebar" aria-live="polite">
-        <span class="panel-kicker">UNITED STATES TRAIL LOG</span>
-        <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(atlasData.atlasTitle || 'US Trail Atlas')}</h3>
-        <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml(atlasData.atlasSubtitle || 'Click any state to zoom in by area, or select a trail pin directly.')}</p>
-
-        <div class="chip-row" style="margin-bottom:12px;">
-          <span class="chip">${totalDone} completed</span>
-          <span class="chip">${totalWishlist} want to do</span>
-          <span class="chip">${completedStatesCount} states hiked</span>
+        <div class="atlas-key">
+          <h3 class="resume-headline">Trail log</h3>
+          <span class="resume-meta">${completedStatesCount} states hiked</span>
         </div>
-
-        <div class="us-legend" style="margin-bottom:12px;">
-          <span class="us-legend-item"><span class="us-mini-dot is-done"></span>Completed</span>
-          <span class="us-legend-item"><span class="us-mini-dot is-wishlist"></span>Want to Do</span>
+        <div class="us-legend">
+          <span class="us-legend-item"><span class="us-mini-dot is-done"></span>${totalDone} completed</span>
+          <span class="us-legend-item"><span class="us-mini-dot is-wishlist"></span>${totalWishlist} planned</span>
         </div>
-
         <div class="map-waypoint-list" style="margin-bottom:12px;">
           ${activeStates
             .map(
@@ -703,17 +696,13 @@ export function renderMapPanel(
                     <small>${escapeHtml(Array.from(st.areas).join(' · '))}</small>
                   </span>
                   <span class="us-status-pill ${st.done > 0 ? 'is-done' : 'is-wishlist'}">
-                    ${st.done > 0 ? `${st.done} Done` : `${st.wishlist} Plan`}
+                    ${st.done > 0 ? `${st.done} completed` : `${st.wishlist} planned`}
                   </span>
                 </button>
               `
             )
             .join('')}
         </div>
-
-        <p class="resume-meta" style="margin:0;">
-          Tip: Click any of the 50 states to zoom in, then pick an area or park pin. Add new hikes in <code>public/content/hikes.json</code>.
-        </p>
       </aside>
     `;
   };
@@ -736,7 +725,7 @@ export function renderMapPanel(
               style="width:100%; justify-content:space-between; text-align:left; padding:7px 10px; min-height:36px;"
             >
               <span>${escapeHtml(p.title || p.id)}</span>
-              <span class="topo-waypoint-code">${escapeHtml(p.code || '')}</span>
+              <span class="topo-waypoint-code">${waypointNumber(p)}</span>
             </button>
           `
         )
@@ -744,19 +733,11 @@ export function renderMapPanel(
 
       return `
         <aside class="pin-detail" aria-live="polite">
-          <span class="panel-kicker">TOPOGRAPHIC FIELD MAP</span>
           <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(topoData.mapTitle || 'Camp Topo Map')}</h3>
           <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml(topoData.mapSubtitle || 'Select any contour pin to inspect projects, trails, and field curiosities.')}</p>
-          <div class="chip-row" style="margin-bottom:12px;">
-            <span class="chip">${visiblePins.length} pins visible</span>
-            <span class="chip">${uvLayerOn ? 'UV ink layer active' : 'Standard ink layer'}</span>
-          </div>
           <div class="map-waypoint-list" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;">
             ${waypointListHtml}
           </div>
-          <p class="resume-meta" style="margin:0;">
-            Tip: Click any numbered waypoint pin on the map or list above, filter by category, or toggle the UV Trail layer.
-          </p>
         </aside>
       `;
     }
@@ -788,7 +769,7 @@ export function renderMapPanel(
       <aside class="pin-detail" data-selected-pin="${escapeHtml(selected.id)}" aria-live="polite">
         <div class="resume-item-head" style="margin-bottom: 10px;">
           <span class="panel-kicker" style="margin:0;">
-            ${escapeHtml(selected.code || TYPE_LABELS[selected.type] || 'PIN')} · ${escapeHtml(TYPE_LABELS[selected.type] || selected.type || '')}
+            Waypoint ${waypointNumber(selected)} · ${escapeHtml(TYPE_LABELS[selected.type] || selected.type || '')}
           </span>
           <button class="btn-ghost" type="button" data-pin-close aria-label="Close pin details" style="min-height:32px; padding:4px 10px;">
             Close
@@ -823,7 +804,7 @@ export function renderMapPanel(
         }
         ${
           showUvNote
-            ? `<div class="pin-uv-note"><strong>UV Margin Note:</strong> ${escapeHtml(selected.uvNote)}</div>`
+            ? `<div class="pin-uv-note"><strong>In the margins ·</strong> ${escapeHtml(selected.uvNote)}</div>`
             : ''
         }
       </aside>
@@ -833,12 +814,24 @@ export function renderMapPanel(
   /* ------------------------------------------------------------------------
    * Main render & event wiring
    * ---------------------------------------------------------------------- */
+  // A selection replaces the sidebar. Bring its new heading back into view,
+  // especially when the visitor chose an item near the bottom of a phone.
+  const showDetails = () => {
+    render();
+    const section = container.querySelector('.pin-detail');
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+    const stacked = matchMedia('(max-width: 820px)').matches;
+    const offset = section.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    container.scrollTop = stacked ? container.scrollTop + offset - 16 : 0;
+  };
+
   const openState = (code) => {
     if (!US_STATE_BY_CODE.has(code)) return;
     selectedStateCode = code;
     selectedAreaName = null;
     selectedHikeId = null;
-    render();
+    showDetails();
   };
 
   const openArea = (areaName) => {
@@ -850,7 +843,7 @@ export function renderMapPanel(
     selectedStateCode = matches[0].state;
     selectedAreaName = areaName;
     selectedHikeId = matches.length === 1 ? matches[0].id : null;
-    render();
+    showDetails();
   };
 
   const openHike = (hikeId) => {
@@ -859,29 +852,27 @@ export function renderMapPanel(
     selectedStateCode = target.state;
     selectedAreaName = target.area;
     selectedHikeId = target.id;
-    render();
+    showDetails();
   };
 
   const render = () => {
     const viewSwitcherHtml = `
-      <div class="map-view-tabs" role="tablist" aria-label="Map view mode">
+      <div class="map-view-tabs" role="group" aria-label="Map view">
         <button
           class="map-view-tab${activeView === 'atlas' ? ' is-active' : ''}"
           type="button"
-          role="tab"
           data-map-view="atlas"
-          aria-selected="${activeView === 'atlas'}"
+          aria-pressed="${activeView === 'atlas'}"
         >
-          US Trail Atlas
+          ${escapeHtml(atlasData.atlasTitle || 'Trail atlas')}
         </button>
         <button
           class="map-view-tab${activeView === 'topo' ? ' is-active' : ''}"
           type="button"
-          role="tab"
           data-map-view="topo"
-          aria-selected="${activeView === 'topo'}"
+          aria-pressed="${activeView === 'topo'}"
         >
-          Camp Topo
+          Camp map
         </button>
       </div>
     `;
@@ -908,10 +899,10 @@ export function renderMapPanel(
           <button
             class="btn-uv"
             type="button"
-            data-map-uv-toggle
+            data-map-uv-toggle aria-label="UV trail layer"
             aria-pressed="${uvLayerOn}"
           >
-            ${uvLayerOn ? 'UV Trail Layer: On' : 'UV Trail Layer'}
+            ${uvLayerOn ? 'UV on' : 'UV ink'}
           </button>
         </div>
 
@@ -921,19 +912,19 @@ export function renderMapPanel(
           </div>
           ${
             selectedStateCode
-              ? `<button class="btn-ghost" type="button" data-us-reset style="min-height:34px; padding:5px 12px;">← Full US Map</button>`
+              ? `<button class="btn-ghost" type="button" data-us-reset style="min-height:34px; padding:5px 12px;">← All states</button>`
               : ''
           }
         </div>
 
         <div class="map-layout map-layout--atlas">
-          <div class="topo-stage topo-stage--atlas${uvLayerOn ? ' is-uv-layer' : ''}" data-us-atlas-stage role="region" aria-label="Interactive United States trail map">
+          <div class="topo-stage topo-stage--atlas${uvLayerOn ? ' is-uv-layer' : ''}" data-us-atlas-stage aria-description="${escapeHtml(atlasData.atlasSubtitle || '')}" role="region" aria-label="Interactive United States trail map">
             ${buildUsAtlasSvg(visibleHikes)}
             <div class="us-stage-caption">
               ${
                 selectedStateCode
-                  ? `${escapeHtml(US_STATE_BY_CODE.get(selectedStateCode)?.name || selectedStateCode)} · Click a pin or area to inspect`
-                  : 'ALBERS USA · Click any state to zoom in'
+                  ? `${escapeHtml(US_STATE_BY_CODE.get(selectedStateCode)?.name || selectedStateCode)} · Choose a pin`
+                  : 'Select a state or trail'
               }
             </div>
           </div>
@@ -952,7 +943,11 @@ export function renderMapPanel(
       container.querySelectorAll('[data-hike-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
           hikeStatusFilter = btn.getAttribute('data-hike-filter') || 'all';
+          selectedStateCode = null;
+          selectedAreaName = null;
+          selectedHikeId = null;
           render();
+          container.querySelector('[data-hike-filter][aria-pressed="true"]').focus({ preventScroll: true });
         });
       });
 
@@ -961,6 +956,7 @@ export function renderMapPanel(
         uvBtn.addEventListener('click', () => {
           uvLayerOn = !uvLayerOn;
           render();
+          container.querySelector('[data-map-uv-toggle]').focus({ preventScroll: true });
         });
       }
 
@@ -970,6 +966,7 @@ export function renderMapPanel(
           selectedAreaName = null;
           selectedHikeId = null;
           render();
+          container.scrollTop = 0;
         });
       });
 
@@ -1047,7 +1044,7 @@ export function renderMapPanel(
         const isSelected = pin.id === selectedPinId;
         const x = Math.max(8, Math.min(92, Number(pin.mapPin?.x ?? 50)));
         const y = Math.max(10, Math.min(90, Number(pin.mapPin?.y ?? 50)));
-        const shortNum = (pin.code || '').split('-')[1] || '•';
+        const shortNum = waypointNumber(pin);
         const classes = [
           'map-pin',
           `map-pin--${pin.type || 'project'}`,
@@ -1080,10 +1077,10 @@ export function renderMapPanel(
         <button
           class="btn-uv"
           type="button"
-          data-map-uv-toggle
+          data-map-uv-toggle aria-label="UV trail layer"
           aria-pressed="${uvLayerOn}"
         >
-          ${uvLayerOn ? 'UV Trail Layer: On' : 'UV Trail Layer'}
+          ${uvLayerOn ? 'UV on' : 'UV ink'}
         </button>
       </div>
 
@@ -1114,6 +1111,7 @@ export function renderMapPanel(
       btn.addEventListener('click', () => {
         activeCategory = btn.getAttribute('data-map-filter') || 'all';
         render();
+        container.querySelector('[data-map-filter][aria-pressed="true"]').focus({ preventScroll: true });
       });
     });
 
@@ -1122,6 +1120,7 @@ export function renderMapPanel(
       uvBtn.addEventListener('click', () => {
         uvLayerOn = !uvLayerOn;
         render();
+        container.querySelector('[data-map-uv-toggle]').focus({ preventScroll: true });
       });
     }
 
@@ -1132,7 +1131,7 @@ export function renderMapPanel(
         if (pinBtn) {
           const pinId = pinBtn.getAttribute('data-pin-id');
           selectedPinId = pinId;
-          render();
+          showDetails();
           return;
         }
         // Dismiss selected pin on map background click
@@ -1148,7 +1147,7 @@ export function renderMapPanel(
         const pinId = btn.getAttribute('data-waypoint-pin');
         if (pinId) {
           selectedPinId = pinId;
-          render();
+          showDetails();
         }
       });
     });
@@ -1158,6 +1157,7 @@ export function renderMapPanel(
       closePinBtn.addEventListener('click', () => {
         selectedPinId = null;
         render();
+        container.scrollTop = 0;
       });
     }
 

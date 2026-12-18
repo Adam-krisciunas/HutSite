@@ -1231,6 +1231,40 @@ function buildFoliageTexture(fern) {
   return finalizeTexture(surface);
 }
 
+// A small, deterministic nap and a single running stitch around the octagonal insert.
+function buildTrayFelt() {
+  const surface = makeCanvas(384, 384);
+  if (surface.isDom) {
+    const { ctx } = surface;
+    const rng = createRng(2417);
+    const fibers = ctx.createImageData(384, 384);
+    for (let i = 0; i < fibers.data.length; i += 4) {
+      const light = (rng() + rng() - 1) * 19;
+      fibers.data[i] = 30 + light;
+      fibers.data[i + 1] = 67 + light;
+      fibers.data[i + 2] = 57 + light;
+      fibers.data[i + 3] = 255;
+    }
+    ctx.putImageData(fibers, 0, 0);
+    const shade = ctx.createRadialGradient(192, 192, 110, 192, 192, 189);
+    shade.addColorStop(0, '#03110e00');
+    shade.addColorStop(1, '#03110ebe');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 384, 384);
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      ctx.lineTo(192 + 165 * Math.cos(a), 192 + 165 * Math.sin(a));
+    }
+    ctx.closePath();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = '#d7bc8899';
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+  }
+  return finalizeTexture(surface, { fallbackColor: [30, 67, 57, 255] });
+}
+
 export function createCampTextures() {
   const firSpray = buildFoliageTexture(false);
   const fernLeaf = buildFoliageTexture(true);
@@ -1246,9 +1280,10 @@ export function createCampTextures() {
   const glowSprite = buildGlowSprite();
   const compassDialMap = buildCompassDialTexture();
   const d20 = buildD20Textures();
+  const trayFelt = buildTrayFelt();
 
   const allTextures = [
-    firSpray, fernLeaf,
+    firSpray, fernLeaf, trayFelt,
     ground.groundMap,
     ground.groundBump,
     bark.barkMap,
@@ -1277,7 +1312,7 @@ export function createCampTextures() {
   let disposed = false;
 
   return {
-    firSpray, fernLeaf,
+    firSpray, fernLeaf, trayFelt,
     ...ground,
     ...bark,
     ...woodRing,

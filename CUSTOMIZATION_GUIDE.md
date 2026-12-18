@@ -29,6 +29,8 @@ The build embeds a fallback copy of the published JSON and indexed essays via `s
 
 ## 2. Editing Your Name, Bio, Interests, Photo Gallery & Links (`public/content/site.json`)
 
+Each entry in `interests` can include an optional `prop`. Use `"prop": "map"` for a link to the trail atlas or `"prop": "dice"` for a link to the dice tray. Leave it out for a text-only entry.
+
 Open `public/content/site.json` in any text editor (VS Code, Notepad++, TextEdit in plain-text mode, or GitHub's web editor). Every field maps directly to the top navigation bar and the **Canvas Tent (Personal Stuff)** panel:
 
 ```json

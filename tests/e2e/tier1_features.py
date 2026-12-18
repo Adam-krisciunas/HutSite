@@ -378,7 +378,7 @@ def test_t1_f05_1_focus_prop_tent_glides_camera(ctx: TestContext) -> None:
 
 
 def test_t1_f05_2_focus_prop_journal_glides_camera(ctx: TestContext) -> None:
-    _assert_focus_prop_glides(ctx.page, "journal", "resume")
+    _assert_focus_prop_glides(ctx.page, "journal", "journal")
 
 
 def test_t1_f05_3_focus_prop_map_glides_camera(ctx: TestContext) -> None:
@@ -672,7 +672,7 @@ def test_t1_f08_5_category_filter_and_bookshelf(ctx: TestContext) -> None:
 
 
 # ===========================================================================
-# F9 — 3D d20 in Leather Dice Tray / Pouch (5 tests)
+# F9 — 3D d20 in Leather Dice Tray / Pouch
 # ===========================================================================
 
 
@@ -736,6 +736,31 @@ def test_t1_f09_5_hotkey_r_triggers_d20_roll(ctx: TestContext) -> None:
         message="'r' hotkey did not trigger D20 roll",
     )
     assert isinstance(st["lastRoll"], int) and 1 <= st["lastRoll"] <= 20
+
+
+def test_t1_f09_6_edition_and_roll_recall(ctx: TestContext) -> None:
+    with ctx.fresh_context(reduced_motion="reduce", expand_menu=False) as (page, _tracker):
+        page.evaluate("window.__NIGHT_CAMP__.focusProp('tent')")
+        assert page.locator("body").get_attribute("data-edition") == "night"
+        page.locator("#edition-toggle").click()
+        page.locator('[data-explore="map"]').click()
+        assert page.locator("body").get_attribute("data-edition") == "paper"
+        page.locator('[data-map-view="topo"]').click()
+        page.locator("[data-map-uv-toggle]").click()
+        page.locator(".map-pin--uv").first.click()
+        pin = page.locator("[data-selected-pin]").get_attribute("data-selected-pin")
+        page.locator("#edition-toggle").click()
+        assert page.locator("[data-selected-pin]").get_attribute("data-selected-pin") == pin
+        page.locator("#panel-close").click()
+        page.evaluate("window.__NIGHT_CAMP__.focusProp('dice')")
+        assert page.locator("[data-dice-value]").inner_text() == "·"
+        assert page.locator("#panel-overlay").evaluate("el => getComputedStyle(el).backdropFilter") == "none"
+        for value in (20, 5):
+            page.evaluate("v => window.__NIGHT_CAMP__.rollD20(v)", value)
+            page.locator(f'[data-recall="{value}"]').wait_for()
+        page.locator('[data-recall="20"]').click()
+        assert page.locator("[data-dice-value]").inner_text() == "20"
+        assert get_state(page)["rollHistory"] == [5, 20]
 
 
 # ===========================================================================
@@ -1829,6 +1854,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F09_3", 1, ("F9",), "rollD20() updates lastRoll to integer 1..20", test_t1_f09_3_roll_d20_updates_last_roll, "desktop"),
         TestCase("T1_F09_4", 1, ("F9",), "Roll displays grounded oracle text & appends rollHistory", test_t1_f09_4_roll_displays_oracle_and_appends_history, "desktop"),
         TestCase("T1_F09_5", 1, ("F9",), "Pressing R hotkey triggers a D20 roll", test_t1_f09_5_hotkey_r_triggers_d20_roll, "desktop"),
+        TestCase("T1_F09_6", 1, ("F9", "F10"), "Switch editions without losing a pin and reread a D20 note", test_t1_f09_6_edition_and_roll_recall, "fresh"),
         # F10
         TestCase("T1_F10_1", 1, ("F10",), "3D Topo Map on boulder projects inside viewport", test_t1_f10_1_map_screen_projection_valid, "desktop"),
         TestCase("T1_F10_2", 1, ("F10",), "Clicking 3D Topo Map opens Map panel", test_t1_f10_2_click_3d_map_opens_map_panel, "desktop"),

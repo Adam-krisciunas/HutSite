@@ -29,11 +29,13 @@
   "interests": [
     {
       "label": "On the trail",
+      "prop": "map",
       "value": "Baldy Mountain to New River Gorge",
       "detail": "The map holds my hikes and a few places I still want to go."
     },
     {
       "label": "At the table",
+      "prop": "dice",
       "value": "Warhammer 40,000 & D&D",
       "detail": "Dark Angels, Custodes, and the occasional natural one."
     }

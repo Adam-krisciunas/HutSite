@@ -68,10 +68,15 @@
         <summary class="nav-pill nav-ctrl"><svg class="camp-icon icon-star" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C13 10 14 11 22 12C14 13 13 14 12 22C11 14 10 13 2 12C10 11 11 10 12 2ZM19 2V6M17 4H21M5 17V21M3 19H7"/></svg><span>Star chart</span></summary>
         <section class="chart-sheet" aria-label="Observing chart">
           <h2 class="camp-place">Star chart</h2>
-          <p class="chart-note">Camp opens on a winter night at Baldy Mountain. Use your location for the sky right now, or pick a place and time.</p>
+          <p id="chart-observation" aria-live="polite"></p>
+          <label>Find a star<select id="chart-star"></select></label>
+          <p id="chart-bearing" aria-live="polite"></p>
+          <button id="chart-look" type="button" class="btn-ghost">Look toward star</button>
+          <p id="chart-tip" class="chart-note"></p>
+          <h3 class="chart-settings">Place &amp; time</h3>
           <div class="chart-city-wrap">
-            <label for="chart-city">City or dark-sky spot
-              <input id="chart-city" type="search" autocomplete="off" placeholder="Search city (e.g. Denver, Chicago, Tokyo)…" />
+            <label for="chart-city">City or observing site
+              <input id="chart-city" type="search" autocomplete="off" placeholder="Search by city…" />
             </label>
             <div id="chart-city-suggestions" class="chart-city-suggestions" role="listbox" hidden></div>
           </div>
@@ -88,13 +93,8 @@
             <label>Date and time (UTC)<input name="utc" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" required></label>
             <div class="chart-actions"><button type="submit" class="btn-ghost">Update sky</button></div>
           </form>
-          <p id="chart-observation" aria-live="polite"></p>
-          <label>Find a star<select id="chart-star"></select></label>
-          <p id="chart-bearing" aria-live="polite"></p>
-          <button id="chart-look" type="button" class="btn-ghost">Look toward star</button>
-          <p id="chart-tip" class="chart-note"></p>
           <p class="chart-note">Measure altitude up from a level horizon. Bearings start at true north and increase clockwise. The chart shows star positions even in daylight.</p>
-          <p class="chart-note">Stars through magnitude 5.5 · Hipparcos / XHIP</p>
+          <p class="chart-note">Magnitude 5.5 and brighter · Hipparcos / XHIP</p>
         </section>
       </details>
     </div>
@@ -154,6 +154,14 @@
           <h2 id="panel-title" class="panel-title">Camp</h2>
         </div>
         <div class="panel-actions">
+          <button id="edition-toggle" type="button" aria-label="Switch to paper" title="Switch to paper">
+            <svg class="camp-icon edition-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+            </svg>
+            <svg class="camp-icon edition-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6"/>
+            </svg>
+          </button>
           <button id="panel-close" class="panel-close-btn" type="button" aria-label="Close panel">
             <svg class="camp-icon icon-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></svg>
           </button>

@@ -11,10 +11,10 @@ const FOCUSABLE_SELECTOR = [
 ].join(', ');
 
 const SECRET_TYPE_LABELS = {
-  dark_angels: 'FIRST LEGION // TREELINE VIGIL',
-  custodes: 'TEN THOUSAND // PERIMETER WATCH',
-  eyes: 'NOCTURNAL WILDLIFE // TREELINE',
-  foxfire: 'BIOLUMINESCENCE // ROOTLINE',
+  dark_angels: 'First Legion',
+  custodes: 'The Ten Thousand',
+  eyes: 'Night wildlife',
+  foxfire: 'Bioluminescence',
 };
 
 export class ModalController {
@@ -32,10 +32,30 @@ export class ModalController {
     this._previousFocus = null;
     this._listeners = [];
 
+    this.editionBtn = document.getElementById('edition-toggle');
+    let paper = false;
+    try { paper = localStorage.getItem('hutsite.edition') === 'paper'; } catch { /* Private browsing */ }
+    this._setEdition(paper);
     this._bindEvents();
   }
 
+  _setEdition(paper) {
+    document.body.dataset.edition = paper ? 'paper' : 'night';
+    this.editionBtn.title = paper ? 'Switch to night' : 'Switch to paper';
+    this.editionBtn.setAttribute('aria-label', this.editionBtn.title);
+  }
+
   _bindEvents() {
+    const changeEdition = () => {
+      const body = this.bodyEl;
+      const progress = body.scrollTop / Math.max(1, body.scrollHeight - body.clientHeight);
+      this._setEdition(document.body.dataset.edition !== 'paper');
+      body.scrollTop = progress * (body.scrollHeight - body.clientHeight);
+      try { localStorage.setItem('hutsite.edition', document.body.dataset.edition); } catch { /* Session only */ }
+    };
+    this.editionBtn.addEventListener('click', changeEdition);
+    this._listeners.push(() => this.editionBtn.removeEventListener('click', changeEdition));
+
     if (this.closeBtn) {
       const handleCloseClick = () => this._onClose();
       this.closeBtn.addEventListener('click', handleCloseClick);
@@ -163,13 +183,14 @@ export class ModalController {
     body.innerHTML = `
       <article class="secret-field-note">
         <div class="secret-meta-row">
-          <span>365nm UV OBSERVATION</span>
+          <span>UV field note</span>
           <span>${escapeHtml(bearingText)}</span>
         </div>
         ${specimen ? '<div class="specimen-view"><span>Drag to rotate</span></div>' : ''}
         ${secret.whisper ? `<blockquote class="secret-whisper">${escapeHtml(secret.whisper)}</blockquote>` : ''}
         <p class="secret-note">${escapeHtml(secret.note || 'Observed along the dark perimeter under ultraviolet light.')}</p>
-        <span class="secret-progress">Field Notes Logged: ${escapeHtml(String(discoveredCount))} / ${escapeHtml(String(totalCount))}</span>
+        <span class="secret-progress">${escapeHtml(String(discoveredCount))} of ${escapeHtml(String(totalCount))} discoveries
+          <progress value="${Number(discoveredCount)}" max="${Number(totalCount)}" aria-label="Discoveries"></progress></span>
       </article>
     `;
     if (specimen) {

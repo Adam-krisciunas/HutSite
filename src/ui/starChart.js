@@ -87,6 +87,8 @@ export function initStarChart(onChange, lookToward) {
     const observation = { latitude: clampedLat, longitude: clampedLon, utc: utcVal };
     onChange(observation);
     show(observation, explicitLabel);
+    // The updated coordinates and bearing are at the head of the chart.
+    details.querySelector('.chart-sheet').scrollTop = 0;
   }
 
   function renderSuggestions(query) {

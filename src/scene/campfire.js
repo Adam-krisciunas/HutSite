@@ -584,7 +584,7 @@ export class CampfireSystem {
     hitbox.userData = {
       propId: 'campfire',
       label: 'Campfire',
-      subtitle: 'Click to stoke',
+      subtitle: 'Stoke the fire',
       anchor: new THREE.Vector3(0, 0.75, 0),
     };
     this.group.add(hitbox);
@@ -605,11 +605,11 @@ export class CampfireSystem {
     this.state = nextState;
     if (this._hitbox && this._hitbox.userData) {
       const subMap = {
-        steady: 'Steady flame · Click to stoke',
-        stoked: 'Stoked high · Click to let smolder',
-        smolder: 'Low embers · Click to rekindle',
+        steady: 'Steady flame · Stoke the fire',
+        stoked: 'High flame · Let it burn down',
+        smolder: 'Low embers · Rekindle the fire',
       };
-      this._hitbox.userData.subtitle = subMap[nextState] || 'Click to stoke';
+      this._hitbox.userData.subtitle = subMap[nextState] || 'Stoke the fire';
     }
     return this.state;
   }

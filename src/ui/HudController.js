@@ -216,19 +216,24 @@ export class HudController {
       return;
     }
 
-    if (this.hoverTitle) this.hoverTitle.textContent = info.title || '';
-    if (this.hoverSub) this.hoverSub.textContent = info.subtitle || '';
-
-    const padX = 96;
+    const changed = this.hoverLabel.hidden || this.hoverTitle.textContent !== info.title ||
+      this.hoverSub.textContent !== info.subtitle;
+    if (changed) {
+      this.hoverTitle.textContent = info.title || '';
+      this.hoverSub.textContent = info.subtitle || '';
+      this.hoverLabel.hidden = false;
+      this._labelWidth = this.hoverLabel.offsetWidth;
+      this._labelHeight = this.hoverLabel.offsetHeight;
+    }
+    const padX = this._labelWidth / 2 + 12;
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
     const clampedX = Math.max(padX, Math.min(vw - padX, info.x));
-    const clampedY = Math.max(84, Math.min(vh - 76, info.y));
+    const clampedY = Math.max(this._labelHeight + 24, Math.min(vh - 12, info.y));
 
     this.hoverLabel.style.left = `${Math.round(clampedX)}px`;
     this.hoverLabel.style.top = `${Math.round(clampedY)}px`;
     this.hoverLabel.classList.toggle('is-uv', Boolean(info.isUv));
-    this.hoverLabel.hidden = false;
     this.hoverLabel.classList.add('is-visible');
   }
 

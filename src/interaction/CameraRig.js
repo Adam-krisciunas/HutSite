@@ -210,11 +210,13 @@ export class CameraRig {
       return false;
     }
 
-    // Idempotent when already focused on this prop
-    if (propId && this.mode === 'focused' && this.focusedPropId === propId) {
+    // The tray and its settled die use two framing distances on the same prop.
+    const destination = this._tween?.endPos ?? this._currentPos;
+    const sameView = destination.x === px && destination.y === py && destination.z === pz;
+    if (sameView && propId && this.mode === 'focused' && this.focusedPropId === propId) {
       return true;
     }
-    if (propId && this.mode === 'transitioning' && this._tween?.targetPropId === propId) {
+    if (sameView && propId && this.mode === 'transitioning' && this._tween?.targetPropId === propId) {
       return true;
     }
 

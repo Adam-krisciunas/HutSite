@@ -6,7 +6,7 @@
    4. Live 3D Leather Dice Tray (unobstructed 3D view + right-docked leather card)
    ========================================================================== */
 
-/* Subtle inline paper grain / canvas weave patterns (100% offline CSS) */
+:where(body[data-edition="paper"]) {
 /* ==========================================================================
    1. LEATHER FIELD JOURNAL — Open Paperwhite Book
    ========================================================================== */
@@ -1098,6 +1098,8 @@
   #panel-overlay[data-panel="journal"] .journal-tab { min-height: 42px; }
   .journal-folio-hint { display: none; }
   .link-card { overflow-wrap: anywhere; }
+}
+
 }
 
 .photo-gallery:has(> :only-child) { grid-template-columns: 1fr; }
