@@ -1507,6 +1507,68 @@ export class CampProps {
     });
   }
 
+  attachPug(model, loadDetail) {
+    const spot = new THREE.Group();
+    spot.name = 'prop-pug';
+    spot.position.set(-0.40, 0, 2.42);
+    spot.add(model);
+    this.group.add(spot);
+
+    spot.updateWorldMatrix(true, true);
+    const bounds = new THREE.Box3().setFromObject(model, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const mats = new Set();
+    model.traverse(child => {
+      if (!child.isMesh) return;
+      this._track(child.geometry);
+      for (const mat of [child.material].flat()) mats.add(mat);
+    });
+    this._registerInteractable({
+      propId: 'pug', label: 'Camp pug', subtitle: 'The story behind PugHut',
+      hitboxGeom: new THREE.BoxGeometry(size.x, size.y, size.z),
+      worldPos: center, anchorWorld: center, hoverMats: [...mats].map(m => this._track(m)),
+    });
+
+    const shade = new THREE.Mesh(
+      this._track(new THREE.PlaneGeometry(size.x * 1.9, size.z * 2)),
+      this._track(new THREE.MeshBasicMaterial({
+        map: this.textures.glowSprite, color: 0x150c06, opacity: .93, transparent: true, depthWrite: false,
+      }))
+    );
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.set(center.x, .006, center.z);
+    this.group.add(shade);
+    this._pug = { model, loadDetail };
+  }
+
+  createPugSpecimen() {
+    const pug = this._pug;
+    if (!pug) return null;
+    // Each viewer owns its materials, while the decoded mesh stays cached.
+    const copy = source => {
+      const clone = source.clone();
+      clone.traverse(child => {
+        if (!child.isMesh) return;
+        child.material = Array.isArray(child.material)
+          ? child.material.map(m => m.clone()) : child.material.clone();
+        for (const mat of [child.material].flat()) mat.emissive?.setHex(0);
+      });
+      return clone;
+    };
+    const specimen = new THREE.Group();
+    const preview = copy(pug.model);
+    specimen.add(preview);
+    if (pug.loadDetail) specimen.loadDetail = async () => {
+      pug.detail ??= pug.loadDetail().catch(error => {
+        pug.detail = null;
+        throw error;
+      });
+      return { preview, detail: copy(await pug.detail) };
+    };
+    return specimen;
+  }
+
   getPropFocusPreset(propId) {
     const preset = PROP_FOCUS_PRESETS[propId] || PROP_FOCUS_PRESETS.campfire;
     return {

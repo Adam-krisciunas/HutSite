@@ -308,8 +308,10 @@ The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLo
    ```
 4. Reload the site — the procedural mesh for that slot automatically hides while keeping its **click hitbox, hover highlight, camera focus, campfire flames, and UV reveal** working!
 
+The companion uses `props.pug` for its camp mesh and loads `detailUrl` on first inspection. Export it sitting on the ground at Y = 0, facing +Z. Set its URL to an empty string to remove the pug. Its story comes from roll 19 in `public/content/dice.json`.
+
 **Supported Slots in `public/content/models.json`:**
-- **`props`**: `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
+- **`props`**: `pug`, `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
 - **`secrets`**: `dark-angels-watcher`, `custodes-sentinel`, `eyes-snowy-owl`, `eyes-blacktail-deer`, `eyes-red-fox`, `eyes-mountain-lion`, `eyes-red-tailed-hawk`, `eyes-harris-hawk`, `eyes-water-monitor`, `eyes-orange-salamander`, `eyes-tapir`, `eyes-timber-rattlesnake`
 
 **Asset Conventions & Budgets:**

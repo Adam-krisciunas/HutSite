@@ -75,6 +75,7 @@ night-camp/
   - **Canvas Tent** — Personal Stuff (bio, interests, photo gallery, links)
   - **Leather Journal (on cedar log)** — Writing, filters, and a printable work history at the back
   - **Folded map (on boulder)** — US trail atlas and camp topo with a hidden UV layer
+  - **Camp pug** — Select the pug beside the cedar log in either light to turn the model around and read how PugHut got its name.
   - **d20 (in leather tray on stump)** — Roll for a campfire note. Select a recent number to reread its note. The first roll of the day stays in this browser.
   - **UV Flashlight (on cedar log)** — Pick up & aim into the night sky and pines
   - **Campfire (center)** — Cycle fire intensity (`steady` → `stoked` → `smolder`)
@@ -88,6 +89,7 @@ night-camp/
   - `L` — Switch between morning and night in the clearing
   - `U` — Pick up or holster the UV flashlight at night
   - `F` — Cycle campfire intensity
+  - `P` — Meet the camp pug
   - `R` — Roll the d20
   - `Esc` — Close open panel, holster UV flashlight, or reset camera view
   - `W A S D` or `Arrow Keys` — Pan camera view

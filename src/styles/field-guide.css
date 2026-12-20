@@ -139,6 +139,10 @@
     &[data-panel="personal"] { --page-width: 950px; }
     &[data-panel="map"] { --page-width: 1120px; }
     &[data-panel="secret"] { --page-width: 740px; }
+    &:has(.camp-companion) {
+      --page-height: min(800px, calc(43dvh + 322px));
+      .specimen-view { height: clamp(230px, 43dvh, 470px); }
+    }
     &[data-panel="dice"] {
       --page-width: min(365px, 43vw);
       --page-height: 460px;
@@ -154,6 +158,10 @@
       .panel-header .panel-kicker { font-size: 10px; margin-bottom: 4px; }
       .panel-actions { gap: 0; }
       &[data-panel="secret"] .panel-title { font-size: 23px; }
+      &:has(.camp-companion) {
+        --page-height: min(800px, calc(38dvh + 312px));
+        .specimen-view { height: min(38dvh, 470px); }
+      }
       &[data-panel="dice"] { --gutter: 16px; }
     }
     @media (max-width: 768px) and (orientation: portrait) {

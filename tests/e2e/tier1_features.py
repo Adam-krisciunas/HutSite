@@ -1553,6 +1553,34 @@ def test_t1_f19_6_quiet_camp_and_sky_labels(ctx: TestContext) -> None:
         assert dock.is_hidden()
 
 
+def test_t1_f19_8_camp_pug(ctx: TestContext) -> None:
+    dice = load_dist_json(ctx.dist_dir, "content/dice.json")
+    story = next(entry["text"] for entry in dice["entries"] if entry["roll"] == 19)
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        requests = []
+        page.on("request", lambda req: requests.append(req.url) if req.url.endswith("/pug.glb") else None)
+        page.wait_for_function("window.__NIGHT_CAMP__.getPropScreenPosition('pug').visible")
+        assert not requests
+        position = page.evaluate("window.__NIGHT_CAMP__.getPropScreenPosition('pug')")
+        page.touchscreen.tap(position["x"], position["y"])
+        viewer = page.locator(".specimen-view canvas")
+        viewer.wait_for()
+        assert page.locator(".secret-note").text_content() == story
+        assert not page.locator(".secret-progress").count()
+        viewer.press("ArrowRight")
+        page.keyboard.press("Escape")
+        page.keyboard.press("l")
+        assert get_state(page)["daylight"]
+        page.keyboard.press("p")
+        viewer.wait_for()
+        assert page.locator(".secret-note").text_content() == story
+        assert get_state(page)["discoveredIds"] == []
+        assert len(requests) == 1
+
+
 def test_t1_f19_7_daylight(ctx: TestContext) -> None:
     with ctx.fresh_context(
         viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
@@ -1984,6 +2012,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_4", 1, ("F19",), "Keyboard Arrow keys rotate camera when no modal is open", test_t1_f19_4_keyboard_arrows_wasd_rotate_camera, "desktop"),
         TestCase("T1_F19_5", 1, ("F19",), "WebGL-disabled fallback keeps all content panels reachable", test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable, "fresh", expect_errors=True),
         TestCase("T1_F19_6", 1, ("F19", "F12"), "Quiet camp menu, UV captions and observer changes", test_t1_f19_6_quiet_camp_and_sky_labels, "fresh"),
+        TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20
         TestCase("T1_F20_1", 1, ("F20",), "All 6 dist/content JSONs return HTTP 200 & valid schema", test_t1_f20_1_all_content_jsons_http_200_and_valid_schema, "static"),

@@ -1,6 +1,6 @@
 # Building the campsite sculpts
 
-The site ships the finished GLBs. The authoring tools are optional. Run the examples from the repository root. The Blender files preserve separate parts, named collections, and editable modifiers. The four mammals come from a signed distance field, colored after smoothing and simplification.
+The site ships the finished GLBs. The authoring tools are optional. Run the examples from the repository root. The Blender files preserve separate parts, named collections, and editable modifiers. The five mammals come from a signed distance field, colored after smoothing and simplification.
 
 | Sculpt | Triangles in camp | Triangles in a field note |
 | --- | ---: | ---: |
@@ -10,6 +10,7 @@ The site ships the finished GLBs. The authoring tools are optional. Run the exam
 | Mountain lion | 9,450 | 35,020 |
 | Malayan tapir | 8,888 | 32,920 |
 | Red fox | 9,448 | 35,020 |
+| Camp pug | 12,730 | 47,152 |
 
 ## Rebuild
 
@@ -18,6 +19,7 @@ Use Blender 4.3, Python 3.12 in a virtual environment, and Node 24. The intermed
 ```sh
 python -m pip install numpy scipy scikit-image trimesh fast-simplification
 python scripts/models/sculpt_mammals.py
+python -B scripts/models/sculpt_pug.py
 blender -b assets/models/dark-angels-veteran.blend --python-exit-code 1 -P scripts/models/bake_figure.py
 blender -b assets/models/custodes-guardian.blend --python-exit-code 1 -P scripts/models/bake_figure.py
 npm install --prefix scripts/models --no-save --no-package-lock @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@1.2.0

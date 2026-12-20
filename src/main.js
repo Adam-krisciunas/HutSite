@@ -442,7 +442,7 @@ async function bootstrapNightCamp() {
     return false;
   }
 
-  function openSecretPanel(secretData) {
+  function openSecretPanel(secretData, specimen = null) {
     if (!secretData) return false;
     panelRenderToken += 1;
     input?.clearHover();
@@ -458,7 +458,7 @@ async function bootstrapNightCamp() {
     const fullEntry =
       (content.secrets?.woodsSecrets || []).find((s) => s.id === id) || secretData;
 
-    modal.renderSecretFieldNote(fullEntry, discoveredSet.size, totalWoodsSecrets, easterEggs?.createSpecimen(id));
+    modal.renderSecretFieldNote(fullEntry, discoveredSet.size, totalWoodsSecrets, specimen ?? easterEggs?.createSpecimen(id));
     return true;
   }
 
@@ -637,6 +637,13 @@ async function bootstrapNightCamp() {
     if (typeof propId !== 'string') return false;
     const key = propId.toLowerCase();
 
+    if (key === 'pug') {
+      const specimen = props?.createPugSpecimen();
+      if (!specimen) return false;
+      const story = content.dice?.entries?.find(entry => entry.roll === 19)?.text;
+      openSecretPanel({ type: 'companion', name: 'Camp pug', note: story }, specimen);
+      return true;
+    }
     if (key === 'campfire') {
       cycleFire();
       return true;
@@ -835,7 +842,14 @@ async function bootstrapNightCamp() {
       button.addEventListener('pointerenter', () => requestSecrets(), { once: true });
       button.addEventListener('focus', () => requestSecrets(), { once: true });
     }
-    loadCustomModels({ scene: sceneManager.scene, easterEggs, secretsRequested }).then((res) => {
+    loadCustomModels({
+      scene: sceneManager.scene, easterEggs, secretsRequested,
+      onPugLoaded(model, loadDetail) {
+        props.attachPug(model, loadDetail);
+        sceneManager.renderer.shadowMap.needsUpdate = true;
+        sceneManager.markActive();
+      },
+    }).then((res) => {
       if (res?.loaded?.length) {
         sanitizeSceneGeometries(sceneManager.scene);
         sceneManager.markActive();
@@ -977,7 +991,7 @@ async function bootstrapNightCamp() {
         return { x: 0, y: 0, visible: false };
       }
       const key = String(propId || '').toLowerCase();
-      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire']);
+      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire', 'pug']);
       if (!validProps.has(key) || (daylight && key === 'flashlight')) {
         return { x: 0, y: 0, visible: false };
       }
@@ -985,6 +999,7 @@ async function bootstrapNightCamp() {
         key === 'campfire'
           ? campfire?.getInteractable()
           : props.interactables.find((m) => m.userData?.propId === key);
+      if (key === 'pug' && !hitbox) return { x: 0, y: 0, visible: false };
       let worldPoint;
       if (hitbox) {
         hitbox.updateWorldMatrix(true, false);
