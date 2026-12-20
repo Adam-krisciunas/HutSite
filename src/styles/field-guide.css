@@ -106,32 +106,80 @@
   #hover-label .hover-title { font-size: 19px; line-height: 1.2; }
   #hover-label .hover-sub { font: 13px/1.4 var(--font-sans); letter-spacing: 0; }
 
-  /* Night edition. The scene stays visible around a page sized to its subject. */
-  body[data-edition="night"] #panel-overlay {
+  /* Both editions share the frame. Only the scrollable page reflows. */
+  body[data-edition] #panel-overlay {
+    --page-width: 830px;
+    --page-height: 900px;
+    --edge: 24px;
     --gutter: clamp(20px, 3.6vw, 42px);
-    padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+    padding: calc(var(--edge) + var(--safe-top)) var(--edge) calc(var(--edge) + var(--safe-bottom));
+    align-items: center;
+
+    .panel-sheet {
+      width: min(100%, var(--page-width));
+      height: min(100%, var(--page-height));
+      max-height: none;
+      border-width: 1px;
+    }
+    .panel-header {
+      position: relative;
+      flex: none;
+      flex-wrap: nowrap;
+      padding: 25px var(--gutter) 21px;
+      border-bottom-width: 1px;
+      --font-serif: Newsreader, Georgia, serif;
+      --font-sans: 'DM Sans', system-ui, sans-serif;
+    }
+    .panel-heading-group { position: relative; }
+    .panel-title { font-size: clamp(28px, 3vw, 38px); line-height: 1.08; text-wrap: balance; letter-spacing: -.025em; }
+    .panel-header .panel-kicker { font: 600 11px/1.5 var(--font-sans); letter-spacing: .16em; margin: 0 0 7px; }
+    .panel-actions { position: relative; gap: 2px; margin-right: -10px; }
+    .journal-book { min-height: 100%; }
+    .journal-sheet { flex-grow: 1; }
+    &[data-panel="personal"] { --page-width: 950px; }
+    &[data-panel="map"] { --page-width: 1120px; }
+    &[data-panel="secret"] { --page-width: 740px; }
+    &[data-panel="dice"] {
+      --page-width: min(365px, 43vw);
+      --page-height: 460px;
+      --gutter: 22px;
+      justify-content: flex-end;
+    }
+    &:is([data-panel="dice"],[data-panel="secret"]) .panel-title { font-size: 28px; }
+
+    @media (max-width: 768px), (max-height: 600px) {
+      --edge: 8px;
+      --gutter: 18px;
+      .panel-header { padding-block: 16px 12px; gap: 5px; }
+      .panel-header .panel-kicker { font-size: 10px; margin-bottom: 4px; }
+      .panel-actions { gap: 0; }
+      &[data-panel="secret"] .panel-title { font-size: 23px; }
+      &[data-panel="dice"] { --gutter: 16px; }
+    }
+    @media (max-width: 768px) and (orientation: portrait) {
+      &[data-panel="dice"] {
+        --page-width: 480px;
+        --page-height: min(460px, 46dvh);
+        justify-content: center;
+        align-items: end;
+      }
+    }
+  }
+
+  body[data-edition="night"] #panel-overlay {
     background: #02090c99;
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
     color: var(--text-bone);
 
     .panel-sheet {
-      width: min(830px, 100%);
-      max-height: min(900px, calc(100dvh - 48px - var(--safe-top) - var(--safe-bottom)));
       background: var(--bg-sheet);
       border: 1px solid #b4c9ba47;
       border-radius: 16px;
       box-shadow: 0 24px 90px #01090c99;
     }
-    .panel-header {
-      position: relative;
-      flex-wrap: nowrap;
-      background: #112629;
-      padding: 25px var(--gutter) 21px;
-      flex: none;
-    }
-    .panel-heading-group { position: relative; }
-    .panel-title { font-size: clamp(28px, 3vw, 38px); line-height: 1.08; text-wrap: balance; letter-spacing: -.025em; }
+    .panel-header { background: #112629; }
+    .panel-header .panel-kicker { color: var(--brass); }
     .panel-kicker, .panel-section-title, .interest-label, .journal-toc-heading {
       font: 600 11px/1.5 var(--font-sans);
       text-transform: uppercase;
@@ -139,7 +187,6 @@
       color: var(--brass);
       margin: 0 0 7px;
     }
-    .panel-actions { position: relative; gap: 2px; margin-right: -10px; }
     #edition-toggle { color: var(--brass); }
     #panel-close { color: var(--text-bone); background: transparent; border-radius: 50%; }
     #panel-close:hover { background: #ffffff10; }
@@ -225,7 +272,6 @@
     .skill-group-title { font: 500 14px var(--font-sans); letter-spacing: 0; text-transform: none; }
 
     /* Tent */
-    &[data-panel="personal"] .panel-sheet { width: min(950px,100%); }
     &[data-panel="personal"] #panel-body {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -255,7 +301,6 @@
     .link-card:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 
     /* Maps */
-    &[data-panel="map"] .panel-sheet { width: min(1120px,100%); }
     .map-header-row, .map-toolbar { margin: 0 0 12px; padding: 0; border: 0; gap: 4px; }
     .map-view-tabs { background: #071516; padding: 3px; border-radius: 9px; gap: 1px; }
     .map-view-tab { border-radius: 6px; color: var(--text-mist); padding: 8px 16px; }
@@ -307,14 +352,10 @@
 
     /* The live tray stays in frame alongside the result. */
     &[data-panel="dice"] {
-      --gutter: 22px;
       background: linear-gradient(90deg, transparent 40%, #03100f40);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-      justify-content: flex-end;
     }
-    &[data-panel="dice"] .panel-sheet { width: min(365px,43vw); }
-    &:is([data-panel="dice"],[data-panel="secret"]) .panel-title { font-size: 28px; }
     .dice-dock-card, .dice-dock-actions { display: grid; gap: 16px; }
     .dice-dock-top { display: flex; align-items: center; gap: 20px; }
     .dice-stamp { width: 80px; color: var(--brass); }
@@ -333,7 +374,6 @@
     .roll-pill:hover { border-color: var(--brass); }
 
     /* UV discoveries */
-    &[data-panel="secret"] .panel-sheet { width: min(740px,100%); }
     .secret-meta-row, .secret-progress { font: 14px var(--font-sans); letter-spacing: 0; color: var(--text-mist); }
     .specimen-view { height: clamp(230px,43dvh,470px); border-color: var(--border-subtle); }
     .specimen-view span { bottom: 18px; color: #dae8de; }
@@ -354,12 +394,7 @@
       .interests-grid { grid-template-columns: 1fr; gap: 18px; }
     }
     @media (max-width: 768px), (max-height: 600px) {
-      --gutter: 18px;
-      padding: calc(8px + var(--safe-top)) 8px calc(8px + var(--safe-bottom));
-      .panel-sheet { max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); border-radius: 12px; }
-      .panel-header { padding-block: 16px 12px; gap: 5px; }
-      .panel-kicker { font-size: 10px; margin-bottom: 4px; }
-      .panel-actions { gap: 0; }
+      .panel-sheet { border-radius: 12px; }
       #panel-body { padding-block: 16px 22px; }
       .journal-folio-bar { margin-top: -16px; top: -16px; padding: 4px 0; }
       .writing-prose { font-size: 19px; line-height: 1.58; }
@@ -377,17 +412,11 @@
       .secret-whisper { font-size: 20px; }
       .secret-field-note { gap: 14px; }
       .specimen-view { height: 38dvh; }
-      &[data-panel="secret"] .panel-title { font-size: 23px; }
-      &[data-panel="dice"] { --gutter: 16px; }
       .dice-stamp { width: 60px; }
       .dice-stamp-num { font-size: 15px; }
       .dice-dock-card { gap: 10px; }
       .dice-tray-hint { display: none; }
       .oracle-card .resume-summary { font-size: 19px; }
-    }
-    @media (max-width: 768px) and (orientation: portrait) {
-      &[data-panel="dice"] { justify-content: center; align-items: end; }
-      &[data-panel="dice"] .panel-sheet { width: min(100%,480px); max-height: 46dvh; }
     }
     @media (max-width: 600px) {
       &:is([data-panel="journal"], [data-panel="map"]) .panel-header::before { right: 22%; width: 42%; opacity: .7; }
@@ -400,9 +429,5 @@
       .filter-pill { padding-inline: 6px; }
       .journal-toc-page { display: none; }
     }
-  }
-  @media (max-width: 768px) and (orientation: landscape) {
-    [data-edition="paper"] #panel-overlay[data-panel="dice"] { justify-content: end; align-items: center; padding: 6px; }
-    [data-edition="paper"] #panel-overlay[data-panel="dice"] .panel-sheet { width: 45vw; max-height: 96dvh; }
   }
 }

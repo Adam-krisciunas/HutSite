@@ -738,6 +738,34 @@ def test_t1_f09_5_hotkey_r_triggers_d20_roll(ctx: TestContext) -> None:
     assert isinstance(st["lastRoll"], int) and 1 <= st["lastRoll"] <= 20
 
 
+def test_t1_f09_7_edition_frame(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        block_webgl=True, allow_console_errors=True, reduced_motion="reduce", expand_menu=False
+    ) as (page, _tracker):
+        def frame():
+            return page.evaluate("""async () => {
+                const sheet = document.querySelector('.panel-sheet');
+                await Promise.all(sheet.getAnimations().map(a => a.finished));
+                await document.fonts.ready;
+                return [sheet, document.querySelector('#edition-toggle'), document.querySelector('#panel-close')]
+                    .map(el => el.getBoundingClientRect().toJSON());
+            }""")
+
+        for width, height in [(1440, 1000), (390, 844), (740, 360)]:
+            page.set_viewport_size({"width": width, "height": height})
+            for panel in ("journal", "map", "personal", "dice"):
+                page.evaluate("panel => window.__NIGHT_CAMP__.openPanel(panel)", panel)
+                before = frame()
+                sheet = before[0]
+                assert 0 <= sheet["left"] < sheet["right"] <= width
+                assert 0 <= sheet["top"] < sheet["bottom"] <= height
+                for edition in ("paper", "night"):
+                    page.locator("#edition-toggle").click()
+                    assert page.locator("body").get_attribute("data-edition") == edition
+                    assert frame() == before, f"{panel} moved in {edition} at {width}x{height}"
+                page.evaluate("window.__NIGHT_CAMP__.closePanel()")
+
+
 def test_t1_f09_6_edition_and_roll_recall(ctx: TestContext) -> None:
     with ctx.fresh_context(reduced_motion="reduce", expand_menu=False) as (page, _tracker):
         page.evaluate("window.__NIGHT_CAMP__.focusProp('tent')")
@@ -1888,6 +1916,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F09_4", 1, ("F9",), "Roll displays grounded oracle text & appends rollHistory", test_t1_f09_4_roll_displays_oracle_and_appends_history, "desktop"),
         TestCase("T1_F09_5", 1, ("F9",), "Pressing R hotkey triggers a D20 roll", test_t1_f09_5_hotkey_r_triggers_d20_roll, "desktop"),
         TestCase("T1_F09_6", 1, ("F9", "F10"), "Switch editions without losing a pin and reread a D20 note", test_t1_f09_6_edition_and_roll_recall, "fresh"),
+        TestCase("T1_F09_7", 1, ("F9", "F10"), "Keep panel bounds and controls fixed when changing editions", test_t1_f09_7_edition_frame, "fresh"),
         # F10
         TestCase("T1_F10_1", 1, ("F10",), "3D Topo Map on boulder projects inside viewport", test_t1_f10_1_map_screen_projection_valid, "desktop"),
         TestCase("T1_F10_2", 1, ("F10",), "Clicking 3D Topo Map opens Map panel", test_t1_f10_2_click_3d_map_opens_map_panel, "desktop"),
