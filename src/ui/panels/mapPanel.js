@@ -171,12 +171,12 @@ function normalizeHikes(hikesData) {
  */
 export function renderMapPanel(
   container,
-  { projects, hikes, initialView = 'atlas', initialUvOn = false, onNavigateHash, onViewChange }
+  { projects, hikes, initialView = 'atlas', initialUvOn = false, uvAvailable = true, onNavigateHash, onViewChange }
 ) {
   if (!container) return;
 
   const topoData = projects || {};
-  const allTopoPins = Array.isArray(topoData.pins) ? topoData.pins : [];
+  const allTopoPins = (Array.isArray(topoData.pins) ? topoData.pins : []).filter(pin => uvAvailable || !pin.uvOnly);
 
   const waypointNumber = (pin) => String(allTopoPins.indexOf(pin) + 1).padStart(2, '0');
   const atlasData = hikes || {};
@@ -191,7 +191,7 @@ export function renderMapPanel(
   }
 
   let activeView = initialView === 'topo' ? 'topo' : 'atlas';
-  let uvLayerOn = Boolean(initialUvOn);
+  let uvLayerOn = uvAvailable && Boolean(initialUvOn);
 
   // Camp Topo state
   let activeCategory = 'all';
@@ -734,7 +734,7 @@ export function renderMapPanel(
       return `
         <aside class="pin-detail" aria-live="polite">
           <h3 class="resume-headline" style="margin-top:4px;">${escapeHtml(topoData.mapTitle || 'Camp Topo Map')}</h3>
-          <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml(topoData.mapSubtitle || 'Select any contour pin to inspect projects, trails, and field curiosities.')}</p>
+          <p class="interest-detail" style="margin-bottom:12px;">${escapeHtml((uvAvailable && topoData.mapSubtitle) || 'Select a pin to explore the clearing.')}</p>
           <div class="map-waypoint-list" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;">
             ${waypointListHtml}
           </div>
@@ -856,6 +856,10 @@ export function renderMapPanel(
   };
 
   const render = () => {
+    const uvToggle = uvAvailable ? `
+      <button type="button" class="btn-uv" data-map-uv-toggle aria-label="UV trail layer" aria-pressed="${uvLayerOn}">
+        ${uvLayerOn ? 'UV on' : 'UV ink'}
+      </button>` : '';
     const viewSwitcherHtml = `
       <div class="map-view-tabs" role="group" aria-label="Map view">
         <button
@@ -896,14 +900,7 @@ export function renderMapPanel(
       container.innerHTML = `
         <div class="map-header-row">
           ${viewSwitcherHtml}
-          <button
-            class="btn-uv"
-            type="button"
-            data-map-uv-toggle aria-label="UV trail layer"
-            aria-pressed="${uvLayerOn}"
-          >
-            ${uvLayerOn ? 'UV on' : 'UV ink'}
-          </button>
+          ${uvToggle}
         </div>
 
         <div class="map-toolbar">
@@ -1074,14 +1071,7 @@ export function renderMapPanel(
     container.innerHTML = `
       <div class="map-header-row">
         ${viewSwitcherHtml}
-        <button
-          class="btn-uv"
-          type="button"
-          data-map-uv-toggle aria-label="UV trail layer"
-          aria-pressed="${uvLayerOn}"
-        >
-          ${uvLayerOn ? 'UV on' : 'UV ink'}
-        </button>
+        ${uvToggle}
       </div>
 
       <div class="map-toolbar">

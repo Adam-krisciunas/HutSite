@@ -629,6 +629,14 @@ export class CampfireSystem {
     return this._hitbox;
   }
 
+  setDaylight(day) {
+    this.daylight = day;
+    this.fireLight.castShadow = !day;
+    this.group.getObjectByName('campfire-stone-ring').castShadow = day;
+    this.group.getObjectByName('campfire-logs').castShadow = day;
+    this._smokeMat.color.setHex(day ? 0xc8c6ba : 0x3b414c);
+  }
+
   update(dt, elapsed) {
     const target = STATE_PRESETS[this.state] || STATE_PRESETS.steady;
     const blend = 1 - Math.exp(-Math.min(0.1, dt) * 6.5);
@@ -690,6 +698,12 @@ export class CampfireSystem {
     this._haloSprite.scale.set(hs, hs, 1);
     this._haloSprite.material.opacity = Math.min(1, this._cur.haloOpacity + this._burst * 0.3);
 
+    if (this.daylight) {
+      this.fireLight.intensity *= 0.14;
+      this.bounceLight.intensity *= 0.1;
+      this._haloSprite.material.opacity *= 0.14;
+    }
+
     // Update rising ember sparks
     const ePos = this._emberPoints.geometry.attributes.position;
     const eCol = this._emberPoints.geometry.attributes.color;
@@ -716,7 +730,7 @@ export class CampfireSystem {
       ePos.setXYZ(i, Math.cos(swirl) * spread, y, Math.sin(swirl) * spread);
 
       const fade = Math.sin(Math.min(1, life) * Math.PI);
-      const bright = fade * (0.85 + this._burst * 0.55);
+      const bright = fade * ((this.daylight ? 0.21 : 0.85) + this._burst * 0.55);
       eCol.setXYZ(i, bright, bright * (0.52 + (1 - life) * 0.38), bright * (0.12 + this._burst * 0.2));
     }
     ePos.needsUpdate = true;
@@ -724,7 +738,7 @@ export class CampfireSystem {
 
     // Update subtle rising smoke wisps
     const sPos = this._smokePoints.geometry.attributes.position;
-    this._smokeMat.opacity = this._cur.smokeOpacity;
+    this._smokeMat.opacity = this._cur.smokeOpacity * (this.daylight ? 0.40 : 1);
     for (let i = 0; i < this._smokeCount; i++) {
       const phase = this._smokeMeta[i * 3];
       const spd = this._smokeMeta[i * 3 + 1];

@@ -1530,6 +1530,14 @@ export class CampProps {
     this._hoveredPropId = propId || null;
   }
 
+  setDaylight(day) {
+    this.daylight = day;
+    this.group.getObjectByName('prop-flashlight').visible = !day;
+    for (const name of ['tent-poles-and-stakes', 'journal-leather-cover', 'dice-suede-pouch', 'dice-leather-tray-rim']) {
+      this.group.getObjectByName(name).castShadow = day;
+    }
+  }
+
   setFlashlightOnLog(visibleBool) {
     const onLog = Boolean(visibleBool);
     this._flashlightOnLog = onLog;
@@ -1659,8 +1667,8 @@ export class CampProps {
     if (this._lanternLight && this._lanternGlassMat) {
       const tentHover = this._hoverTargets.get('tent')?.level || 0;
       const sway = 0.94 + 0.06 * Math.sin(elapsed * 2.7) + 0.03 * Math.cos(elapsed * 5.9);
-      this._lanternLight.intensity = (2.2 + tentHover * 0.85) * sway;
-      this._lanternGlassMat.emissiveIntensity = (2.3 + tentHover * 0.9) * sway;
+      this._lanternLight.intensity = this.daylight ? 0 : (2.2 + tentHover * 0.85) * sway;
+      this._lanternGlassMat.emissiveIntensity = this.daylight ? 0 : (2.3 + tentHover * 0.9) * sway;
     }
 
     // 2. Smooth hover highlight rim & subtle tactile lift cue
@@ -1676,7 +1684,7 @@ export class CampProps {
       for (const mat of entry.materials) {
         if (mat && mat.emissive) {
           if (propId === 'tent') {
-            mat.emissiveIntensity = 0.24 + entry.level * 0.48;
+            mat.emissiveIntensity = (this.daylight ? 0 : 0.24) + entry.level * 0.48;
           } else if (propId === 'flashlight' && mat.color && mat.color.getHex() === 0x7c4dff) {
             mat.emissiveIntensity = 1.25 + entry.level * 0.95;
           } else {

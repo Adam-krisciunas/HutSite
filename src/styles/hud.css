@@ -91,6 +91,21 @@
 }
 .nav-brand-btn:hover { color: var(--brass); }
 .nav-controls .nav-pill { min-width: 44px; min-height: 44px; font-size: 13px; }
+#btn-daylight { color: var(--brass); }
+#btn-daylight[aria-pressed="false"] .icon-moon,
+#btn-daylight[aria-pressed="true"] .icon-sun { display: none; }
+.is-day:not(.camp-quiet) #top-nav { background: linear-gradient(#0e292ba6, transparent); }
+.is-day .nav-brand { text-shadow: 0 1px 6px #0c222ac9; }
+.is-day .brand-sub { color: #fff1cc; }
+.is-day #top-nav { --glass: #10292aeb; }
+@media (max-width: 1190px) {
+  #btn-daylight { padding: 0; }
+  #btn-daylight span { display: none; }
+}
+@media (max-width: 1020px) and (min-width: 961px) {
+  .nav-controls summary span { display: none; }
+  .nav-controls summary { padding: 0; }
+}
 #btn-audio { padding: 0; }
 #btn-audio .ctrl-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 #btn-audio[aria-pressed="true"], #btn-quality[data-quality="high"] { color: var(--brass); border-color: var(--brass); }
@@ -138,11 +153,16 @@
   #btn-quality { padding: 0; font-size: 12px; }
   .nav-controls summary { padding: 0; }
 }
-@media (max-width: 360px) {
-  .brand-sub { letter-spacing: .08em; }
-  .nav-controls { gap: 2px; }
+@media (max-width: 412px) {
+  .brand-moniker { font-size: 16px; }
+  .brand-sub { letter-spacing: .03em; }
+  .nav-controls { gap: 3px; }
   #top-nav { padding-inline: 9px; }
-  .brand-moniker { font-size: min(4.7vw, 17px); }
+}
+@media (max-width: 375px) {
+  .brand-sub { display: none; }
+  .brand-moniker { max-width: 4em; font-size: 16px; line-height: 1.1; }
+  .nav-controls { gap: 2px; }
 }
 @media (max-height: 510px) {
   .hud-bottom { padding-block: 6px; }
@@ -291,15 +311,15 @@ body[data-fire-state="smolder"]::before {
   );
 }
 
-body[data-fire-state="smolder"]:not(.uv-active) #top-nav,
-body[data-fire-state="smolder"]:not(.uv-active) .hud-bottom {
+body[data-fire-state="smolder"]:not(.uv-active, .is-day) #top-nav,
+body[data-fire-state="smolder"]:not(.uv-active, .is-day) .hud-bottom {
   opacity: 0.62;
   transition: opacity 0.35s ease;
 }
 
-body[data-fire-state="smolder"]:not(.uv-active) #top-nav:hover,
-body[data-fire-state="smolder"]:not(.uv-active) #top-nav:focus-within,
-body[data-fire-state="smolder"]:not(.uv-active) .hud-bottom:hover {
+body[data-fire-state="smolder"]:not(.uv-active, .is-day) #top-nav:hover,
+body[data-fire-state="smolder"]:not(.uv-active, .is-day) #top-nav:focus-within,
+body[data-fire-state="smolder"]:not(.uv-active, .is-day) .hud-bottom:hover {
   opacity: 1;
 }
 

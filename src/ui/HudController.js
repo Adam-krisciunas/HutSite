@@ -16,11 +16,13 @@ export class HudController {
     onHome,
     onOpenPanel,
     onToggleUv,
+    onToggleDaylight,
     onToggleAudio,
     onCycleQuality,
   }) {
     this._onHome = onHome || (() => {});
     this._onOpenPanel = onOpenPanel || (() => {});
+    this._onToggleDaylight = onToggleDaylight;
     this._onToggleUv = onToggleUv || (() => {});
     this._onToggleAudio = onToggleAudio || (() => {});
     this._onCycleQuality = onCycleQuality || (() => {});
@@ -29,6 +31,7 @@ export class HudController {
     this.needle = document.getElementById('north-needle');
     this.menuToggle = document.getElementById('menu-toggle');
     this.navHome = document.getElementById('nav-home');
+    this.daylight = document.getElementById('btn-daylight');
     this.btnUv = document.getElementById('btn-uv');
     this.btnAudio = document.getElementById('btn-audio');
     this.btnQuality = document.getElementById('btn-quality');
@@ -65,14 +68,17 @@ export class HudController {
   }
 
   _bindEvents() {
+    this._listen(this.daylight, 'click', () => this._onToggleDaylight());
     this._listen(this.menuToggle, 'click', () => this._toggleMenu());
     this._listen(window, 'keydown', (event) => {
-      if (event.code !== 'KeyM' || event.repeat || event.defaultPrevented ||
+      if (!['KeyM', 'KeyL'].includes(event.code) || event.repeat || event.defaultPrevented ||
           event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
           event.target.isContentEditable || event.target.matches?.('input, select, textarea') ||
           this.menuToggle.closest('[inert]')) return;
+      if (event.code === 'KeyL' && this.daylight.hidden) return;
       event.preventDefault();
-      this._toggleMenu();
+      if (event.code === 'KeyL') this._onToggleDaylight();
+      else this._toggleMenu();
     });
     this._listen(this.navHome, 'click', () => this._onHome());
 
@@ -148,6 +154,21 @@ export class HudController {
         btn.removeAttribute('aria-current');
       }
     }
+  }
+
+  setDaylight(day) {
+    document.body.classList.toggle('is-day', day);
+    this.daylight.hidden = false;
+    this.daylight.setAttribute('aria-pressed', String(day));
+    this.daylight.title = day ? 'Switch to night (L)' : 'Switch to daytime (L)';
+    this.daylight.querySelector('span').textContent = day ? 'Night' : 'Day';
+    const chart = document.getElementById('star-chart');
+    if (day) chart.open = false;
+    chart.hidden = day;
+    this.btnUv.hidden = day;
+    this.mobileDock.querySelector('[data-dock-action="uv"]').hidden = day;
+    document.getElementById('sky-labels').hidden = day;
+    this.canvas.setAttribute('aria-label', `Interactive 3D ${day ? 'daytime' : 'night'} campfire clearing. Drag to look around and click props to inspect.`);
   }
 
   setUvActive(active, isTouch = false) {

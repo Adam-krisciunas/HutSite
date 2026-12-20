@@ -1519,6 +1519,39 @@ def test_t1_f19_6_quiet_camp_and_sky_labels(ctx: TestContext) -> None:
         assert dock.is_hidden()
 
 
+def test_t1_f19_7_daylight(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        assert not get_state(page)["daylight"]
+        page.locator("#menu-toggle").tap()
+        page.evaluate("window.__NIGHT_CAMP__.setFullUv(true)")
+        page.wait_for_function("window.__NIGHT_CAMP__.getState().discoveredIds.length > 0")
+        before = get_state(page)
+        assert before["fullUvMode"]
+        page.evaluate("window.__NIGHT_CAMP__.triggerShootingStar()")
+        page.locator("#btn-daylight").tap()
+        day = get_state(page)
+        assert day["daylight"] and not day["uvActive"] and not day["fullUvMode"]
+        assert day["activeShootingStars"] == 0 and not any(day["constellations"].values())
+        assert all(egg["reveal"] == 0 for egg in day["easterEggs"].values())
+        uv = page.locator('[data-dock-action="uv"]')
+        assert page.locator("#star-chart").is_hidden() and uv.is_hidden()
+        page.keyboard.press("u")
+        assert not page.evaluate("window.__NIGHT_CAMP__.setFullUv(true)")
+        assert not get_state(page)["uvActive"]
+        page.evaluate("window.__NIGHT_CAMP__.openPanel('map', 'topo')")
+        assert page.locator("[data-map-uv-toggle], .map-pin--uv").count() == 0
+        page.locator("#panel-close").tap()
+        page.keyboard.press("l")
+        night = get_state(page)
+        assert not night["daylight"] and page.locator("#star-chart").is_visible()
+        assert night["discoveredIds"] == before["discoveredIds"]
+        uv.tap()
+        assert get_state(page)["uvActive"]
+
+
 def test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable(ctx: TestContext) -> None:
     with ctx.fresh_context(block_webgl=True, allow_console_errors=True) as (page, _tracker):
         st = get_state(page)
@@ -1916,6 +1949,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_4", 1, ("F19",), "Keyboard Arrow keys rotate camera when no modal is open", test_t1_f19_4_keyboard_arrows_wasd_rotate_camera, "desktop"),
         TestCase("T1_F19_5", 1, ("F19",), "WebGL-disabled fallback keeps all content panels reachable", test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable, "fresh", expect_errors=True),
         TestCase("T1_F19_6", 1, ("F19", "F12"), "Quiet camp menu, UV captions and observer changes", test_t1_f19_6_quiet_camp_and_sky_labels, "fresh"),
+        TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20
         TestCase("T1_F20_1", 1, ("F20",), "All 6 dist/content JSONs return HTTP 200 & valid schema", test_t1_f20_1_all_content_jsons_http_200_and_valid_schema, "static"),
         TestCase("T1_F20_2", 1, ("F20",), "writings/index.json matches .md files newest-first", test_t1_f20_2_writings_index_matches_md_files_newest_first, "static"),

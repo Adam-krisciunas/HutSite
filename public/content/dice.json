@@ -14,10 +14,10 @@
     { "roll": 12, "tag": "WORKBENCH", "text": "Painting the eyes on a 28mm miniature requires steady elbows, a sharp sable tip, and holding your breath like a watchmaker." },
     { "roll": 13, "tag": "TREELINE", "text": "Coastal mist settles between the trunks. Something with antlers — or a quiet snowy owl — is watching from the dark." },
     { "roll": 14, "tag": "CRAFT", "text": "Fast, legible, and tactile outlasts noisy and bloated every single time." },
-    { "roll": 15, "tag": "PERCEPTION", "text": "Perception check succeeded: pick up the UV flashlight resting on the cedar log and sweep slowly along the northern pines." },
+    { "roll": 15, "tag": "PERCEPTION", "text": "Perception check succeeded: after dark, pick up the UV flashlight resting on the cedar log and sweep slowly along the northern pines." },
     { "roll": 16, "tag": "PHILOSOPHY", "text": "\"Attention is the rarest and purest form of generosity.\" — Simone Weil" },
     { "roll": 17, "tag": "TRAIL", "text": "Cold pine air and thermos coffee on a misty granite overlook beat almost any indoor venue on earth." },
-    { "roll": 18, "tag": "NIGHT SKY", "text": "Raise the UV beam into the high stars — five constellations wait along the real starfield, and shooting stars cross on their own schedule." },
+    { "roll": 18, "tag": "NIGHT SKY", "text": "At night, raise the UV beam into the high stars — five constellations wait along the real starfield, and shooting stars cross on their own schedule." },
     { "roll": 19, "tag": "LORE", "text": "Old forest rumors say a hooded marine of the First Legion and a golden sentinel of the Ten Thousand both admire a quiet perimeter." },
     { "roll": 20, "tag": "NATURAL 20", "text": "Critical Success! You're Goated!!!" }
   ]

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SUN_DIRECTION } from './daylight.js';
 
 const VALID_QUALITIES = new Set(['auto', 'high', 'eco']);
 
@@ -106,6 +107,7 @@ export class SceneManager {
     this.options = options;
     this.webglAvailable = false;
     this.isSoftwareRenderer = false;
+    this.daylight = false;
     this.renderer = null;
     this.canvas = null;
     this.container = null;
@@ -233,6 +235,7 @@ export class SceneManager {
       this._lastFrameMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
       this._handleActivity();
       this._applyQualitySettings();
+      this.renderer.shadowMap.needsUpdate = true;
       this.resize();
       if (typeof this.options.onContextRestored === 'function') {
         this.options.onContextRestored();
@@ -265,11 +268,42 @@ export class SceneManager {
     this._dirtyRender = true;
   }
 
+  setDaylight(day, fireState) {
+    this.daylight = day;
+    const key = this.moonLight;
+    key.castShadow = day;
+    if (day) {
+      key.position.copy(SUN_DIRECTION).multiplyScalar(36);
+      key.color.setHex(0xffdeaa);
+      key.intensity = 7.5;
+      const { shadow } = key;
+      shadow.mapSize.set(1024, 1024);
+      Object.assign(shadow.camera, { left: -12, right: 12, top: 10, bottom: -7, near: 1, far: 72 });
+      shadow.camera.updateProjectionMatrix();
+      shadow.bias = -0.00018;
+      shadow.normalBias = 0.024;
+      shadow.radius = 2;
+      this.hemiLight.color.setHex(0xe0eeff);
+      this.hemiLight.groundColor.setHex(0xdcb88e);
+      this.hemiLight.intensity = 2.99;
+      this.scene.fog.color.setHex(0xa9c6d2);
+      this.scene.fog.density = 0.029;
+      this.renderer.toneMappingExposure = 1.19;
+    } else {
+      key.position.set(-14, 22, -18);
+      key.color.setHex(0xaac8f0);
+      this.updateFireAtmosphere(fireState, 0, true);
+    }
+    this._applyQualitySettings();
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
   /**
    * Smoothly adapts clearing ambient lighting, fog density/color, and exposure
    * to the active campfire state ('steady' | 'stoked' | 'smolder').
    */
-  updateFireAtmosphere(fireState = 'steady', dt = 0.016) {
+  updateFireAtmosphere(fireState = 'steady', dt = 0.016, snap = false) {
+    if (this.daylight) return;
     const presets = {
       steady: {
         hemi: 1.52,
@@ -301,7 +335,7 @@ export class SceneManager {
     };
 
     const target = presets[fireState] || presets.steady;
-    const blend = 1 - Math.exp(-Math.min(0.1, Math.max(0.001, dt)) * 4.5);
+    const blend = snap ? 1 : 1 - Math.exp(-Math.min(0.1, Math.max(0.001, dt)) * 4.5);
 
     if (!this._atmoColors) {
       this._atmoColors = {
@@ -352,7 +386,7 @@ export class SceneManager {
     } else {
       // 'auto' mode: crisp up to 1.5x on hardware GPUs (never > 2x), thermal-safe 1.0x on software renderers
       targetDpr = Math.min(rawDpr, this._autoScaleDpr, 2);
-      shadowsEnabled = !this.isSoftwareRenderer && this._autoScaleDpr >= 1.1;
+      shadowsEnabled = this.daylight || (!this.isSoftwareRenderer && this._autoScaleDpr >= 1.1);
     }
 
     this.renderer.setPixelRatio(Math.max(0.75, Math.min(2, targetDpr)));
@@ -460,7 +494,8 @@ export class SceneManager {
         }
       }
 
-      if (this.renderer.shadowMap.enabled) {
+      // Sun and shadow casters are fixed. Only the flickering fire needs periodic refreshes.
+      if (this.renderer.shadowMap.enabled && !this.daylight) {
         this._shadowFrameCounter = (this._shadowFrameCounter + 1) % 6;
         if (this._shadowFrameCounter === 0) {
           this.renderer.shadowMap.needsUpdate = true;
@@ -520,6 +555,7 @@ export class SceneManager {
     }
 
     if (this.renderer) {
+      this.moonLight.shadow.dispose();
       this.renderer.dispose();
       this.renderer = null;
     }

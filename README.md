@@ -1,6 +1,6 @@
 # After the Treeline — Interactive 3D Night Camp
 
-An interactive 3D night campfire personal website built with **Three.js**, **Vite**, **Marked**, and modular Vanilla CSS. Explore a 360° pine clearing by firelight, read the field journal, follow hikes on the US trail atlas, roll the D20, or pick up the UV flashlight on the cedar log to reveal sky constellations, wildlife eyes, and Warhammer easter eggs along the treeline.
+An interactive 3D campsite built with **Three.js**, **Vite**, **Marked**, and modular Vanilla CSS. Explore a 360° pine clearing by firelight, read the field journal, follow hikes on the US trail atlas, roll the D20, or pick up the UV flashlight on the cedar log to reveal sky constellations, wildlife eyes, and Warhammer easter eggs along the treeline.
 
 All site copy, essays, photos, map pins, dice entries, and secrets live as plain JSON, Markdown, and image files under `public/` so you can keep the site your own without touching the 3D engine.
 
@@ -78,13 +78,15 @@ night-camp/
   - **d20 (in leather tray on stump)** — Roll for a campfire note. Select a recent number to reread its note. The first roll of the day stays in this browser.
   - **UV Flashlight (on cedar log)** — Pick up & aim into the night sky and pines
   - **Campfire (center)** — Cycle fire intensity (`steady` → `stoked` → `smolder`)
+- **Daylight** — Open **Menu** and choose the sun, or press `L`. The same clearing appears in morning light. Switch back with the moon to use the star chart, UV flashlight and map ink. Night is the default and this browser remembers the last choice. Share `?time=day` for a direct morning view. The sun is artistic and independent of the star chart.
 - **Night and paper** — Use the sun or moon beside the close button to switch styles. The site remembers the choice in this browser. The journal, maps, tent and dice tray share it.
 - **Navigation** — Journal, Trails, About and D20. On phones use the bottom dock. Audio starts muted.
 - **Star chart** — Start at Baldy Mountain on a winter night. Select **My location now** for local bearings at the current UTC time, or set a city, coordinates and UTC manually. The chart is a snapshot. The mountain and trees stay in place.
 - **Sharing** — Use `#journal`, `#writings/<slug>`, `#map`, `#map/topo`, `#personal`, `#resume`, or `#dice`. Browser Back retraces page turns. Close returns to camp.
 - **Keyboard shortcuts**:
   - **Menu** in the upper left or `M` — Show or hide the navigation and camp controls. The clearing opens with both tucked away.
-  - `U` — Pick up or holster the UV flashlight
+  - `L` — Switch between morning and night in the clearing
+  - `U` — Pick up or holster the UV flashlight at night
   - `F` — Cycle campfire intensity
   - `R` — Roll the d20
   - `Esc` — Close open panel, holster UV flashlight, or reset camera view

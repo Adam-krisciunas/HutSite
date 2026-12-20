@@ -183,6 +183,116 @@ export class CampEnvironment {
     this._track(mat);
   }
 
+  setDaylight(day) {
+    this._motePoints.visible = !day;
+    this.textures.groundMap.repeat.setScalar(day ? 18 : 10);
+    this.group.getObjectByName('clearing-grasses').material.color.setHex(day ? 0xa1ae79 : 0xffffff);
+    for (const name of ['forest-pine-canopy', 'forest-pine-trunks', 'clearing-mossy-rocks']) {
+      this.group.getObjectByName(name).castShadow = day;
+    }
+    const needles = this.group.getObjectByName('forest-pine-canopy').material;
+    needles.alphaTest = day ? 0.47 : 0.28;
+    needles.color.setRGB(...(day ? [1.08, 1.04, 0.84] : [1, 1, 1]));
+    this.group.getObjectByName('clearing-ground').material.color.setRGB(...(day ? [1.78, 1.94, 1.63] : [1, 1, 1]));
+
+    // Extend the far treeline around the clearing where daytime haze
+    // would otherwise expose the edge of the terrain.
+    if (day && !this._farWoods) this._buildFarWoods();
+    if (this._farWoods) this._farWoods.visible = day;
+    if (day && !this._contacts) this._buildDayContacts();
+    if (this._contacts) this._contacts.visible = day;
+
+    // The distant landscape is painted directly into the geometry, so it
+    // needs its own atmospheric perspective beyond the lit forest.
+    for (const name of ['distant-mountain-ridge', 'valley-firs', 'baldy-mountain-peak']) {
+      const { geometry, userData } = this.group.getObjectByName(name);
+      const { color, position } = geometry.attributes;
+      userData.nightColors ??= color.array.slice();
+      color.array.set(userData.nightColors);
+      if (day) {
+        const base = new THREE.Color(), tone = new THREE.Color();
+        const granite = new THREE.Color(0xffdfb7), slope = new THREE.Color(0x658491);
+        for (let i = 0; i < color.count; i++) {
+          tone.fromBufferAttribute(color, i);
+          if (name === 'baldy-mountain-peak') {
+            const timber = THREE.MathUtils.smoothstep(position.getY(i), 2, 18);
+            base.setHex(0x385567).lerp(slope, timber);
+            base.lerp(granite, Math.min(1, tone.r * 1.98));
+          } else if (name === 'valley-firs') {
+            base.setHex(position.getZ(i) < -35 ? 0x507181 : 0x254950).multiplyScalar(0.79 + tone.g * 6);
+          } else {
+            base.setHex(0x83a6b8).multiplyScalar(0.81 + tone.g * 11);
+          }
+          color.setXYZ(i, base.r, base.g, base.b);
+        }
+      }
+      color.needsUpdate = true;
+    }
+  }
+
+  _buildDayContacts() {
+    // Contact shade under the ring and woodpile, including on Eco where
+    // the sun's shadow map is disabled. All sit on the flat part of camp.
+    const spots = [
+      [0, 0, 3.7, 3.7],
+      [-1.69, -0.32, 1.2, 1.9],
+      [-2.12, 2.22, 4.6, 1.17, -0.15],
+      [2.45, 1.95, 2.45, 2.45],
+      [3.3, -1.25, 3.48, 2.87],
+    ];
+    for (let i = 0; i < 13; i++) {
+      const angle = i * 2 * Math.PI / 13;
+      spots.push([0.78 * Math.cos(angle), 0.78 * Math.sin(angle), 0.85, 0.85]);
+    }
+    const plane = this._track(new THREE.PlaneGeometry().rotateX(-Math.PI / 2));
+    const shade = this._track(new THREE.MeshBasicMaterial({
+      map: this.textures.glowSprite, color: 0x150c06, transparent: true, opacity: 0.78, depthWrite: false,
+    }));
+    this._contacts = this._track(new THREE.InstancedMesh(plane, shade, spots.length));
+    const stamp = new THREE.Object3D();
+    spots.forEach(([x, z, width, depth, yaw = 0], index) => {
+      stamp.position.set(x, 0.005, z);
+      stamp.scale.set(width, 1, depth);
+      stamp.rotation.y = yaw;
+      stamp.updateMatrix();
+      this._contacts.setMatrixAt(index, stamp.matrix);
+    });
+    this._contacts.renderOrder = -1;
+    this.group.add(this._contacts);
+  }
+
+  _buildFarWoods() {
+    const rng = createRng(3719);
+    const positions = [], colors = [];
+    const tint = new THREE.Color();
+    // One batch, three receding layers. Leave the original vista open to the north.
+    for (let layer = 0; layer < 3; layer++) {
+      const r = 29 + layer * 5;
+      for (let i = 0; i < 620; i++) {
+        const a = (i + rng()) / 620 * Math.PI * 2;
+        const rise = THREE.MathUtils.smoothstep(1 - Math.cos(a), 0.035, 0.36);
+        const h = (5.5 + layer * 2 + 1.3 * Math.sin(a * 9) + 3 * rng()) * rise;
+        if (h < 1.8) continue;
+        const x = r * Math.sin(a), z = -r * Math.cos(a);
+        tint.setHex([0x305050, 0x496768, 0x638189][layer]).multiplyScalar(0.77 + 0.4 * rng());
+        for (let j = 0; j < 3; j++) {
+          const top = h * (1 - j * 0.16);
+          const foot = j === 2 ? 0 : top - h * 0.4;
+          const w = (0.046 + j * 0.027) * h;
+          const dx = w * Math.cos(a), dz = w * Math.sin(a);
+          positions.push(x-dx, foot, z-dz, x+dx, foot, z+dz, x, top, z);
+          for (let v = 0; v < 3; v++) colors.push(tint.r, tint.g, tint.b);
+        }
+      }
+    }
+    const geometry = this._track(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const material = this._track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+    this._farWoods = new THREE.Mesh(geometry, material);
+    this.group.add(this._farWoods);
+  }
+
   _buildForestPines(secrets) {
     // Bearings (0° = North = -Z, clockwise toward East = +X) where M3 places woods easter eggs.
     // Keep clean viewing corridors at r = 9.5..13.5 while flanking them naturally with pine trunks.
@@ -733,7 +843,7 @@ export class CampEnvironment {
   }
 
   update(_dt, elapsed, quality = 'auto') {
-    if (!this._motePoints) return;
+    if (!this._motePoints?.visible) return;
 
     const geom = this._motePoints.geometry;
     const pos = geom.attributes.position;

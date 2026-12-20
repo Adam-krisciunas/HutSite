@@ -51,7 +51,7 @@ const VALID_PANELS = new Set(['journal', 'writings', 'resume', 'personal', 'map'
 
 const FIRE_WHISPERS = {
   steady: 'Campfire settles into a steady cedar burn.',
-  stoked: 'Sparks climb into the dark — campfire stoked bright.',
+  stoked: 'Sparks rise above the logs — campfire stoked bright.',
   smolder: 'Flames sink to deep glowing embers — the woods grow quieter.',
 };
 
@@ -165,6 +165,7 @@ async function bootstrapNightCamp() {
   let journalPanelCtrl = null;
   let fireStateFallback = 'steady';
   let elapsedRef = 0;
+  let daylight = false;
 
   const discoveredSet = new Set();
   const totalWoodsSecrets = Array.isArray(content.secrets?.woodsSecrets)
@@ -210,6 +211,17 @@ async function bootstrapNightCamp() {
       }
       openPanel(panelId);
     },
+    onToggleDaylight: () => {
+      if (!webglAvailable || modal.isOpen()) return;
+      setDaylight(!daylight);
+      // A shared daylight link selects the initial view only.
+      const url = new URL(location.href);
+      if (url.searchParams.get('time') === 'day') {
+        url.searchParams.delete('time');
+        history.replaceState(history.state, '', url);
+      }
+      try { localStorage.setItem('hutsite.daylight', String(daylight)); } catch { /* Session only */ }
+    },
     onToggleUv: () => {
       setUv(!(uvSystem ? uvSystem.isActive() : false));
     },
@@ -217,7 +229,7 @@ async function bootstrapNightCamp() {
       const enabled = audio.toggle();
       hud.setAudioEnabled(enabled);
       hud.setWhisper(
-        enabled ? 'Night wind and campfire crackle enabled.' : 'Camp audio muted.',
+        enabled ? 'Wind and campfire crackle enabled.' : 'Camp audio muted.',
         enabled ? 'ember' : 'default'
       );
     },
@@ -375,6 +387,7 @@ async function bootstrapNightCamp() {
         projects: content.projects,
         hikes: content.hikes,
         initialView,
+        uvAvailable: !daylight,
         initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
         onViewChange: (view) => setUrlHash(view === 'topo' ? '#map/topo' : '#map'),
         onNavigateHash: (hash) => {
@@ -435,9 +448,26 @@ async function bootstrapNightCamp() {
     return true;
   }
 
+  function setDaylight(day) {
+    if (day) {
+      if (uvSystem.isActive()) setUv(false);
+      uvSystem.update(0, elapsedRef, sceneManager.camera);
+      input.clearHover();
+    }
+    daylight = day;
+    hud.setDaylight(day);
+    hud.setWhisper(day ? 'Daylight in the clearing. UV discoveries return at night.' : 'Night has fallen. Pick up the UV flashlight to explore.', 'default');
+    sky.setDaylight(day);
+    environment.setDaylight(day);
+    props.setDaylight(day);
+    campfire.setDaylight(day);
+    sceneManager.setDaylight(day, campfire.getState());
+    sceneManager.markActive();
+  }
+
   function setUv(activeBool) {
     const next = Boolean(activeBool);
-    if (!uvSystem) {
+    if (!uvSystem || daylight) {
       hud.setUvActive(false);
       return false;
     }
@@ -466,7 +496,7 @@ async function bootstrapNightCamp() {
 
   function setFullUv(bool) {
     const next = Boolean(bool);
-    if (!uvSystem) return false;
+    if (!uvSystem || daylight) return false;
     if (next) requestSecrets();
     uvSystem.setFullUvMode(next);
     const active = uvSystem.isActive();
@@ -598,6 +628,7 @@ async function bootstrapNightCamp() {
       return true;
     }
     if (key === 'flashlight') {
+      if (daylight) return false;
       setUv(!(uvSystem ? uvSystem.isActive() : false));
       return true;
     }
@@ -651,6 +682,7 @@ async function bootstrapNightCamp() {
     sky.dispose();
     sky = new SkySystem(sceneManager.scene, content.secrets.constellations, uvUniforms, observation);
     sky.group.position.copy(sceneManager.camera.position);
+    sky.setDaylight(daylight);
     sceneManager.markActive();
   }, webglAvailable ? setCameraAngles : null);
 
@@ -689,7 +721,9 @@ async function bootstrapNightCamp() {
       camera: sceneManager.camera,
       cameraRig,
       getInteractables: () => {
-        const list = [...props.interactables];
+        const list = daylight
+          ? props.interactables.filter(hit => hit.userData.propId !== 'flashlight')
+          : [...props.interactables];
         const fireHit = campfire.getInteractable();
         if (fireHit) list.push(fireHit);
         const secretHits = easterEggs.getInteractables();
@@ -763,13 +797,21 @@ async function bootstrapNightCamp() {
       campfire.update(dt, elapsed);
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
       props.update(dt, elapsed);
-      uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.group.position.copy(sceneManager.camera.position);
+      if (daylight) {
+        sky.updateDaylight(elapsed, reduced);
+        return;
+      }
+      uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.update(dt, elapsed, uvUniforms, reduced);
       skyLabels.update(sky.constellations, sceneManager.camera);
       easterEggs.update(dt, elapsed, uvUniforms, reduced);
     };
 
+    let startInDaylight = false;
+    try { startInDaylight = localStorage.getItem('hutsite.daylight') === 'true'; } catch { /* Default to night */ }
+    if (new URLSearchParams(location.search).get('time') === 'day' || startInDaylight) setDaylight(true);
+    else hud.setDaylight(false);
     tickScene(0.016, 0);
     sceneManager.renderOnce();
     sceneManager.start(tickScene);
@@ -839,6 +881,7 @@ async function bootstrapNightCamp() {
         activePanel,
         activeWritingSlug,
         fireState: campfire ? campfire.getState() : fireStateFallback,
+        daylight,
         uvActive: uvSystem ? uvSystem.isActive() : false,
         fullUvMode: uvSystem ? uvSystem.isFullUvMode() : false,
         audioEnabled: audio.isEnabled(),
@@ -921,7 +964,7 @@ async function bootstrapNightCamp() {
       }
       const key = String(propId || '').toLowerCase();
       const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire']);
-      if (!validProps.has(key)) {
+      if (!validProps.has(key) || (daylight && key === 'flashlight')) {
         return { x: 0, y: 0, visible: false };
       }
       const hitbox =
@@ -943,7 +986,7 @@ async function bootstrapNightCamp() {
     },
 
     getSkyTargetScreenPosition(constellationId) {
-      if (!webglAvailable || !sky) {
+      if (!webglAvailable || !sky || daylight) {
         return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
       }
       const center = sky.getConstellationCenter(constellationId);
@@ -960,7 +1003,7 @@ async function bootstrapNightCamp() {
     },
 
     getEasterEggScreenPosition(secretId) {
-      if (!webglAvailable || !easterEggs) {
+      if (!webglAvailable || !easterEggs || daylight) {
         return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
       }
       const pos = easterEggs.getSecretWorldPosition(secretId);

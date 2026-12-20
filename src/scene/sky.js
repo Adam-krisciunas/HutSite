@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SUN_DIRECTION, daylightShader } from './daylight.js';
 import brightStars from '../content/brightStars.json';
 import { createProjection, DEFAULT_OBSERVATION } from './astronomy.js';
 
@@ -90,6 +91,9 @@ export class SkySystem {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
+        uSun: { value: SUN_DIRECTION },
+        uCloudTime: { value: 0 },
+        uDay: { value: false },
         uGalacticPole: { value: new THREE.Vector3(pole.east, pole.up, -pole.north) },
         uUvActive:   this.uvUniforms.uUvActive,
         uUvOrigin:   this.uvUniforms.uUvOrigin,
@@ -126,9 +130,15 @@ export class SkySystem {
           return fract(p.x * p.y);
         }
 
+        ${daylightShader}
         void main() {
           vec3 dir = normalize(vDir + vec3(0.0, 1e-5, 0.0));
           float h = clamp(dir.y, 0.0, 1.0);
+
+          if (uDay) {
+            gl_FragColor = vec4(morning(dir, h), 1.0);
+            return;
+          }
 
           // Deep alpine horizon indigo -> mid slate -> zenith midnight
           vec3 horizonCol = vec3(0.32, 0.47, 0.61);
@@ -513,6 +523,7 @@ export class SkySystem {
    * Spawns a shooting star immediately, strictly bounded by MAX_SHOOTING_STARS (4).
    */
   triggerShootingStar() {
+    if (this.daylight) return false;
     const reduced =
       this._reducedMotion ||
       (typeof window !== 'undefined' &&
@@ -636,6 +647,25 @@ export class SkySystem {
     this._meteorPosAttr.needsUpdate = true;
     this._meteorAlphaAttr.needsUpdate = true;
     this._meteorMesh.visible = activeCount > 0;
+  }
+
+  setDaylight(day) {
+    this.daylight = day;
+    this._domeMaterial.uniforms.uDay.value = day;
+    // Render the day dome after opaque terrain so covered pixels skip the clouds.
+    this._domeMesh.renderOrder = day ? 10 : -10;
+    this._starPoints.visible = !day;
+    if (!day) return;
+    for (const meteor of this._shootingStars) meteor.active = false;
+    this._meteorMesh.visible = false;
+    for (const figure of this._constellations) figure.reveal = 0;
+    this._lineRevealAttr.array.fill(0);
+    this._lineRevealAttr.needsUpdate = true;
+    this._constellationLines.visible = false;
+  }
+
+  updateDaylight(elapsed, reducedMotion) {
+    this._domeMaterial.uniforms.uCloudTime.value = reducedMotion ? 0 : elapsed;
   }
 
   update(dt, elapsed, uvUniforms = this.uvUniforms, reducedMotion = false) {
