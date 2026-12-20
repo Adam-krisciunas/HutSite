@@ -1,84 +1,51 @@
 {
-  "title": "After the Treeline — Personal Camp & Portfolio",
-  "moniker": "AFTER THE TREELINE",
-  "name": "Your Name",
-  "tagline": "Software engineer, trail wanderer, and student of quiet systems.",
-  "location": "High Country Clearing · Sangre de Cristo Vibe",
-  "status": "Open to thoughtful engineering work & interesting conversations",
-  "email": "hello@yourdomain.com",
+  "title": "After the Treeline · Adam Krisciunas",
+  "moniker": "After the Treeline",
+  "name": "Adam Krisciunas",
+  "tagline": "Hi, I’m Adam.",
+  "location": "Cincinnati, Ohio",
+  "email": "agkrisciunas@gmail.com",
   "links": [
     {
       "label": "GitHub",
-      "url": "https://github.com",
-      "note": "Open-source tools, spatial UI experiments, and production code"
-    },
-    {
-      "label": "LinkedIn",
-      "url": "https://linkedin.com",
-      "note": "Career timeline, engineering roles, and recommendations"
+      "url": "https://github.com/Adam-krisciunas",
+      "note": "@Adam-krisciunas"
     },
     {
       "label": "Email",
-      "url": "mailto:hello@yourdomain.com",
-      "note": "Best way to reach me about roles, projects, or trail recommendations"
+      "url": "mailto:agkrisciunas@gmail.com",
+      "note": "agkrisciunas@gmail.com"
+    },
+    {
+      "label": "Work history",
+      "url": "#resume",
+      "note": "Data engineering and analytics"
     }
   ],
   "bioParagraphs": [
-    "I build resilient web software, chase steep ridge trails from Appalachian gorges to high-country Western canyons, and keep field notes on engineering craft, philosophy, and stories that stay with me longer than they should.",
-    "This clearing is my corner of the internet — part portfolio, part reading log, and part interactive workshop inspired by starry backcountry nights under tall pines with Baldy Mountain rising past the treeline.",
-    "When I step away from the keyboard, you will usually find me planning the next national park loop, slowly glazing a 28mm miniature at a quiet desk, or prepping a wilderness hex-crawl for Thursday night tabletop sessions."
+    "I work with data in Cincinnati. This is where I keep notes on the books I’m reading, the games I’m playing, and the trails I’ve walked.",
+    "The mountain beyond the fire is my take on Baldy Mountain in New Mexico. At night, pick up the UV flashlight and follow the treeline. There’s a little Warhammer out there, too."
   ],
   "interests": [
     {
-      "label": "Trail Log",
-      "value": "Philmont High Country, Canyons & Appalachian Ridges",
-      "detail": "From Baldy Mountain in New Mexico to Zion, Bryce, Grand Canyon, the Smokies, Mammoth Cave, and New River Gorge."
+      "label": "On the trail",
+      "prop": "map",
+      "value": "Baldy Mountain to New River Gorge",
+      "detail": "The map holds my hikes and a few places I still want to go."
     },
     {
-      "label": "Warhammer 40k",
-      "value": "Miniature Painting & Lore",
-      "detail": "Patient, high-detail painting sessions with rain at the window — soft spot for the First Legion and the Ten Thousand."
-    },
-    {
-      "label": "Tabletop RPGs",
-      "value": "Wilderness Hex-Crawls & Worldbuilding",
-      "detail": "Running grounded, player-driven D&D campaigns built around exploration, factions, and improvisation."
-    },
-    {
-      "label": "Quiet Animation",
-      "value": "Mushishi · Frieren · Vinland Saga · Dungeon Meshi",
-      "detail": "Stories that trust atmosphere, ecological detail, and unhurried pacing over constant spectacle."
-    },
-    {
-      "label": "Philosophy & Craft",
-      "value": "Absurdism, Stoicism & Systems Design",
-      "detail": "Reading Camus, Le Guin, and Marcus Aurelius alongside software architecture books."
+      "label": "At the table",
+      "prop": "dice",
+      "value": "Warhammer 40,000 & D&D",
+      "detail": "Dark Angels, Custodes, and the occasional natural one."
     }
   ],
   "gallery": [
     {
-      "src": "./images/gallery-cascade-ridge.svg",
-      "alt": "Layered mountain ridge silhouettes emerging through morning mist above timberline",
-      "caption": "Climbing past the last ponderosas toward bare alpine scree — the switchbacks always make sense once the trees thin out.",
-      "location": "Baldy Mountain, Philmont NM · 12,441 ft"
-    },
-    {
-      "src": "./images/gallery-starlight-camp.svg",
-      "alt": "Warm canvas A-frame tent glowing beneath tall pines and a starry night sky",
-      "caption": "Camp pitched just past dusk with thin high-country air, dry kindling, and a Perseid streak overhead.",
-      "location": "Sangre de Cristo High Country · 9,800 ft"
-    },
-    {
-      "src": "./images/gallery-miniatures.svg",
-      "alt": "Painted tabletop miniatures lit by a warm desk lamp on a dark wooden shelf",
-      "caption": "Slow evening progress at the painting bench — two thin coats, steady breathing, zero rush.",
-      "location": "Home Workbench"
-    },
-    {
-      "src": "./images/gallery-foxfire-trail.svg",
-      "alt": "Small bioluminescent forest mushrooms glowing softly along mossy roots in the dark",
-      "caption": "Faint green foxfire glowing on damp Appalachian timber after an autumn storm — the seed idea for this site's UV flashlight.",
-      "location": "Great Smoky Mountains · 3,400 ft"
+      "src": "./images/baldy-camp.jpg",
+      "alt": "A canvas tent lit by the campfire with Baldy Mountain between the pines",
+      "caption": "The view from the fire",
+      "location": "Baldy Mountain, New Mexico · 3D study"
     }
   ]
 }

@@ -1,4 +1,4 @@
-"""Tier 1 E2E Tests — Feature Coverage (110 tests: 5 per feature x F1–F22).
+"""Tier 1 E2E Tests — Feature Coverage (F1–F22).
 
 Strict opaque-box discipline:
 - Zero imports from src/**.
@@ -378,7 +378,7 @@ def test_t1_f05_1_focus_prop_tent_glides_camera(ctx: TestContext) -> None:
 
 
 def test_t1_f05_2_focus_prop_journal_glides_camera(ctx: TestContext) -> None:
-    _assert_focus_prop_glides(ctx.page, "journal", "resume")
+    _assert_focus_prop_glides(ctx.page, "journal", "journal")
 
 
 def test_t1_f05_3_focus_prop_map_glides_camera(ctx: TestContext) -> None:
@@ -491,12 +491,15 @@ def test_t1_f07_1_journal_screen_projection_valid(ctx: TestContext) -> None:
 def test_t1_f07_2_click_3d_journal_opens_resume(ctx: TestContext) -> None:
     page = ctx.page
     click_3d_prop(page, "journal")
+    wait_panel_open(page, expected_panel="journal")
+    page.locator(DOM["nav_resume"]).click()
     st = wait_panel_open(page, expected_panel="resume", timeout=4.5)
     assert st["activePanel"] == "resume"
 
 
 def test_t1_f07_3_nav_resume_opens_resume(ctx: TestContext) -> None:
     page = ctx.page
+    page.locator(DOM["nav_journal"]).click()
     page.locator(DOM["nav_resume"]).click()
     st = wait_panel_open(page, expected_panel="resume", timeout=4.5)
     assert st["activePanel"] == "resume"
@@ -505,6 +508,7 @@ def test_t1_f07_3_nav_resume_opens_resume(ctx: TestContext) -> None:
 def test_t1_f07_4_resume_renders_all_contracted_sections(ctx: TestContext) -> None:
     page = ctx.page
     resume = load_dist_json(ctx.dist_dir, "content/resume.json")
+    page.locator(DOM["nav_journal"]).click()
     page.locator(DOM["nav_resume"]).click()
     wait_panel_open(page, expected_panel="resume", timeout=4.5)
     text = page.locator(DOM["panel_body"]).inner_text().lower()
@@ -522,6 +526,7 @@ def test_t1_f07_4_resume_renders_all_contracted_sections(ctx: TestContext) -> No
 
 def test_t1_f07_5_resume_print_button_and_media_print_hides_chrome(ctx: TestContext) -> None:
     with ctx.fresh_context() as (page, _tracker):
+        page.locator(DOM["nav_journal"]).click()
         page.locator(DOM["nav_resume"]).click()
         wait_panel_open(page, expected_panel="resume", timeout=4.5)
         locate_resume_print_button(page)
@@ -556,21 +561,21 @@ def test_t1_f07_5_resume_print_button_and_media_print_hides_chrome(ctx: TestCont
 def test_t1_f08_1_nav_writings_prominent_in_top_nav(ctx: TestContext) -> None:
     page = ctx.page
     top_nav = page.locator(DOM["top_nav"])
-    nav_w = page.locator(DOM["nav_writings"])
-    assert top_nav.is_visible() and nav_w.is_visible(), "#top-nav and #nav-writings must be visible"
+    nav_w = page.locator(DOM["nav_journal"])
+    assert top_nav.is_visible() and nav_w.is_visible(), "#top-nav and #nav-journal must be visible"
     bbox = nav_w.bounding_box()
     assert bbox is not None and bbox["y"] < 120 and bbox["width"] >= 40 and bbox["height"] >= 20, (
-        f"#nav-writings bbox unexpected: {bbox}"
+        f"#nav-journal bbox unexpected: {bbox}"
     )
     txt = (nav_w.inner_text() or nav_w.get_attribute("aria-label") or "").lower()
-    assert "writing" in txt, f"#nav-writings label should mention Writings, got {txt!r}"
+    assert "journal" in txt, f"#nav-journal label should mention Journal, got {txt!r}"
 
 
 def test_t1_f08_2_click_nav_writings_opens_panel(ctx: TestContext) -> None:
     page = ctx.page
-    page.locator(DOM["nav_writings"]).click()
-    st = wait_panel_open(page, expected_panel="writings", timeout=4.5)
-    assert st["activePanel"] == "writings"
+    page.locator(DOM["nav_journal"]).click()
+    st = wait_panel_open(page, expected_panel="journal", timeout=4.5)
+    assert st["activePanel"] == "journal"
 
 
 def test_t1_f08_3_writings_index_lists_all_posts(ctx: TestContext) -> None:
@@ -578,8 +583,8 @@ def test_t1_f08_3_writings_index_lists_all_posts(ctx: TestContext) -> None:
     idx = load_dist_json(ctx.dist_dir, "content/writings/index.json")
     posts = idx.get("posts", [])
     assert len(posts) >= 3, f"Expected >=3 writings in index.json, got {len(posts)}"
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     text = page.locator(DOM["panel_body"]).inner_text().lower()
     for post in posts:
         assert post["title"].lower() in text, f"Writing title missing from index: {post['title']}"
@@ -594,8 +599,8 @@ def test_t1_f08_4_open_essay_renders_formatted_markdown(ctx: TestContext) -> Non
     page = ctx.page
     idx = load_dist_json(ctx.dist_dir, "content/writings/index.json")
     post = idx["posts"][0]
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     click_writing_by_title(page, post["title"])
 
     wait_until(
@@ -603,6 +608,7 @@ def test_t1_f08_4_open_essay_renders_formatted_markdown(ctx: TestContext) -> Non
         timeout=4.5,
         message=f"activeWritingSlug did not update to '{post['slug']}'",
     )
+    page.locator("#panel-body .writing-prose").wait_for()
     info = page.evaluate(
         """() => {
             const body = document.querySelector('#panel-body');
@@ -637,8 +643,8 @@ def test_t1_f08_5_category_filter_and_bookshelf(ctx: TestContext) -> None:
     categories = sorted({str(p["category"]) for p in posts if p.get("category")})
     assert len(categories) >= 1
 
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
 
     chosen_cat = str(posts[0]["category"])
     click_category_filter(page, chosen_cat)
@@ -666,7 +672,7 @@ def test_t1_f08_5_category_filter_and_bookshelf(ctx: TestContext) -> None:
 
 
 # ===========================================================================
-# F9 — 3D d20 in Leather Dice Tray / Pouch (5 tests)
+# F9 — 3D d20 in Leather Dice Tray / Pouch
 # ===========================================================================
 
 
@@ -732,6 +738,59 @@ def test_t1_f09_5_hotkey_r_triggers_d20_roll(ctx: TestContext) -> None:
     assert isinstance(st["lastRoll"], int) and 1 <= st["lastRoll"] <= 20
 
 
+def test_t1_f09_7_edition_frame(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        block_webgl=True, allow_console_errors=True, reduced_motion="reduce", expand_menu=False
+    ) as (page, _tracker):
+        def frame():
+            return page.evaluate("""async () => {
+                const sheet = document.querySelector('.panel-sheet');
+                await Promise.all(sheet.getAnimations().map(a => a.finished));
+                await document.fonts.ready;
+                return [sheet, document.querySelector('#edition-toggle'), document.querySelector('#panel-close')]
+                    .map(el => el.getBoundingClientRect().toJSON());
+            }""")
+
+        for width, height in [(1440, 1000), (390, 844), (740, 360)]:
+            page.set_viewport_size({"width": width, "height": height})
+            for panel in ("journal", "map", "personal", "dice"):
+                page.evaluate("panel => window.__NIGHT_CAMP__.openPanel(panel)", panel)
+                before = frame()
+                sheet = before[0]
+                assert 0 <= sheet["left"] < sheet["right"] <= width
+                assert 0 <= sheet["top"] < sheet["bottom"] <= height
+                for edition in ("paper", "night"):
+                    page.locator("#edition-toggle").click()
+                    assert page.locator("body").get_attribute("data-edition") == edition
+                    assert frame() == before, f"{panel} moved in {edition} at {width}x{height}"
+                page.evaluate("window.__NIGHT_CAMP__.closePanel()")
+
+
+def test_t1_f09_6_edition_and_roll_recall(ctx: TestContext) -> None:
+    with ctx.fresh_context(reduced_motion="reduce", expand_menu=False) as (page, _tracker):
+        page.evaluate("window.__NIGHT_CAMP__.focusProp('tent')")
+        assert page.locator("body").get_attribute("data-edition") == "night"
+        page.locator("#edition-toggle").click()
+        page.locator('[data-explore="map"]').click()
+        assert page.locator("body").get_attribute("data-edition") == "paper"
+        page.locator('[data-map-view="topo"]').click()
+        page.locator("[data-map-uv-toggle]").click()
+        page.locator(".map-pin--uv").first.click()
+        pin = page.locator("[data-selected-pin]").get_attribute("data-selected-pin")
+        page.locator("#edition-toggle").click()
+        assert page.locator("[data-selected-pin]").get_attribute("data-selected-pin") == pin
+        page.locator("#panel-close").click()
+        page.evaluate("window.__NIGHT_CAMP__.focusProp('dice')")
+        assert page.locator("[data-dice-value]").inner_text() == "·"
+        assert page.locator("#panel-overlay").evaluate("el => getComputedStyle(el).backdropFilter") == "none"
+        for value in (20, 5):
+            page.evaluate("v => window.__NIGHT_CAMP__.rollD20(v)", value)
+            page.locator(f'[data-recall="{value}"]').wait_for()
+        page.locator('[data-recall="20"]').click()
+        assert page.locator("[data-dice-value]").inner_text() == "20"
+        assert get_state(page)["rollHistory"] == [5, 20]
+
+
 # ===========================================================================
 # F10 — Interactive 3D Topo Map (Projects & Fun Exploration) (5 tests)
 # ===========================================================================
@@ -749,11 +808,18 @@ def test_t1_f10_2_click_3d_map_opens_map_panel(ctx: TestContext) -> None:
     assert st["activePanel"] == "map"
 
 
+def open_camp_map(page: Any) -> None:
+    page.locator(DOM["nav_map"]).click()
+    wait_panel_open(page, expected_panel="map", timeout=4.5)
+    assert page.locator('[data-map-view="atlas"]').get_attribute("aria-pressed") == "true"
+    page.locator('[data-map-view="topo"]').click()
+    assert page.locator('[data-map-view="topo"]').get_attribute("aria-pressed") == "true"
+
+
 def test_t1_f10_3_nav_map_renders_contours_and_pins(ctx: TestContext) -> None:
     page = ctx.page
     projects = load_dist_json(ctx.dist_dir, "content/projects.json")
-    page.locator(DOM["nav_map"]).click()
-    wait_panel_open(page, expected_panel="map", timeout=4.5)
+    open_camp_map(page)
     body = page.locator(DOM["panel_body"])
     body_text = body.inner_text().lower()
     assert projects["mapTitle"].lower() in body_text, "mapTitle missing from Topo Map panel"
@@ -772,8 +838,7 @@ def test_t1_f10_4_click_project_pin_shows_details_and_image(ctx: TestContext) ->
     proj_pin = next((p for p in projects["pins"] if p.get("type") == "project" and not p.get("uvOnly")), None)
     assert proj_pin is not None, "projects.json must have at least one non-uvOnly project pin"
 
-    page.locator(DOM["nav_map"]).click()
-    wait_panel_open(page, expected_panel="map", timeout=4.5)
+    open_camp_map(page)
     click_map_pin(page, proj_pin)
 
     body_text = page.locator(DOM["panel_body"]).inner_text().lower()
@@ -802,13 +867,13 @@ def test_t1_f10_5_map_category_filter_works(ctx: TestContext) -> None:
     types_present = {p["type"] for p in normal_pins}
     assert len(types_present) >= 2, f"Expected >=2 pin types in projects.json, got {types_present}"
 
-    page.locator(DOM["nav_map"]).click()
-    wait_panel_open(page, expected_panel="map", timeout=4.5)
+    open_camp_map(page)
 
     # Pick a category filter button matching one of the available types
-    label_map = {"trail": "Trail", "curiosity": "Curiosit", "project": "Project"}
     chosen_type = "trail" if "trail" in types_present else next(iter(types_present))
-    click_category_filter(page, label_map[chosen_type])
+    category = page.locator(f'[data-map-filter="{chosen_type}"]')
+    category.click()
+    assert category.get_attribute("aria-pressed") == "true"
     wait_raf(page, 2)
 
     body = page.locator(DOM["panel_body"])
@@ -1376,7 +1441,7 @@ def test_t1_f18_5_stats_schema_complete_and_valid(ctx: TestContext) -> None:
 
 
 # ===========================================================================
-# F19 — Accessibility, Keyboard Nav & WebGL Fallback (5 tests)
+# F19 — Accessibility, Keyboard Nav & WebGL Fallback
 # ===========================================================================
 
 
@@ -1406,8 +1471,8 @@ def test_t1_f19_1_top_nav_semantic_landmarks_and_controls(ctx: TestContext) -> N
 
 def test_t1_f19_2_panel_overlay_aria_dialog_contract(ctx: TestContext) -> None:
     page = ctx.page
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     overlay = page.locator(DOM["panel_overlay"])
     assert overlay.get_attribute("role") == "dialog"
     assert overlay.get_attribute("aria-modal") == "true"
@@ -1419,9 +1484,9 @@ def test_t1_f19_2_panel_overlay_aria_dialog_contract(ctx: TestContext) -> None:
 
 def test_t1_f19_3_esc_closes_modal_and_restores_focus(ctx: TestContext) -> None:
     page = ctx.page
-    page.locator(DOM["nav_writings"]).focus()
+    page.locator(DOM["nav_journal"]).focus()
     page.keyboard.press("Enter")
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     page.keyboard.press("Escape")
     wait_panel_closed(page, timeout=4.0)
     in_hidden = page.evaluate(
@@ -1455,17 +1520,85 @@ def test_t1_f19_4_keyboard_arrows_wasd_rotate_camera(ctx: TestContext) -> None:
     assert abs(float(cam1["pitchDeg"]) - pitch0) > 1.0, f"ArrowUp did not rotate pitch: {pitch0:.2f} -> {cam1['pitchDeg']:.2f}"
 
 
+def test_t1_f19_6_quiet_camp_and_sky_labels(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, expand_menu=False
+    ) as (page, _tracker):
+        toggle = page.locator("#menu-toggle")
+        dock = page.locator("#mobile-dock")
+        assert toggle.get_attribute("aria-expanded") == "false"
+        assert dock.is_hidden() and page.locator("#camp-tools").is_hidden()
+        toggle.tap()
+        assert dock.is_visible() and page.locator("#camp-tools").is_visible()
+        page.locator('[data-dock-action="uv"]').tap()
+        page.keyboard.press("m")
+        assert dock.is_hidden() and get_state(page)["uvActive"]
+        for cid in ("little-dipper", "big-dipper"):
+            aim_uv_at_target(page, "constellation", cid, min_reveal=0.5, timeout=6)
+            label = page.locator(f'.sky-label[data-constellation="{cid}"]')
+            box = label.bounding_box()
+            assert box and 0 <= box["x"] <= 390 - box["width"]
+            assert 0 <= box["y"] <= 844 - box["height"]
+            assert label.evaluate("el => getComputedStyle(el).opacity") == "1"
+
+        page.keyboard.press("m")
+        page.locator("#star-chart summary").tap()
+        page.locator("#chart-city").press("m")
+        assert toggle.get_attribute("aria-expanded") == "true"
+        page.locator('[name="latitude"]').fill("-80")
+        page.locator('#chart-form button[type="submit"]').tap()
+        page.wait_for_function("() => !document.querySelector('[data-constellation=little-dipper]')")
+        toggle.tap()
+        assert not page.locator("#star-chart").evaluate("el => el.open")
+        assert dock.is_hidden()
+
+
+def test_t1_f19_7_daylight(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        assert not get_state(page)["daylight"]
+        page.locator("#menu-toggle").tap()
+        page.evaluate("window.__NIGHT_CAMP__.setFullUv(true)")
+        page.wait_for_function("window.__NIGHT_CAMP__.getState().discoveredIds.length > 0")
+        before = get_state(page)
+        assert before["fullUvMode"]
+        page.evaluate("window.__NIGHT_CAMP__.triggerShootingStar()")
+        page.locator("#btn-daylight").tap()
+        day = get_state(page)
+        assert day["daylight"] and not day["uvActive"] and not day["fullUvMode"]
+        assert day["activeShootingStars"] == 0 and not any(day["constellations"].values())
+        assert all(egg["reveal"] == 0 for egg in day["easterEggs"].values())
+        uv = page.locator('[data-dock-action="uv"]')
+        assert page.locator("#star-chart").is_hidden() and uv.is_hidden()
+        page.keyboard.press("u")
+        assert not page.evaluate("window.__NIGHT_CAMP__.setFullUv(true)")
+        assert not get_state(page)["uvActive"]
+        page.evaluate("window.__NIGHT_CAMP__.openPanel('map', 'topo')")
+        assert page.locator("[data-map-uv-toggle], .map-pin--uv").count() == 0
+        page.locator("#panel-close").tap()
+        page.keyboard.press("l")
+        night = get_state(page)
+        assert not night["daylight"] and page.locator("#star-chart").is_visible()
+        assert night["discoveredIds"] == before["discoveredIds"]
+        uv.tap()
+        assert get_state(page)["uvActive"]
+
+
 def test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable(ctx: TestContext) -> None:
     with ctx.fresh_context(block_webgl=True, allow_console_errors=True) as (page, _tracker):
         st = get_state(page)
         assert st["webglAvailable"] is False
         assert page.locator(DOM["webgl_fallback"]).is_visible(), "#webgl-fallback must be visible when WebGL is disabled"
         for nav_sel, panel_id in (
-            (DOM["nav_writings"], "writings"),
+            (DOM["nav_journal"], "journal"),
             (DOM["nav_resume"], "resume"),
             (DOM["nav_personal"], "personal"),
             (DOM["nav_map"], "map"),
         ):
+            if panel_id == "resume":
+                page.locator(DOM["nav_journal"]).click()
             page.locator(nav_sel).click()
             wait_panel_open(page, expected_panel=panel_id, timeout=4.5, min_text=50)
             page.locator(DOM["panel_close"]).click()
@@ -1573,10 +1706,12 @@ def test_t1_f20_5_fallback_data_boots_when_json_fetches_aborted(ctx: TestContext
         for nav_sel, panel_id in (
             (DOM["nav_resume"], "resume"),
             (DOM["nav_personal"], "personal"),
-            (DOM["nav_writings"], "writings"),
+            (DOM["nav_journal"], "journal"),
             (DOM["nav_map"], "map"),
             (DOM["nav_dice"], "dice"),
         ):
+            if panel_id == "resume":
+                page.locator(DOM["nav_journal"]).click()
             page.locator(nav_sel).click()
             wait_panel_open(page, expected_panel=panel_id, timeout=4.5, min_text=40)
             page.locator(DOM["panel_close"]).click()
@@ -1670,6 +1805,8 @@ def test_t1_f22_3_zero_banned_phrases_in_live_rendered_dom(ctx: TestContext) -> 
         (DOM["nav_resume"], "resume", True),
         (DOM["nav_dice"], "dice", False),
     ):
+        if panel_id == "resume":
+            page.locator(DOM["nav_journal"]).click()
         page.locator(nav_sel).click()
         wait_panel_open(page, expected_panel=panel_id, timeout=4.5)
         txt = page.locator(DOM["panel_body"]).inner_text()
@@ -1678,8 +1815,8 @@ def test_t1_f22_3_zero_banned_phrases_in_live_rendered_dom(ctx: TestContext) -> 
         wait_panel_closed(page, timeout=4.0)
 
     # Writings index + every essay
-    page.locator(DOM["nav_writings"]).click()
-    wait_panel_open(page, expected_panel="writings", timeout=4.5)
+    page.locator(DOM["nav_journal"]).click()
+    wait_panel_open(page, expected_panel="journal", timeout=4.5)
     all_hits.extend(f"[writings-index] {h}" for h in find_cringe_matches(page.locator(DOM["panel_body"]).inner_text()))
     for post in idx["posts"]:
         page.evaluate("slug => window.__NIGHT_CAMP__.openPanel('writings', slug)", post["slug"])
@@ -1768,13 +1905,13 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F06_5", 1, ("F6",), "Personal panel renders loaded gallery images & links", test_t1_f06_5_personal_panel_gallery_images_and_links, "desktop"),
         # F7
         TestCase("T1_F07_1", 1, ("F7",), "3D Journal on cedar log projects inside viewport", test_t1_f07_1_journal_screen_projection_valid, "desktop"),
-        TestCase("T1_F07_2", 1, ("F7",), "Clicking 3D Journal opens Resume panel", test_t1_f07_2_click_3d_journal_opens_resume, "desktop"),
-        TestCase("T1_F07_3", 1, ("F7",), "Clicking #nav-resume opens Resume panel", test_t1_f07_3_nav_resume_opens_resume, "desktop"),
+        TestCase("T1_F07_2", 1, ("F7",), "3D Journal opens contents with a work history link", test_t1_f07_2_click_3d_journal_opens_resume, "desktop"),
+        TestCase("T1_F07_3", 1, ("F7",), "Journal work history opens Resume panel", test_t1_f07_3_nav_resume_opens_resume, "desktop"),
         TestCase("T1_F07_4", 1, ("F7",), "Resume renders headline, summary, experience, skills, education", test_t1_f07_4_resume_renders_all_contracted_sections, "desktop"),
         TestCase("T1_F07_5", 1, ("F7",), "Resume Print/PDF button present & @media print hides chrome", test_t1_f07_5_resume_print_button_and_media_print_hides_chrome, "fresh"),
         # F8
-        TestCase("T1_F08_1", 1, ("F8",), "#nav-writings is prominently visible in #top-nav", test_t1_f08_1_nav_writings_prominent_in_top_nav, "desktop"),
-        TestCase("T1_F08_2", 1, ("F8",), "Clicking #nav-writings opens Writings panel", test_t1_f08_2_click_nav_writings_opens_panel, "desktop"),
+        TestCase("T1_F08_1", 1, ("F8",), "#nav-journal is prominently visible in #top-nav", test_t1_f08_1_nav_writings_prominent_in_top_nav, "desktop"),
+        TestCase("T1_F08_2", 1, ("F8",), "Clicking #nav-journal opens the contents", test_t1_f08_2_click_nav_writings_opens_panel, "desktop"),
         TestCase("T1_F08_3", 1, ("F8",), "Writings index lists >=3 essays from writings/index.json", test_t1_f08_3_writings_index_lists_all_posts, "desktop"),
         TestCase("T1_F08_4", 1, ("F8",), "Opening an essay renders formatted Markdown HTML & images", test_t1_f08_4_open_essay_renders_formatted_markdown, "desktop"),
         TestCase("T1_F08_5", 1, ("F8",), "Writings category filter & bookshelf render cleanly", test_t1_f08_5_category_filter_and_bookshelf, "desktop"),
@@ -1784,6 +1921,8 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F09_3", 1, ("F9",), "rollD20() updates lastRoll to integer 1..20", test_t1_f09_3_roll_d20_updates_last_roll, "desktop"),
         TestCase("T1_F09_4", 1, ("F9",), "Roll displays grounded oracle text & appends rollHistory", test_t1_f09_4_roll_displays_oracle_and_appends_history, "desktop"),
         TestCase("T1_F09_5", 1, ("F9",), "Pressing R hotkey triggers a D20 roll", test_t1_f09_5_hotkey_r_triggers_d20_roll, "desktop"),
+        TestCase("T1_F09_6", 1, ("F9", "F10"), "Switch editions without losing a pin and reread a D20 note", test_t1_f09_6_edition_and_roll_recall, "fresh"),
+        TestCase("T1_F09_7", 1, ("F9", "F10"), "Keep panel bounds and controls fixed when changing editions", test_t1_f09_7_edition_frame, "fresh"),
         # F10
         TestCase("T1_F10_1", 1, ("F10",), "3D Topo Map on boulder projects inside viewport", test_t1_f10_1_map_screen_projection_valid, "desktop"),
         TestCase("T1_F10_2", 1, ("F10",), "Clicking 3D Topo Map opens Map panel", test_t1_f10_2_click_3d_map_opens_map_panel, "desktop"),
@@ -1844,6 +1983,8 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_3", 1, ("F19",), "Esc closes open modal & restores focus outside dialog", test_t1_f19_3_esc_closes_modal_and_restores_focus, "desktop"),
         TestCase("T1_F19_4", 1, ("F19",), "Keyboard Arrow keys rotate camera when no modal is open", test_t1_f19_4_keyboard_arrows_wasd_rotate_camera, "desktop"),
         TestCase("T1_F19_5", 1, ("F19",), "WebGL-disabled fallback keeps all content panels reachable", test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable, "fresh", expect_errors=True),
+        TestCase("T1_F19_6", 1, ("F19", "F12"), "Quiet camp menu, UV captions and observer changes", test_t1_f19_6_quiet_camp_and_sky_labels, "fresh"),
+        TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20
         TestCase("T1_F20_1", 1, ("F20",), "All 6 dist/content JSONs return HTTP 200 & valid schema", test_t1_f20_1_all_content_jsons_http_200_and_valid_schema, "static"),
         TestCase("T1_F20_2", 1, ("F20",), "writings/index.json matches .md files newest-first", test_t1_f20_2_writings_index_matches_md_files_newest_first, "static"),

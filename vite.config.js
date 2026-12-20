@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { defineConfig } from 'vite';
+import { embeddedContent } from './scripts/embedded-content.mjs';
 
 const DEV_LOGBOOK_FILE = path.resolve(process.cwd(), '.vite/logbook-dev.json');
 const MAX_DEV_ENTRIES = 200;
@@ -110,14 +111,22 @@ function localLogbookPlugin() {
 
 export default defineConfig({
   base: './',
+  plugins: [embeddedContent(), localLogbookPlugin()],
   publicDir: 'public',
-  plugins: [localLogbookPlugin()],
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
     target: 'es2020',
     sourcemap: false,
     chunkSizeWarningLimit: 900,
+    // Keep the rarely changing renderer cacheable across journal and trail edits.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]build[\\/]/ }],
+        },
+      },
+    },
   },
   server: {
     port: 5173,

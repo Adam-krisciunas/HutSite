@@ -16,7 +16,7 @@ const STATE_PRESETS = {
     haloScale: 1.5,
     haloOpacity: 0.54,
     emberSpeed: 1.0,
-    emberHeight: 3.2,
+    emberHeight: 2.45,
     smokeOpacity: 0.14,
     lightColor: new THREE.Color(0xff903d),
   },
@@ -584,7 +584,7 @@ export class CampfireSystem {
     hitbox.userData = {
       propId: 'campfire',
       label: 'Campfire',
-      subtitle: 'Click to stoke',
+      subtitle: 'Stoke the fire',
       anchor: new THREE.Vector3(0, 0.75, 0),
     };
     this.group.add(hitbox);
@@ -605,11 +605,11 @@ export class CampfireSystem {
     this.state = nextState;
     if (this._hitbox && this._hitbox.userData) {
       const subMap = {
-        steady: 'Steady flame · Click to stoke',
-        stoked: 'Stoked high · Click to let smolder',
-        smolder: 'Low embers · Click to rekindle',
+        steady: 'Steady flame · Stoke the fire',
+        stoked: 'High flame · Let it burn down',
+        smolder: 'Low embers · Rekindle the fire',
       };
-      this._hitbox.userData.subtitle = subMap[nextState] || 'Click to stoke';
+      this._hitbox.userData.subtitle = subMap[nextState] || 'Stoke the fire';
     }
     return this.state;
   }
@@ -627,6 +627,14 @@ export class CampfireSystem {
 
   getInteractable() {
     return this._hitbox;
+  }
+
+  setDaylight(day) {
+    this.daylight = day;
+    this.fireLight.castShadow = !day;
+    this.group.getObjectByName('campfire-stone-ring').castShadow = day;
+    this.group.getObjectByName('campfire-logs').castShadow = day;
+    this._smokeMat.color.setHex(day ? 0xc8c6ba : 0x3b414c);
   }
 
   update(dt, elapsed) {
@@ -690,6 +698,12 @@ export class CampfireSystem {
     this._haloSprite.scale.set(hs, hs, 1);
     this._haloSprite.material.opacity = Math.min(1, this._cur.haloOpacity + this._burst * 0.3);
 
+    if (this.daylight) {
+      this.fireLight.intensity *= 0.14;
+      this.bounceLight.intensity *= 0.1;
+      this._haloSprite.material.opacity *= 0.14;
+    }
+
     // Update rising ember sparks
     const ePos = this._emberPoints.geometry.attributes.position;
     const eCol = this._emberPoints.geometry.attributes.color;
@@ -716,7 +730,7 @@ export class CampfireSystem {
       ePos.setXYZ(i, Math.cos(swirl) * spread, y, Math.sin(swirl) * spread);
 
       const fade = Math.sin(Math.min(1, life) * Math.PI);
-      const bright = fade * (0.85 + this._burst * 0.55);
+      const bright = fade * ((this.daylight ? 0.21 : 0.85) + this._burst * 0.55);
       eCol.setXYZ(i, bright, bright * (0.52 + (1 - life) * 0.38), bright * (0.12 + this._burst * 0.2));
     }
     ePos.needsUpdate = true;
@@ -724,7 +738,7 @@ export class CampfireSystem {
 
     // Update subtle rising smoke wisps
     const sPos = this._smokePoints.geometry.attributes.position;
-    this._smokeMat.opacity = this._cur.smokeOpacity;
+    this._smokeMat.opacity = this._cur.smokeOpacity * (this.daylight ? 0.40 : 1);
     for (let i = 0; i < this._smokeCount; i++) {
       const phase = this._smokeMeta[i * 3];
       const spd = this._smokeMeta[i * 3 + 1];

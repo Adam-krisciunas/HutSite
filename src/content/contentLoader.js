@@ -1,4 +1,4 @@
-import { FALLBACK_DATA } from './fallbackData.js';
+import { FALLBACK_DATA } from 'virtual:camp-content';
 import { renderMarkdown } from './markdown.js';
 
 function cloneData(value) {

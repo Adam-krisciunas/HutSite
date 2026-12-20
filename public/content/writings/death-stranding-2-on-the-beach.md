@@ -1,3 +1,7 @@
+---
+category: "Games"
+excerpt: "Music, mood, and the strange pleasure of crossing a landscape on foot."
+---
 # Death Stranding 2: On The Beach
 
 This might be one of the greatest games ever made.

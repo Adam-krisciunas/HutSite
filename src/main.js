@@ -3,6 +3,7 @@ import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
 import './styles/themes.css';
+import './styles/field-guide.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -14,6 +15,7 @@ import { CampfireSystem } from './scene/campfire.js';
 import { CampProps } from './scene/props.js';
 import { UvSystem, uvUniforms } from './scene/uvSystem.js';
 import { initStarChart } from './ui/starChart.js';
+import { SkyLabels } from './ui/skyLabels.js';
 import { SkySystem } from './scene/sky.js';
 import { EasterEggsSystem } from './scene/easterEggs.js';
 import { loadCustomModels } from './scene/modelLoader.js';
@@ -49,7 +51,7 @@ const VALID_PANELS = new Set(['journal', 'writings', 'resume', 'personal', 'map'
 
 const FIRE_WHISPERS = {
   steady: 'Campfire settles into a steady cedar burn.',
-  stoked: 'Sparks climb into the dark — campfire stoked bright.',
+  stoked: 'Sparks rise above the logs — campfire stoked bright.',
   smolder: 'Flames sink to deep glowing embers — the woods grow quieter.',
 };
 
@@ -132,13 +134,17 @@ function setUrlHash(hashStr) {
   if (typeof window === 'undefined' || !window.history) return;
   try {
     if (!hashStr) {
-      if (window.location.hash) {
+      const depth = window.history.state?.campDepth;
+      if (depth) {
+        window.history.go(-depth);
+      } else if (window.location.hash) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
     } else {
       const normalized = hashStr.startsWith('#') ? hashStr : `#${hashStr}`;
       if (window.location.hash !== normalized) {
-        window.history.replaceState(null, '', normalized);
+        const depth = (window.history.state?.campDepth || 0) + 1;
+        window.history.pushState({ campDepth: depth }, '', normalized);
       }
     }
   } catch {
@@ -163,6 +169,7 @@ async function bootstrapNightCamp() {
   let journalPanelCtrl = null;
   let fireStateFallback = 'steady';
   let elapsedRef = 0;
+  let daylight = false;
 
   const discoveredSet = new Set();
   const totalWoodsSecrets = Array.isArray(content.secrets?.woodsSecrets)
@@ -189,6 +196,8 @@ async function bootstrapNightCamp() {
   let uvSystem = null;
   let sky = null;
   let easterEggs = null;
+  let requestSecrets;
+  const secretsRequested = new Promise(resolve => { requestSecrets = resolve; });
   let input = null;
 
   const hud = new HudController({
@@ -206,6 +215,17 @@ async function bootstrapNightCamp() {
       }
       openPanel(panelId);
     },
+    onToggleDaylight: () => {
+      if (!webglAvailable || modal.isOpen()) return;
+      setDaylight(!daylight);
+      // A shared daylight link selects the initial view only.
+      const url = new URL(location.href);
+      if (url.searchParams.get('time') === 'day') {
+        url.searchParams.delete('time');
+        history.replaceState(history.state, '', url);
+      }
+      try { localStorage.setItem('hutsite.daylight', String(daylight)); } catch { /* Session only */ }
+    },
     onToggleUv: () => {
       setUv(!(uvSystem ? uvSystem.isActive() : false));
     },
@@ -213,7 +233,7 @@ async function bootstrapNightCamp() {
       const enabled = audio.toggle();
       hud.setAudioEnabled(enabled);
       hud.setWhisper(
-        enabled ? 'Night wind and campfire crackle enabled.' : 'Camp audio muted.',
+        enabled ? 'Wind and campfire crackle enabled.' : 'Camp audio muted.',
         enabled ? 'ember' : 'default'
       );
     },
@@ -299,7 +319,7 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('journal');
       const body = modal.open({
         panelId: 'journal',
-        kicker: 'FIELD JOURNAL // TABLE OF CONTENTS',
+        kicker: 'Contents',
         title: 'Field Journal',
       });
 
@@ -358,11 +378,11 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('personal');
       const body = modal.open({
         panelId: 'personal',
-        kicker: 'CANVAS TENT // ABOUT ME',
+        kicker: 'Inside the tent',
         title: content.site?.name && content.site.name !== 'Your Name' ? content.site.name : 'Inside the Tent',
       });
       if (updateHash) setUrlHash('#personal');
-      renderPersonalPanel(body, { site: content.site });
+      renderPersonalPanel(body, { site: content.site, onExplore: focusProp });
       return true;
     }
 
@@ -372,8 +392,8 @@ async function bootstrapNightCamp() {
       hud.setActiveNav('map');
       const body = modal.open({
         panelId: 'map',
-        kicker: 'TRAIL ATLAS & CAMP TOPO',
-        title: content.hikes?.atlasTitle || 'US Trail Atlas',
+        kicker: 'Field maps',
+        title: 'Trails & camp',
       });
       const initialView = slug === 'topo' ? 'topo' : 'atlas';
       if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
@@ -381,7 +401,9 @@ async function bootstrapNightCamp() {
         projects: content.projects,
         hikes: content.hikes,
         initialView,
+        uvAvailable: !daylight,
         initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
+        onViewChange: (view) => setUrlHash(view === 'topo' ? '#map/topo' : '#map'),
         onNavigateHash: (hash) => {
           const route = parseRouteFromHash(hash);
           if (route) {
@@ -393,12 +415,16 @@ async function bootstrapNightCamp() {
     }
 
     if (panelId === 'dice') {
+      // A direct link to the tray should frame the physical die too.
+      if (webglAvailable && props && cameraRig.mode === 'free') {
+        cameraRig.focusPreset(props.getPropFocusPreset('dice'), 'dice');
+      }
       activePanel = 'dice';
       activeWritingSlug = null;
       hud.setActiveNav('dice');
       const body = modal.open({
         panelId: 'dice',
-        kicker: 'LEATHER TRAY // D20 ORACLE',
+        kicker: 'The dice tray',
         title: 'Campfire D20',
       });
       if (updateHash) setUrlHash('#dice');
@@ -436,12 +462,30 @@ async function bootstrapNightCamp() {
     return true;
   }
 
+  function setDaylight(day) {
+    if (day) {
+      if (uvSystem.isActive()) setUv(false);
+      uvSystem.update(0, elapsedRef, sceneManager.camera);
+      input.clearHover();
+    }
+    daylight = day;
+    hud.setDaylight(day);
+    hud.setWhisper(day ? 'Daylight in the clearing. UV discoveries return at night.' : 'Night has fallen. Pick up the UV flashlight to explore.', 'default');
+    sky.setDaylight(day);
+    environment.setDaylight(day);
+    props.setDaylight(day);
+    campfire.setDaylight(day);
+    sceneManager.setDaylight(day, campfire.getState());
+    sceneManager.markActive();
+  }
+
   function setUv(activeBool) {
     const next = Boolean(activeBool);
-    if (!uvSystem) {
+    if (!uvSystem || daylight) {
       hud.setUvActive(false);
       return false;
     }
+    if (next) requestSecrets();
     uvSystem.setActive(next);
     props?.setFlashlightOnLog(!next);
     cameraRig.setParallaxSuspended(next);
@@ -466,7 +510,8 @@ async function bootstrapNightCamp() {
 
   function setFullUv(bool) {
     const next = Boolean(bool);
-    if (!uvSystem) return false;
+    if (!uvSystem || daylight) return false;
+    if (next) requestSecrets();
     uvSystem.setFullUvMode(next);
     const active = uvSystem.isActive();
     props?.setFlashlightOnLog(!active);
@@ -597,6 +642,7 @@ async function bootstrapNightCamp() {
       return true;
     }
     if (key === 'flashlight') {
+      if (daylight) return false;
       setUv(!(uvSystem ? uvSystem.isActive() : false));
       return true;
     }
@@ -650,6 +696,7 @@ async function bootstrapNightCamp() {
     sky.dispose();
     sky = new SkySystem(sceneManager.scene, content.secrets.constellations, uvUniforms, observation);
     sky.group.position.copy(sceneManager.camera.position);
+    sky.setDaylight(daylight);
     sceneManager.markActive();
   }, webglAvailable ? setCameraAngles : null);
 
@@ -657,13 +704,14 @@ async function bootstrapNightCamp() {
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
     textures = createCampTextures();
-    environment = new CampEnvironment(sceneManager.scene, textures);
+    environment = new CampEnvironment(sceneManager.scene, textures, content.secrets?.woodsSecrets);
     campfire = new CampfireSystem(sceneManager.scene, textures, renderOpts);
     props = new CampProps(sceneManager.scene, textures, renderOpts);
     uvSystem = new UvSystem(sceneManager.scene, sceneManager.camera, renderOpts);
     props.attachUvUniforms(uvUniforms);
 
     sky = new SkySystem(sceneManager.scene, content.secrets?.constellations || [], uvUniforms);
+    const skyLabels = new SkyLabels(document.getElementById('sky-labels'));
     easterEggs = new EasterEggsSystem(
       sceneManager.scene,
       content.secrets?.woodsSecrets || [],
@@ -687,7 +735,9 @@ async function bootstrapNightCamp() {
       camera: sceneManager.camera,
       cameraRig,
       getInteractables: () => {
-        const list = [...props.interactables];
+        const list = daylight
+          ? props.interactables.filter(hit => hit.userData.propId !== 'flashlight')
+          : [...props.interactables];
         const fireHit = campfire.getInteractable();
         if (fireHit) list.push(fireHit);
         const secretHits = easterEggs.getInteractables();
@@ -743,22 +793,49 @@ async function bootstrapNightCamp() {
       const reduced = isReducedMotionPreferred();
       input.update(dt);
       cameraRig.update(dt, elapsed);
+      // Center the tray in the part of the canvas left clear by the dice panel.
+      const camera = sceneManager.camera;
+      if (activePanel === 'dice') {
+        const portrait = innerWidth <= 768 && innerHeight > innerWidth;
+        const x = portrait ? 0 : Math.min(innerWidth * 0.21, 190);
+        const y = portrait ? innerHeight * 0.19 : 0;
+        const view = camera.view;
+        if (!view?.enabled || view.fullWidth !== innerWidth || view.fullHeight !== innerHeight) {
+          camera.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+        }
+      } else if (camera.view?.enabled) {
+        camera.clearViewOffset();
+      }
+      hud.setHeading(cameraRig.yaw);
       environment.update(dt, elapsed, sceneManager.getQuality());
       campfire.update(dt, elapsed);
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
       props.update(dt, elapsed);
-      uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.group.position.copy(sceneManager.camera.position);
+      if (daylight) {
+        sky.updateDaylight(elapsed, reduced);
+        return;
+      }
+      uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.update(dt, elapsed, uvUniforms, reduced);
+      skyLabels.update(sky.constellations, sceneManager.camera);
       easterEggs.update(dt, elapsed, uvUniforms, reduced);
     };
 
+    let startInDaylight = false;
+    try { startInDaylight = localStorage.getItem('hutsite.daylight') === 'true'; } catch { /* Default to night */ }
+    if (new URLSearchParams(location.search).get('time') === 'day' || startInDaylight) setDaylight(true);
+    else hud.setDaylight(false);
     tickScene(0.016, 0);
     sceneManager.renderOnce();
     sceneManager.start(tickScene);
 
     // Optional drop-in GLB/GLTF 3D model overrides from public/content/models.json
-    loadCustomModels({ scene: sceneManager.scene, easterEggs }).then((res) => {
+    for (const button of document.querySelectorAll('#btn-uv, [data-dock-action="uv"]')) {
+      button.addEventListener('pointerenter', () => requestSecrets(), { once: true });
+      button.addEventListener('focus', () => requestSecrets(), { once: true });
+    }
+    loadCustomModels({ scene: sceneManager.scene, easterEggs, secretsRequested }).then((res) => {
       if (res?.loaded?.length) {
         sanitizeSceneGeometries(sceneManager.scene);
         sceneManager.markActive();
@@ -767,6 +844,10 @@ async function bootstrapNightCamp() {
   } else {
     hud.showWebglFallback(true);
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyR' && !e.repeat && activePanel === 'dice') {
+        e.preventDefault();
+        rollD20();
+      }
       if (e.key === 'Escape' && modal.isOpen()) {
         e.preventDefault();
         closePanel();
@@ -783,6 +864,21 @@ async function bootstrapNightCamp() {
       closePanel({ preserveHash: true });
     }
   };
+  // An external deep link has no previous campsite page to return to.
+  if (parseRouteFromHash(window.location.hash) && !window.history.state?.campDepth) {
+    const requested = window.location.hash;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setUrlHash(requested);
+  }
+  document.getElementById('panel-body').addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const href = event.target.closest('a[href^="#"]')?.getAttribute('href');
+    const route = parseRouteFromHash(href);
+    if (route) {
+      event.preventDefault();
+      openPanel(route.panelId, route.slug);
+    }
+  });
   applyCurrentHash();
   window.addEventListener('hashchange', applyCurrentHash);
 
@@ -799,6 +895,7 @@ async function bootstrapNightCamp() {
         activePanel,
         activeWritingSlug,
         fireState: campfire ? campfire.getState() : fireStateFallback,
+        daylight,
         uvActive: uvSystem ? uvSystem.isActive() : false,
         fullUvMode: uvSystem ? uvSystem.isFullUvMode() : false,
         audioEnabled: audio.isEnabled(),
@@ -881,7 +978,7 @@ async function bootstrapNightCamp() {
       }
       const key = String(propId || '').toLowerCase();
       const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire']);
-      if (!validProps.has(key)) {
+      if (!validProps.has(key) || (daylight && key === 'flashlight')) {
         return { x: 0, y: 0, visible: false };
       }
       const hitbox =
@@ -903,7 +1000,7 @@ async function bootstrapNightCamp() {
     },
 
     getSkyTargetScreenPosition(constellationId) {
-      if (!webglAvailable || !sky) {
+      if (!webglAvailable || !sky || daylight) {
         return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
       }
       const center = sky.getConstellationCenter(constellationId);
@@ -920,7 +1017,7 @@ async function bootstrapNightCamp() {
     },
 
     getEasterEggScreenPosition(secretId) {
-      if (!webglAvailable || !easterEggs) {
+      if (!webglAvailable || !easterEggs || daylight) {
         return { x: 0, y: 0, visible: false, yawDeg: 0, pitchDeg: 0 };
       }
       const pos = easterEggs.getSecretWorldPosition(secretId);

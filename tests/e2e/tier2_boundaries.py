@@ -297,8 +297,8 @@ def test_t2_f04_1_narrow_375x667_zero_horizontal_overflow(ctx: TestContext) -> N
         ov_camp = page.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
         assert ov_camp["sw"] <= ov_camp["iw"] + 1, f"Horizontal overflow on 375x667 camp: {ov_camp}"
 
-        page.locator(DOM["nav_writings"]).click()
-        wait_panel_open(page, expected_panel="writings", timeout=4.5)
+        page.locator('[data-dock-action="journal"]').tap()
+        wait_panel_open(page, expected_panel="journal", timeout=4.5)
         ov_modal = page.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
         assert ov_modal["sw"] <= ov_modal["iw"] + 1, f"Horizontal overflow on 375x667 Writings modal: {ov_modal}"
 
@@ -310,16 +310,16 @@ def test_t2_f04_2_landscape_844x390_resize_intact(ctx: TestContext) -> None:
         bbox = page.locator(DOM["canvas"]).bounding_box()
         assert bbox is not None and abs(bbox["width"] - 844) <= 2.5 and abs(bbox["height"] - 390) <= 2.5
         assert_non_blank(capture_canvas_png(page), min_std_lum=2.0, label="T2_F04_2_landscape")
-        page.locator(DOM["nav_writings"]).click()
-        wait_panel_open(page, expected_panel="writings", timeout=4.5)
+        page.locator('[data-dock-action="journal"]').tap()
+        wait_panel_open(page, expected_panel="journal", timeout=4.5)
 
 
 def test_t2_f04_3_mobile_modal_scroll_does_not_pan_canvas(ctx: TestContext) -> None:
     idx = load_dist_json(ctx.dist_dir, "content/writings/index.json")
     post = idx["posts"][0]
     with ctx.fresh_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True) as (page, _tracker):
-        page.locator(DOM["nav_writings"]).click()
-        wait_panel_open(page, expected_panel="writings", timeout=4.5)
+        page.locator('[data-dock-action="journal"]').tap()
+        wait_panel_open(page, expected_panel="journal", timeout=4.5)
         click_writing_by_title(page, post["title"])
         wait_until(lambda: get_state(page).get("activeWritingSlug") == post["slug"], timeout=4.5, message="essay open")
 
@@ -363,7 +363,7 @@ def test_t2_f04_4_mobile_tap_vs_drag_disambiguation(ctx: TestContext) -> None:
 
 def test_t2_f04_5_mobile_close_modal_restores_dock_and_pan(ctx: TestContext) -> None:
     with ctx.fresh_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True) as (page, _tracker):
-        click_mobile_dock_target(page, ["writings", "resume", "personal", "map", "dice"])
+        click_mobile_dock_target(page, ["journal", "trails", "about", "d20"])
         wait_panel_open(page, timeout=4.5)
         page.locator(DOM["panel_close"]).click()
         wait_panel_closed(page, timeout=4.0, require_free=True)

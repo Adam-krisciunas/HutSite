@@ -600,22 +600,31 @@ function createFigureShaderMaterial(rimColorHex, sharedUvUniforms = null) {
   });
 }
 
-/**
- * Picks natural tapetum eye colors & spacing based on wildlife entry ID/name.
- */
+// Fit the unit box in the animal's local frame before adding it to the scene.
+// Refit when a GLB replaces the fallback, since the tail may face the other way.
+function fitAnimalTarget(entry, bounds) {
+  const { hitbox, basePos } = entry;
+  bounds.getSize(hitbox.scale).addScalar(0.34);
+  bounds.getCenter(hitbox.position).applyQuaternion(hitbox.quaternion).add(basePos);
+  hitbox.updateMatrixWorld();
+}
+
 function getEyeProfile(item, index) {
   const species = wildlifeSpecies(item);
   const { x, z, radius } = EYE_LOCATIONS[species];
   const rhythms = {
-    owl: [0xc4883c, 4.6, 0.65, 1.9],
+    owl: [0xffcc16, 4.6, 0.65, 1.9],
     deer: [0x815436, 5.4, 0.55, 2.3],
     fox: [0xad6635, 3.7, 0.45, 1.5],
-    bobcat: [0x8e925e, 4.1, 0.5, 2.7],
+    lion: [0xb19856, 4.1, 0.15, 2.7],
+    tapir: [0x864f2f, 3.9, 0.18, 2.2],
+    hawk: [0xad6d28, 3.8, 0.13, 2.6],
+    monitor: [0x986232, 5.3, 0.2, 2.1],
+    salamander: [0xb98a4a, 6.1, 0.1, 1.8],
   };
   const [color, period, variation, phase] = rhythms[species];
-  const barred = item.id.includes('barred');
   return {
-    color: new THREE.Color(barred ? 0x784f33 : color),
+    color: new THREE.Color(color),
     halfSpace: x * WILDLIFE_SCALE,
     forward: (z + (species === 'owl' ? 0.018 : 0.028)) * WILDLIFE_SCALE,
     radiusX: radius * WILDLIFE_SCALE * (species === 'owl' ? 1.06 : 1.00),
@@ -639,7 +648,7 @@ function createAlmondEyeGeometry(rx, ry) {
 
 /**
  * UV-Revealed Woods Easter Eggs System:
- * - 5 pairs of asynchronously blinking wildlife eyes along the treeline
+ * - Shared blinking eyes for wildlife, except the rattlesnake
  * - Procedural 3D hooded Dark Angels sentinel peeking between northern pines
  * - Procedural 3D Adeptus Custodes guardian peeking from northeastern cedars
  * - 3 bioluminescent Foxfire mushroom clusters at mossy roots
@@ -696,8 +705,10 @@ export class EasterEggsSystem {
       const distance = Number(item.distance) || 11.5;
       const elevation = Number(item.elevation) || 0;
       const basePos = bearingToWorld(bearingDeg, distance, elevation);
-      const snake = item.type === 'eyes' && wildlifeSpecies(item) === 'rattlesnake';
-      const rotY = snake ? Math.atan2(-basePos.x, 6.75 - basePos.z) - 0.22
+      const species = item.type === 'eyes' ? wildlifeSpecies(item) : null;
+      const snake = species === 'rattlesnake';
+      const rotY = item.type === 'eyes'
+        ? Math.atan2(-basePos.x, 6.75 - basePos.z) + (snake ? -0.22 : 0.12)
         : -THREE.MathUtils.degToRad(bearingDeg);
 
       // Compute focal world center (where beam & raycasting target)
@@ -718,10 +729,9 @@ export class EasterEggsSystem {
         sampleSpanY = 0.15;
         hitboxGeom = new THREE.SphereGeometry(0.75, 8, 6);
       } else {
-        // eyes
-        focalY = elevation;
-        sampleSpanY = 0.0;
-        hitboxGeom = new THREE.SphereGeometry(0.65, 8, 6);
+        // Keep the eye line as the compass target, but let taps anywhere
+        // on the body work, including when the animal is seen in profile.
+        hitboxGeom = new THREE.BoxGeometry();
       }
 
       const anchor = new THREE.Vector3(basePos.x, focalY, basePos.z);
@@ -778,8 +788,13 @@ export class EasterEggsSystem {
         // Sculpted 3D woodland critter body positioned directly behind its blinking eyes
         const localGround = (getTerrainHeight(basePos.x, basePos.z) - basePos.y) / WILDLIFE_SCALE;
         const critterGeom = buildWildlifeGeometry(item, localGround);
+        critterGeom.computeBoundingBox();
+        const bounds = critterGeom.boundingBox.clone();
+        bounds.min.multiplyScalar(WILDLIFE_SCALE);
+        bounds.max.multiplyScalar(WILDLIFE_SCALE);
+        fitAnimalTarget(entry, bounds);
         const critterMat = createWildlifeMaterial(
-          this.uvUniforms.uUvOrigin, snake, wildlifeSpecies(item) === 'owl'
+          this.uvUniforms.uUvOrigin, snake, species === 'owl'
         );
         const critterMesh = new THREE.Mesh(critterGeom, critterMat);
         critterMesh.name = `easter-egg-critter-${item.id}`;
@@ -1418,6 +1433,10 @@ export class EasterEggsSystem {
       material.forceSinglePass = true;
       material.opacity = entry.customOpacity;
     }
+    if (entry.type === 'eyes') {
+      const bounds = new THREE.Box3().setFromObject(modelRoot);
+      if (!bounds.isEmpty()) fitAnimalTarget(entry, bounds);
+    }
     wrapper.add(modelRoot);
     this.group.add(wrapper);
     entry.loadDetail = loadDetail;
@@ -1444,6 +1463,10 @@ export class EasterEggsSystem {
     const entry = this._entryById.get(id);
     if (!entry) return null;
     const specimen = new THREE.Group();
+    // View the dorsal patterns and curled tails of low animals from above.
+    if (['salamander', 'monitor', 'rattlesnake'].includes(wildlifeSpecies(entry))) {
+      specimen.userData.initialTilt = 0.43;
+    }
     const source = entry.customModel || entry.figureMesh;
     if (source) {
       const copy = source.clone();

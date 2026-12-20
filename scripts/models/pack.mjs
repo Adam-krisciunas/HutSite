@@ -10,7 +10,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 
 const path = relative => fileURLToPath(new URL(relative, import.meta.url));
-const names = ['dark-angels-veteran', 'custodes-guardian', 'fox', 'bobcat', 'deer'];
+const names = ['dark-angels-veteran', 'custodes-guardian', 'fox', 'lion', 'tapir', 'deer'];
 
 // Bake the miniature's palette into vertex colours so each camp model
 // can render as a single primitive with one shared surface finish.

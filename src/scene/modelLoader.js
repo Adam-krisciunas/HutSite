@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const PROP_GROUP_NAMES = {
   tent: {
@@ -67,6 +65,7 @@ function applyTransformConfig(root, cfg) {
 export async function loadCustomModels({
   scene,
   easterEggs,
+  secretsRequested,
   manifestUrl = './content/models.json',
 } = {}) {
   if (typeof fetch !== 'function' || !scene) return { loaded: [] };
@@ -85,7 +84,17 @@ export async function loadCustomModels({
   if (!manifest || typeof manifest !== 'object') return { loaded: [] };
 
   const jobs = [];
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Fetch the decoder only if a configured model is needed. All slots share it.
+  let loaderPromise;
+  const load = async (url) => {
+    loaderPromise ??= Promise.all([
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+      import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+    ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) =>
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    );
+    return (await loaderPromise).loadAsync(url);
+  };
   const loaded = [];
 
   // 1. Camp prop overrides
@@ -96,8 +105,7 @@ export async function loadCustomModels({
       if (!url || !spec) continue;
 
       jobs.push(
-        loader
-          .loadAsync(url)
+        load(url)
           .then((gltf) => {
             const targetGroup = scene.getObjectByName(spec.groupName);
             if (!targetGroup || !gltf?.scene) return;
@@ -120,13 +128,14 @@ export async function loadCustomModels({
 
   // 2. Treeline secret / Warhammer / critter overrides
   if (manifest.secrets && typeof manifest.secrets === 'object' && easterEggs) {
+    // Visible camp props can load immediately. Wait for flashlight intent for wildlife.
+    if (secretsRequested) await secretsRequested;
     for (const [secretId, cfg] of Object.entries(manifest.secrets)) {
       const url = typeof cfg?.url === 'string' ? cfg.url.trim() : '';
       if (!url) continue;
 
       jobs.push(
-        loader
-          .loadAsync(url)
+        load(url)
           .then((gltf) => {
             if (!gltf?.scene) return;
             const customRoot = gltf.scene;
@@ -134,7 +143,7 @@ export async function loadCustomModels({
             applyTransformConfig(customRoot, cfg);
             // Load the display sculpt only when a discovery is inspected.
             const loadDetail = cfg.detailUrl ? async () => {
-              const { scene: detail } = await loader.loadAsync(cfg.detailUrl);
+              const { scene: detail } = await load(cfg.detailUrl);
               applyTransformConfig(detail, cfg);
               return detail;
             } : null;

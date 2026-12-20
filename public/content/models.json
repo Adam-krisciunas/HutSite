@@ -12,11 +12,15 @@
   "secrets": {
     "dark-angels-watcher": { "url": "./models/dark-angels-veteran-camp.glb", "detailUrl": "./models/dark-angels-veteran.glb", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "custodes-sentinel": { "url": "./models/custodes-guardian-camp.glb", "detailUrl": "./models/custodes-guardian.glb", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
-    "eyes-barred-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-snowy-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-blacktail-deer": { "url": "./models/deer-camp.glb", "detailUrl": "./models/deer.glb", "useEyeBatch": true, "scale": 1.15, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-timber-rattlesnake": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "eyes-red-fox": { "url": "./models/fox-camp.glb", "detailUrl": "./models/fox.glb", "useEyeBatch": true, "scale": 1.15, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
-    "eyes-coastal-bobcat": { "url": "./models/bobcat-camp.glb", "detailUrl": "./models/bobcat.glb", "useEyeBatch": true, "scale": 1.15, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
-    "eyes-rattlesnake": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
-    "eyes-great-horned-owl": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] }
+    "eyes-orange-salamander": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-water-monitor": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-tapir": { "url": "./models/tapir-camp.glb", "detailUrl": "./models/tapir.glb", "useEyeBatch": true, "scale": 1.15, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-mountain-lion": { "url": "./models/lion-camp.glb", "detailUrl": "./models/lion.glb", "useEyeBatch": true, "scale": 1.15, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-red-tailed-hawk": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
+    "eyes-harris-hawk": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] }
   }
 }

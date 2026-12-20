@@ -14,6 +14,7 @@ import io
 import json
 import math
 import os
+import shutil
 import struct
 import sys
 import tempfile
@@ -44,7 +45,7 @@ except ImportError:
 # Constants & Configuration
 # ---------------------------------------------------------------------------
 
-CHROME_EXECUTABLE = "/usr/bin/google-chrome"
+CHROME_EXECUTABLE = os.getenv("CHROME_EXECUTABLE") or shutil.which("google-chrome") or shutil.which("chromium")
 
 CHROME_WEBGL_ARGS: list[str] = [
     "--use-gl=angle",
@@ -257,7 +258,9 @@ def wait_frames(page: Any, count: int = 2) -> None:
     wait_raf(page, frames=count)
 
 
-def wait_for_app_ready(page: Any, timeout_ms: int = 15000, expect_webgl: bool = True) -> dict[str, Any]:
+def wait_for_app_ready(
+    page: Any, timeout_ms: int = 15000, expect_webgl: bool = True, expand_menu: bool = True
+) -> dict[str, Any]:
     page.wait_for_function(
         "() => Boolean(window.__NIGHT_CAMP__ && typeof window.__NIGHT_CAMP__.getState === 'function' && window.__NIGHT_CAMP__.getState().ready === true)",
         timeout=timeout_ms,
@@ -269,6 +272,9 @@ def wait_for_app_ready(page: Any, timeout_ms: int = 15000, expect_webgl: bool = 
         assert state.get("webglAvailable") is True, (
             f"Expected WebGL2 to be available under SwiftShader, got state={state!r}"
         )
+    # Existing control journeys start with the navigation available. Leave deep links alone.
+    if expand_menu and not state.get("activePanel"):
+        page.locator('#menu-toggle[aria-expanded="false"]').click()
     return state
 
 
@@ -578,6 +584,7 @@ class PagePool:
         url: str | None = None,
         url_hash: str = "",
         wait_ready: bool = True,
+        expand_menu: bool = True,
         expect_webgl: bool = True,
         allow_console_errors: bool = False,
         verify_errors_on_exit: bool = True,
@@ -622,7 +629,7 @@ class PagePool:
             page.goto(target_url, wait_until="domcontentloaded")
             if wait_ready:
                 eff_webgl = expect_webgl and (not block_webgl)
-                wait_for_app_ready(page, timeout_ms=15000, expect_webgl=eff_webgl)
+                wait_for_app_ready(page, timeout_ms=15000, expect_webgl=eff_webgl, expand_menu=expand_menu)
 
             yield page, tracker
 

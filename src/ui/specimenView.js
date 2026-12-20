@@ -45,7 +45,8 @@ export function showSpecimen(container, specimen, name) {
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
   camera.position.z = 12;
-  pivot.rotation.set(0.105, 0.17, 0, 'XYZ');
+  const initialTilt = specimen.userData.initialTilt ?? 0.105;
+  pivot.rotation.set(initialTilt, 0.17, 0, 'XYZ');
   const controls = document.createElement('div');
   controls.className = 'specimen-tools';
   container.append(controls);
@@ -63,7 +64,7 @@ export function showSpecimen(container, specimen, name) {
   }
   const minus = button('Zoom out', '−', () => magnify(1 / 1.4));
   const reset = button('Reset view', '1×', () => {
-    pivot.rotation.set(0.105, 0.17, 0, 'XYZ');
+    pivot.rotation.set(initialTilt, 0.17, 0, 'XYZ');
     magnify(1 / zoom);
   });
   const plus = button('Zoom in', '+', () => magnify(1.4));
@@ -80,7 +81,7 @@ export function showSpecimen(container, specimen, name) {
   minus.disabled = true;
   function draw() {
     frame = 0;
-    const w = container.clientWidth, h = container.clientHeight;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false);
@@ -158,7 +159,7 @@ export function showSpecimen(container, specimen, name) {
     rotate(0, 0);
   }).catch(err => console.warn('Keeping campsite model for inspection', err));
   const observer = new ResizeObserver(draw);
-  observer.observe(container);
+  observer.observe(canvas);
   return () => {
     closed = true;
     observer.disconnect();

@@ -1,6 +1,6 @@
 {
-  "headline": "Data Engineer & Systems Builder",
-  "summary": "Product minded, interested in robust systems and learning to be better",
+  "headline": "Data Engineer",
+  "summary": "",
   "location": "Cincinnati, OH (Open to Remote & Hybrid)",
   "email": "agkrisciunas@gmail.com",
   "experience": [
@@ -10,9 +10,8 @@
       "org": "Fifth Third Bank",
       "location": "Cincinnati, OH",
       "points": [
-        "Maintain critical business systems, understanding legacy code and design and implementing automation within old systems.",
-        "Production support for real time ETL flows, covering data ingestion and transfer, tracking failures and fixing them quickly",
-        "Built internal observability dashboards and rapid prototyping tools adopted across three product engineering squads."
+        "Maintain and automate legacy systems that support business operations.",
+        "Monitor real-time ETL pipelines, trace failed transfers, and restore data flows."
       ]
     },
     {
@@ -21,86 +20,32 @@
       "org": "Kroger",
       "location": "Cincinnati, OH",
       "points": [
-        "Generated $195M in sales and $30M in EBITDA improvement by implementing Power BI dashboards used by stakeholders across finance and operations teams to track performance across 2400+ stores",
-        "Drove $22M sales improvement from in-stock increase and $12M shrink reduction by writing complex SQL queries to analyze enterprise datasets (10M+ rows) to uncover inefficiencies and support cost-reduction initiatives",
-        "Cataloged 20+ reports during organizational restructuring, documenting data sources, ownership, refresh cadence, definitions and dependencies to establish data governance and prevent knowledge loss",
-        "Contributed to initiatives that increased sales by 2% by performing statistical analysis including difference-in-difference modeling to identify operational patterns and outliers across stores",
-        "Redesigned and optimized recurring reports across multiple business units to save 8+hrs per week across analyst teams and operations managers",
-        "Developed one-page visual dashboards providing enterprise-wide visibility into store performance, used by stakeholders from store managers to the CEO to guide operational and strategic decisions",
-        "Built web scraping tools in python to collect and standardize data from vendor websites and eliminate manual collection",
-        "Directed cross-functional reporting initiatives to establish a single source of truth, standardize processes, and ensure teams accessed the most accurate data without delays",
-        "Developed machine learning classification models to identify similar store performance patterns beyond traditional groupings to improve accuracy in test vs control experiments and explore labor inefficiencies"
-  ]
-    },
-    {
-      "period": "2021 — 2022",
-      "role": "Junior Systems & Web Engineer",
-      "org": "Early-Stage Product Lab",
-      "location": "Remote",
-      "points": [
-        "Implemented modular API services in Node.js and Python with clear OpenAPI contracts and comprehensive integration tests.",
-        "Maintained technical documentation, onboarding runbooks, and developer CLI utilities used daily by the engineering team."
+        "Built Power BI dashboards to track sales and operations across more than 2,400 stores.",
+        "Used SQL to analyze inventory, availability, and shrink across datasets with over 10 million rows.",
+        "Matched stores for experiments using classification models and measured changes with difference-in-differences analysis.",
+        "Automated recurring reports, saving analysts and operations managers over eight hours a week."
       ]
     }
   ],
-  "education": [
-    {
-      "period": "2017 — 2021",
-      "degree": "B.S. in Computer Science",
-      "school": "Your University",
-      "details": "Focus in Distributed Systems, Computer Graphics, and Human-Computer Interaction. Minor coursework in Philosophy."
-    }
-  ],
+  "education": [],
   "skills": [
     {
-      "group": "Languages",
-      "items": ["TypeScript", "JavaScript (ES2022+)", "Python", "Rust", "SQL", "HTML / CSS"]
+      "group": "Data engineering",
+      "items": [
+        "SQL",
+        "Python",
+        "ETL",
+        "Automation"
+      ]
     },
     {
-      "group": "Web & Systems",
-      "items": ["Node.js", "PostgreSQL", "REST & WebSockets", "Offline-First / IndexedDB", "Performance Profiling", "Accessibility (WCAG)"]
-    },
-    {
-      "group": "Graphics & Tooling",
-      "items": ["Three.js / WebGL", "GLSL Shaders", "Canvas & SVG", "Vite", "Linux & Git", "Playwright E2E"]
+      "group": "Analytics",
+      "items": [
+        "Power BI",
+        "Statistical analysis",
+        "Classification"
+      ]
     }
   ],
-  "bookshelf": [
-    {
-      "title": "The Myth of Sisyphus",
-      "author": "Albert Camus",
-      "category": "Philosophy",
-      "note": "A lucid case for creating your own meaning with calm persistence — unexpectedly practical when wrestling legacy systems."
-    },
-    {
-      "title": "Braiding Sweetgrass",
-      "author": "Robin Wall Kimmerer",
-      "category": "Nature",
-      "note": "Botanical science woven with deep attention to moss, old-growth forests, and reciprocity."
-    },
-    {
-      "title": "Designing Data-Intensive Applications",
-      "author": "Martin Kleppmann",
-      "category": "Engineering",
-      "note": "The clearest mental model of storage engines, replication, and distributed trade-offs on my shelf."
-    },
-    {
-      "title": "Helsreach",
-      "author": "Aaron Dembski-Bowden",
-      "category": "Warhammer 40k",
-      "note": "Sharp character study disguised as a siege novel; Grimaldus's arc stays with you."
-    },
-    {
-      "title": "The Left Hand of Darkness",
-      "author": "Ursula K. Le Guin",
-      "category": "Science Fiction",
-      "note": "The crossing of the Gobrin Ice remains some of the finest endurance travel writing in any genre."
-    },
-    {
-      "title": "Meditations",
-      "author": "Marcus Aurelius",
-      "category": "Philosophy",
-      "note": "Private evening reminders to stay steady, curious, and honest — best read a page at a time."
-    }
-  ]
+  "bookshelf": []
 }

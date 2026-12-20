@@ -1,3 +1,4 @@
+import { groundWildlife } from './groundWildlife.js';
 import { rattlesnake } from './rattlesnake.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -9,16 +10,29 @@ export const EYE_LOCATIONS = {
   owl: { x: 0.098, z: 0.125, radius: 0.043 },
   deer: { x: 0.131, z: 0.085, radius: 0.026 },
   fox: { x: 0.092, z: 0.090, radius: 0.025 },
-  bobcat: { x: 0.103, z: 0.093, radius: 0.030 },
+  lion: { x: 0.103, z: 0.093, radius: 0.030 },
+  tapir: { x: 0.158, z: 0.110, radius: 0.023 },
+  hawk: { x: 0.082, z: 0.077, radius: 0.026 },
+  monitor: { x: 0.096, z: 0.060, radius: 0.020 },
+  salamander: { x: 0.083, z: 0.060, radius: 0.023 },
+};
+
+// Labels and field notes can be edited without changing the sculpt.
+const speciesById = {
+  'eyes-snowy-owl': 'owl',
+  'eyes-harris-hawk': 'hawk',
+  'eyes-red-tailed-hawk': 'hawk',
+  'eyes-blacktail-deer': 'deer',
+  'eyes-red-fox': 'fox',
+  'eyes-mountain-lion': 'lion',
+  'eyes-tapir': 'tapir',
+  'eyes-orange-salamander': 'salamander',
+  'eyes-water-monitor': 'monitor',
+  'eyes-timber-rattlesnake': 'rattlesnake',
 };
 
 export function wildlifeSpecies(item) {
-  const key = (item.id + ' ' + item.name).toLowerCase();
-  if (key.includes('rattlesnake')) return 'rattlesnake';
-  if (/deer|stag/.test(key)) return 'deer';
-  if (key.includes('fox')) return 'fox';
-  if (/bobcat|cat|lynx/.test(key)) return 'bobcat';
-  return 'owl';
+  return speciesById[item.id] ?? 'owl';
 }
 
 // Sections progress from tail to nose, each specifying depth, centre height,
@@ -135,11 +149,115 @@ function feather(model, anchor, length, width, roll, pitch, base, tip) {
   model.add(g.rotateX(pitch).rotateZ(roll).translate(...anchor));
 }
 
-function owl(model, horned) {
-  const back = horned ? 0x895d3e : 0x796859;
-  const wheat = horned ? 0xd3a268 : 0xd2c5ac;
-  const wing = horned ? 0x634634 : 0x605044;
-  const cream = 0xe3dac6;
+function hawk(model, harris) {
+  const crown = harris ? 0x49302a : 0x805333;
+  const wing = harris ? 0x322724 : 0x583b29;
+  const shoulder = harris ? 0xb34720 : 0x855636;
+  const chest = harris ? 0x422a21 : 0xf3dbad;
+  const boot = harris ? 0xa54221 : 0xdec298;
+  const ivory = 0xffefcd,
+    gold = 0xe5a52f,
+    slate = 0x282329;
+  // Turn the body on the perch, leaving the head facing out of the branches.
+  const turn = harris ? 0.83 : -0.69;
+  const breadth = harris ? 0.151 : 0.175;
+  const body = model.oval([0, -0.297, -0.113], [breadth, 0.314, 0.16], chest, 0, 0.38);
+  const c = body.attributes.color;
+  const pos = body.attributes.position;
+  const mantle = new THREE.Color(crown);
+  for (let i = 0; i < c.count; i++) {
+    if (pos.getZ(i) < -0.107 + (pos.getY(i) + 0.297) * 0.4) c.setXYZ(i, mantle.r, mantle.g, mantle.b);
+  }
+  for (let j = -4; j <= 4; j++) {
+    const tail = model.oval(
+      [j * 0.029, -0.638, -0.34],
+      [0.032, 0.293 - 0.007 * Math.abs(j), 0.022],
+      harris ? slate : 0xc45126,
+      j * 0.046,
+      0.55,
+    );
+    const { position, color } = tail.attributes;
+    const band = new THREE.Color();
+    for (let k = 0; k < position.count; k++) {
+      const t = (position.getY(k) + 0.638) / (0.293 - 0.007 * Math.abs(j));
+      if (harris && (t < -0.57 || t > 0.32)) band.setHex(ivory);
+      else if (!harris && t < -0.6 && t > -0.79) band.setHex(wing);
+      else continue;
+      color.setXYZ(k, band.r, band.g, band.b);
+    }
+  }
+  // Staggered feather rows wrap around the keel. Dark streaks make up the belly band.
+  for (let i = 0; i < 6; i++) {
+    const t = (i - 2.4) * 0.203,
+      r = Math.sqrt(1 - t * t);
+    for (let j = -3; j <= 3; j++) {
+      const a = (j + (i % 2) * 0.38) * 0.315;
+      const y = -0.29 - t * 0.31;
+      const z = -0.099 + 0.16 * r * Math.cos(a) - t * 0.12;
+      const x = breadth * r * Math.sin(a);
+      feather(model, [x, y, z], 0.102, 0.039, -a * 0.22, t * 0.74 + 0.38, chest, harris ? 0x58382a : ivory);
+      if (!harris && (i === 3 || (i === 4 && j % 2))) {
+        model.oval([x, y - 0.033, z - 0.006], [0.012, 0.035, 0.011], wing, -a * 0.15, 0.58);
+      }
+    }
+  }
+  for (const s of [-1, 1]) {
+    const x = breadth * s * 0.83;
+    model.oval([x, -0.333, -0.178], [0.067, 0.286, 0.141], wing, 0, 0.55);
+    model.oval([x, -0.195, -0.098], [0.069, 0.119, 0.118], shoulder, 0, 0.38);
+    for (let i = 0; i < 7; i++) {
+      const featherX = x + s * Math.sin(i * 0.46) * 0.054;
+      model.oval(
+        [featherX, -0.467 + i * 0.012, -0.318 + i * 0.024],
+        [0.024, 0.259 - i * 0.006, 0.042],
+        i % 2 ? wing : 0x392d29,
+        -s * 0.14,
+        0.61,
+      );
+      for (let row = 0; row < 3; row++) {
+        model.oval(
+          [featherX + s * 0.011, -0.176 - row * 0.062, -0.191 + i * 0.034 - row * 0.039],
+          [0.024, 0.076, 0.032],
+          row === 0 ? shoulder : i % 2 ? crown : wing,
+          0,
+          0.62,
+        );
+      }
+    }
+    model.oval([s * 0.084, -0.445, -0.106], [0.073, 0.127, 0.072], boot, 0, 0.18);
+  }
+  for (const part of model.parts) part.rotateY(turn);
+  // Cere and hooked bill above a tapered pale throat.
+  model.oval([0, -0.052, -0.047], [0.132, 0.168, 0.127], crown);
+  model.oval([0, 0.004, -0.028], [0.137, 0.127, 0.137], crown);
+  model.oval([0, -0.113, 0.05], [0.081, 0.105, 0.053], harris ? crown : ivory);
+  model.oval([0, -0.028, 0.108], [0.057, 0.039, 0.049], gold);
+  model.oval([0, -0.038, 0.149], [0.04, 0.041, 0.053], slate, 0, 0.27);
+  model.taper([0, -0.046, 0.177], [0, -0.112, 0.17], 0.026, 0.002, slate);
+  for (const s of [-1, 1]) {
+    model.oval([s * 0.038, -0.019, 0.14], [0.009, 0.005, 0.006], wing);
+    model.oval([s * 0.082, 0, 0.072], [0.048, 0.034, 0.032], wing);
+    model.oval([s * 0.074, 0.039, 0.069], [0.062, 0.018, 0.034], harris ? crown : 0xb08b60, s * 0.18);
+    model.taper([s * 0.103, -0.016, 0.061], [s * 0.087, -0.128, 0.051], 0.018, 0.003, wing);
+    const foot = s * 0.086;
+    model.taper(
+      [foot * Math.cos(turn) - 0.106 * Math.sin(turn), -0.474, -0.106 * Math.cos(turn) - foot * Math.sin(turn)],
+      [foot, -0.554, -0.031],
+      0.022,
+      0.023,
+      gold,
+    );
+    for (let i = -1; i <= 1; i++) {
+      const toe = foot + i * 0.035;
+      model.taper([foot, -0.543, -0.047], [toe, -0.567, 0.015], 0.016, 0.011, gold);
+      model.taper([toe, -0.567, 0.015], [toe, -0.614, 0.014], 0.012, 0.002, slate);
+    }
+  }
+  perch(model);
+}
+
+function snowyOwl(model) {
+  const back = 0xf3f3ee, wheat = 0xfffdf7, wing = 0xd1d6de, cream = 0xffffff;
   model.oval([0, -0.29, -0.12], [0.226, 0.34, 0.206], wheat, 0, 0.13);
   model.oval([0, 0.013, -0.082], [0.239, 0.20, 0.194], back);
   // Follow the curved breast so the bars wrap around into the wings.
@@ -151,7 +269,7 @@ function owl(model, horned) {
       const offset = 0.008 * Math.sin(j * 8 + row * 29);
       const y = -0.29 - 0.34 * t + offset - 0.031 * Math.cos(a * 1.6);
       feather(model, [0.215 * r * Math.sin(a), y, -0.094 + 0.203 * r * Math.cos(a) + (y + 0.29) * 0.13],
-        0.104 + offset, 0.041, -a * 0.22 + offset * 5, t * 0.79 + 0.13, horned ? back : 0x867460, horned ? wheat : cream);
+        0.104 + offset, 0.041, -a * 0.22 + offset * 5, t * 0.79 + 0.13, back, cream);
     }
   }
   for (const side of [-1, 1]) {
@@ -166,8 +284,8 @@ function owl(model, horned) {
         [0.012, 0.026 + 0.004 * Math.sin(j), 0.008], j % 6 ? wheat : cream, -side * (Math.PI / 2 - a));
     }
     model.oval([x, 0, 0.116], [0.077, 0.073, 0.022], wing);
-    model.oval([x, 0.006, 0.123], [0.059, 0.053, 0.018], 0x34271f);
-    model.oval([x, 0.079, 0.124], [0.095, 0.017, 0.021], wheat, side * (horned ? 0.23 : 0.045));
+    model.oval([x, 0.006, 0.123], [0.059, 0.053, 0.018], 0x4c4030);
+    model.oval([x, 0.079, 0.124], [0.095, 0.017, 0.021], wheat, side * 0.16);
     model.oval([side * 0.18, -0.31, -0.136], [0.086, 0.301, 0.157], wing, -side * 0.13, 0.23);
     for (let j = 0; j < 5; j++) {
       model.oval([side * (0.028 + j * 0.034), -0.55, -0.22 - j * 0.018],
@@ -177,22 +295,18 @@ function owl(model, horned) {
           0.044 - k * 0.023 - j * 0.015], 0.151, 0.036, -side * 0.105, 0.39, wing, wheat);
       }
     }
-    if (horned) {
-      for (let i = 0; i < 8; i++) {
-        model.taper([side * (0.079 + i * 0.016), 0.1, -0.024],
-          [side * (0.214 + i * 0.006), 0.298 - i * 0.011 + 0.017 * Math.sin(i * 5.1), -0.096 - i * 0.009],
-          0.034, 0.001, i % 3 ? back : wing);
-      }
-    }
     for (let j = 0; j < 3; j++) {
       const toe = x + (j - 1) * 0.032;
-      model.oval([toe, -0.569, 0.006], [0.016, 0.044, 0.022], 0xc6a578, 0, -0.56);
+      model.oval([toe, -0.569, 0.006], [0.016, 0.044, 0.022], 0xeae8de, 0, -0.56);
       model.taper([toe, -0.588, 0.025], [toe, -0.644, 0.017], 0.013, 0.002, 0x3b2e25);
     }
   }
-  if (horned) model.oval([0, -0.168, 0.094], [0.111, 0.061, 0.03], cream);
-  model.oval([0, -0.034, 0.128], [0.036, 0.05, 0.043], horned ? 0x514135 : 0xbd9444);
-  model.taper([0, -0.043, 0.145], [0, -0.115, 0.16], 0.031, 0.003, horned ? 0x443629 : 0xaf7732);
+  model.oval([0, -0.034, 0.128], [0.036, 0.05, 0.043], 0x313139);
+  model.taper([0, -0.043, 0.145], [0, -0.115, 0.16], 0.031, 0.003, 0x201f21);
+  perch(model);
+}
+
+function perch(model) {
   const bough = new THREE.CatmullRomCurve3([
     [-0.49, -0.67, -0.11], [-0.22, -0.62, -0.07], [0.19, -0.62, -0.057], [0.477, -0.56, -0.035],
   ].map(p => new THREE.Vector3(...p)));
@@ -260,10 +374,10 @@ function deer(model, floor) {
 }
 
 function carnivore(model, fox, floor) {
-  const coat = fox ? 0xc46836 : 0xab906f;
+  const coat = fox ? 0xc46836 : 0xb88755;
   const shadow = fox ? 0x523a31 : 0x705b47;
   const pale = fox ? 0xe3ceab : 0xd4c0a2;
-  const length = fox ? 0.80 : 0.89;
+  const length = fox ? 0.80 : 1.14;
   const hip = floor * 0.46;
   model.add(pelt([
     [-length, hip, 0.045, 0.060], [-length * 0.85, hip + 0.027, 0.154, 0.171],
@@ -283,21 +397,17 @@ function carnivore(model, fox, floor) {
       ], coat, fox ? shadow : pale);
       model.oval([x, floor + 0.031, ankle + 0.032], [0.046, 0.034, 0.066], fox ? shadow : pale);
     }
-    if (!fox) {
-      for (let j = 0; j < 6; j++) {
-        const z = -0.27 - 0.085 * j;
-        model.oval([side * (j > 4 ? 0.142 : 0.153), hip + 0.05 + 0.035 * (j % 2), z],
-          [0.015, 0.035, 0.022], shadow, 0, -0.35);
-      }
-    }
   }
   // From a thick brush at the rump to a contrasting tail tip.
   const tail = fox ? [
     [-0.85, hip + 0.09, 0.008, 0.013], [-0.71, hip + 0.015, 0.080, 0.103],
     [-0.62, hip - 0.013, 0.104, 0.126], [-0.44, hip - 0.022, 0.134, 0.149],
     [-0.22, hip + 0.006, 0.131, 0.121], [0, hip + 0.052, 0.051, 0.056],
-  ] : [[-0.26, hip + 0.08, 0.030, 0.037], [-0.19, hip + 0.044, 0.069, 0.075],
-    [-0.08, hip + 0.05, 0.065, 0.069], [0, hip + 0.068, 0.054, 0.054]];
+  ] : [
+    [-0.99, hip - 0.09, 0.026, 0.03], [-0.89, hip - 0.16, 0.046, 0.049],
+    [-0.71, hip - 0.20, 0.044, 0.047], [-0.52, hip - 0.19, 0.044, 0.049],
+    [-0.28, hip - 0.08, 0.048, 0.052], [0, hip + 0.07, 0.059, 0.058],
+  ];
   const tailMesh = pelt(tail, coat, pale);
   const fur = tailMesh.attributes.color, tip = new THREE.Color(fox ? pale : shadow);
   for (let i = 0; i < 28; i++) fur.setXYZ(i, tip.r, tip.g, tip.b);
@@ -314,27 +424,73 @@ function carnivore(model, fox, floor) {
     model.oval([side * 0.039, -0.078, jawZ], [0.043, 0.034, 0.052], pale);
     model.oval([side * 0.082, 0.039, 0.071], [0.037, 0.011, 0.018], pale, side * 0.32);
     if (!fox) {
-      for (let j = 0; j < 3; j++) {
-        model.taper([side * 0.095, 0.022 - j * 0.024, 0.073],
-          [side * 0.143, 0.008 - j * 0.033, 0.029], 0.011, 0.004, shadow);
-      }
+      model.oval([side * 0.123, 0.114, -0.074], [0.057, 0.079, 0.036], shadow, -side * 0.4);
+      model.oval([side * 0.124, 0.114, -0.05], [0.04, 0.059, 0.021], coat, -side * 0.4);
+      continue;
     }
-    const ear = [side * 0.151, fox ? 0.276 : 0.201, -0.086];
+    const ear = [side * 0.151, 0.276, -0.086];
     model.taper([side * 0.094, 0.073, -0.071], ear, 0.074, 0.004, shadow);
     model.taper([side * 0.099, 0.094, -0.043], [ear[0], ear[1] - 0.037, ear[2] + 0.014], 0.041, 0.003, coat);
-    if (!fox) {
-      model.taper(ear, [side * 0.174, 0.266, -0.092], 0.016, 0.001, shadow);
-      model.taper([side * 0.11, -0.008, 0.018], [side * 0.182, -0.116, -0.016], 0.066, 0.003, pale);
+  }
+  eyes(model, fox ? 'fox' : 'lion');
+}
+
+// Available immediately while the compressed Malayan tapir sculpt loads.
+function tapir(model) {
+  const dark = 0x383539,
+    light = 0xe1e0d7;
+  const body = pelt(
+    [
+      [-1.64, -0.33, 0.08, 0.15],
+      [-1.46, -0.32, 0.305, 0.36],
+      [-1.12, -0.32, 0.355, 0.414],
+      [-0.81, -0.34, 0.33, 0.41],
+      [-0.77, -0.34, 0.33, 0.41],
+      [-0.49, -0.31, 0.31, 0.38],
+      [-0.16, -0.084, 0.16, 0.2],
+    ],
+    dark,
+    dark,
+  );
+  const saddle = new THREE.Color(light);
+  for (let i = 0; i < 14 * 4; i++) body.attributes.color.setXYZ(i, saddle.r, saddle.g, saddle.b);
+  model.add(body);
+  for (const s of [-1, 1]) {
+    for (const z of [-0.51, -1.33]) {
+      model.taper([s * 0.177, -0.38, z], [s * 0.212, -1.062, z], 0.163, 0.089, dark);
     }
   }
-  eyes(model, fox ? 'fox' : 'bobcat');
+  for (const part of model.parts) part.rotateY(1.09);
+  model.add(
+    pelt(
+      [
+        [-0.23, -0.03, 0.14, 0.15],
+        [0, -0.01, 0.192, 0.19],
+        [0.16, -0.04, 0.137, 0.133],
+        [0.29, -0.093, 0.107, 0.115],
+        [0.382, -0.17, 0.071, 0.089],
+        [0.436, -0.242, 0.061, 0.063],
+      ],
+      dark,
+      0x625352,
+    ),
+  );
+  for (const s of [-1, 1]) {
+    model.oval([s * 0.155, 0.186, -0.103], [0.062, 0.115, 0.042], light, -s * 0.36);
+    model.oval([s * 0.155, 0.18, -0.091], [0.056, 0.103, 0.041], dark, -s * 0.36);
+    model.oval([s * 0.028, -0.249, 0.436], [0.014, 0.018, 0.008], 0x171518);
+  }
+  eyes(model, 'tapir');
 }
 
 export function buildWildlifeGeometry(item, localGround) {
   const species = wildlifeSpecies(item);
   const model = sculpt();
   if (species === 'rattlesnake') rattlesnake(model, pelt);
-  else if (species === 'owl') owl(model, /horned/i.test(item.id + ' ' + item.name));
+  else if (species === 'owl') snowyOwl(model);
+  else if (species === 'hawk') hawk(model, item.id === 'eyes-harris-hawk');
+  else if (species === 'tapir') tapir(model);
+  else if (species === 'monitor' || species === 'salamander') groundWildlife(model, pelt, species === 'monitor');
   else if (species === 'deer') deer(model, THREE.MathUtils.clamp(localGround, -1.52, -0.96));
   else carnivore(model, species === 'fox', THREE.MathUtils.clamp(localGround, -0.83, -0.42));
   return model.finish();
@@ -388,20 +544,16 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
       #ifdef RATTLESNAKE
         varying vec3 vScales;
         vec3 scales(vec3 coords, float grain, vec3 base) {
-          vec3 ink = vec3(0.109, 0.068, 0.041);
+          vec3 ink = vec3(0.026, 0.019, 0.016);
           vec3 straw = vec3(0.57, 0.44, 0.29);
           float t = coords.x;
           float h = coords.z;
           float angle = atan(coords.y, h);
-          float repeatAlong = t * 23.0 + 0.092 * sin(t * 37.0);
-          float band = abs(fract(repeatAlong) - 0.5);
-          float spot = length(vec2(band * 2.7, (1.0 - h) * 1.14)) + grain * 0.11;
-          float fleck = length(vec2((0.5 - band) * 4.6, h * 2.9));
-          float mark = min(spot, fleck);
-          vec3 pigment = mix(ink, straw, smoothstep(0.75, 0.99, mark));
-          pigment = mix(pigment, base, smoothstep(0.98, 1.09, mark));
+          // Timber rattlesnake chevrons meet over the spine and trail down the sides.
+          float band = abs(fract(t * 21.0 + 0.24 * abs(angle) + grain * 0.036) - 0.5);
+          vec3 pigment = mix(ink, base, smoothstep(0.158, 0.225, band));
           pigment = mix(pigment, straw, smoothstep(0.32, 0.66, -h));
-          if (t < 0.103) pigment = mix(ink, straw, smoothstep(0.41, 0.49, fract(t * 41.0)));
+          pigment = mix(ink, pigment, smoothstep(0.092, 0.111, t));
           // Stagger keels, filtering them out below pixel size in the clearing.
           float row = angle * 3.819719;
           vec2 lattice = vec2(t * 216.0 + 0.5 * floor(row), row);
@@ -432,7 +584,7 @@ export function createWildlifeMaterial(uvOrigin, snake = false, owl = false) {
           float wing = smoothstep(-0.05, 0.16, -vSurface.z) * smoothstep(-0.56, -0.46, vSurface.y);
           float ripple = sin(54.0 * vSurface.x + 24.0 * vSurface.z);
           float bar = sin(99.0 * vSurface.y + 1.6 * ripple + 0.6 * grain);
-          coat *= 1.0 + max(crown, wing) * (0.105 * bar + 0.075 * ripple);
+          coat *= 1.0 - max(crown * 0.36, wing) * 0.82 * smoothstep(0.51, 0.93, bar);
         #endif
         vec3 fur = (0.958 + 0.084 * grain) * coat * (vec3(0.21, 0.24, 0.31) + light * vec3(1.06, 0.98, 0.88));
         gl_FragColor = vec4(fur + coat * edge * vec3(0.24, 0.29, 0.39),

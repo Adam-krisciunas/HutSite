@@ -1,3 +1,7 @@
+---
+category: "Books"
+excerpt: "Notes on an ad, what it shows, and where it asks us to look."
+---
 # Thoughts on Sadly, Porn
 
 Sadly, P:  

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SUN_DIRECTION, daylightShader } from './daylight.js';
 import brightStars from '../content/brightStars.json';
 import { createProjection, DEFAULT_OBSERVATION } from './astronomy.js';
 
@@ -36,62 +37,6 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * Creates a crisp offscreen canvas texture for a constellation title sprite.
- * Falls back cleanly when running in a headless Node environment without DOM.
- */
-function createConstellationLabelTexture(name, subtitle) {
-  if (typeof document === 'undefined') {
-    const data = new Uint8Array([255, 255, 255, 0]);
-    const tex = new THREE.DataTexture(data, 1, 1);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    const fallback = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1);
-    fallback.needsUpdate = true;
-    return fallback;
-  }
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Subtle translucent backdrop pill glow
-  const grad = ctx.createRadialGradient(256, 64, 10, 256, 64, 215);
-  grad.addColorStop(0, 'rgba(30, 18, 62, 0.52)');
-  grad.addColorStop(0.65, 'rgba(18, 12, 42, 0.22)');
-  grad.addColorStop(1, 'rgba(10, 8, 24, 0.0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // Constellation title
-  ctx.font = '600 28px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = 'rgba(235, 224, 255, 0.96)';
-  ctx.shadowColor = 'rgba(139, 92, 246, 0.85)';
-  ctx.shadowBlur = 12;
-  ctx.fillText(name || '', 256, 52);
-
-  // Subtitle
-  if (subtitle) {
-    ctx.shadowBlur = 6;
-    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = 'rgba(167, 216, 255, 0.86)';
-    ctx.fillText(subtitle.toUpperCase(), 256, 86);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-/**
  * 3D Night Sky, Unified Starfield, UV-Revealed Constellations, and Random Shooting Stars.
  */
 export class SkySystem {
@@ -123,8 +68,6 @@ export class SkySystem {
     this._constellations = [];
     this._constellationCoords = new Map();
     this._constellationCenters = new Map();
-    this._labelSprites = [];
-    this._labelTextures = [];
 
     // Reusable scratch vectors
     this._tmpVec = new THREE.Vector3();
@@ -148,6 +91,9 @@ export class SkySystem {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
+        uSun: { value: SUN_DIRECTION },
+        uCloudTime: { value: 0 },
+        uDay: { value: false },
         uGalacticPole: { value: new THREE.Vector3(pole.east, pole.up, -pole.north) },
         uUvActive:   this.uvUniforms.uUvActive,
         uUvOrigin:   this.uvUniforms.uUvOrigin,
@@ -184,16 +130,22 @@ export class SkySystem {
           return fract(p.x * p.y);
         }
 
+        ${daylightShader}
         void main() {
           vec3 dir = normalize(vDir + vec3(0.0, 1e-5, 0.0));
           float h = clamp(dir.y, 0.0, 1.0);
 
+          if (uDay) {
+            gl_FragColor = vec4(morning(dir, h), 1.0);
+            return;
+          }
+
           // Deep alpine horizon indigo -> mid slate -> zenith midnight
-          vec3 horizonCol = vec3(0.062, 0.098, 0.184);
-          vec3 midCol     = vec3(0.032, 0.052, 0.112);
+          vec3 horizonCol = vec3(0.32, 0.47, 0.61);
+          vec3 midCol     = vec3(0.057, 0.114, 0.204);
           vec3 zenithCol  = vec3(0.015, 0.025, 0.058);
 
-          vec3 skyCol = mix(horizonCol, midCol, smoothstep(0.0, 0.34, h));
+          vec3 skyCol = mix(horizonCol, midCol, smoothstep(0.01, 0.36, h));
           skyCol = mix(skyCol, zenithCol, smoothstep(0.28, 0.92, h));
 
           // Faint Milky Way dust band arching diagonally across the upper sky
@@ -264,7 +216,7 @@ export class SkySystem {
       center.normalize().multiplyScalar(SKY_STAR_RADIUS);
       const edges = item.edges.filter(([a, b]) => coords[a] && coords[b]);
       this._constellations.push({
-        ...item, coords, starVectors, center, edges, reveal: 0, sprite: null,
+        ...item, coords, starVectors, center, edges, reveal: 0,
         edgeVertexStart: totalEdgeVerts, edgeVertexCount: edges.length * 2,
       });
       this._constellationCoords.set(item.id, visible);
@@ -332,7 +284,7 @@ export class SkySystem {
 
           vec4 mvPos = viewMatrix * worldPos;
           gl_Position = projectionMatrix * mvPos;
-          gl_PointSize = clamp(aSize * (1.0 + uvBoost * 0.42), 1.8, 12.0);
+          gl_PointSize = clamp(aSize * (1.16 + uvBoost * 0.42), 2.1, 12.0);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -385,31 +337,6 @@ export class SkySystem {
         lineCoords[vCursor] = 1.0;
         vCursor++;
       }
-
-      // Subtle canvas-textured constellation title sprite positioned just below centroid
-      const labelTex = createConstellationLabelTexture(c.name, c.subtitle);
-      this._labelTextures.push(labelTex);
-      const spriteMat = new THREE.SpriteMaterial({
-        map: labelTex,
-        transparent: true,
-        opacity: 0.0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const sprite = new THREE.Sprite(spriteMat);
-      sprite.name = `constellation-label-${c.id}`;
-      // Place slightly closer on sky dome and shifted slightly down in elevation
-      const labelPos = c.center.clone().multiplyScalar(74.0 / SKY_STAR_RADIUS);
-      labelPos.y = Math.max(labelPos.y - 7.0, 8.0);
-      sprite.position.copy(labelPos);
-      sprite.scale.set(22, 5.5, 1);
-      sprite.visible = false;
-      sprite.frustumCulled = false;
-      sprite.renderOrder = -2;
-      this.group.add(sprite);
-
-      c.sprite = sprite;
-      this._labelSprites.push(sprite);
     }
 
     this._lineGeometry = new THREE.BufferGeometry();
@@ -596,6 +523,7 @@ export class SkySystem {
    * Spawns a shooting star immediately, strictly bounded by MAX_SHOOTING_STARS (4).
    */
   triggerShootingStar() {
+    if (this.daylight) return false;
     const reduced =
       this._reducedMotion ||
       (typeof window !== 'undefined' &&
@@ -721,6 +649,25 @@ export class SkySystem {
     this._meteorMesh.visible = activeCount > 0;
   }
 
+  setDaylight(day) {
+    this.daylight = day;
+    this._domeMaterial.uniforms.uDay.value = day;
+    // Render the day dome after opaque terrain so covered pixels skip the clouds.
+    this._domeMesh.renderOrder = day ? 10 : -10;
+    this._starPoints.visible = !day;
+    if (!day) return;
+    for (const meteor of this._shootingStars) meteor.active = false;
+    this._meteorMesh.visible = false;
+    for (const figure of this._constellations) figure.reveal = 0;
+    this._lineRevealAttr.array.fill(0);
+    this._lineRevealAttr.needsUpdate = true;
+    this._constellationLines.visible = false;
+  }
+
+  updateDaylight(elapsed, reducedMotion) {
+    this._domeMaterial.uniforms.uCloudTime.value = reducedMotion ? 0 : elapsed;
+  }
+
   update(dt, elapsed, uvUniforms = this.uvUniforms, reducedMotion = false) {
     // Clamp dt so returning from document.hidden never causes a shooting-star burst
     const clampedDt = Math.min(Math.max(Number.isFinite(dt) ? dt : 0, 0), 0.1);
@@ -788,14 +735,6 @@ export class SkySystem {
           revealArr[vi] = nextReveal;
         }
       }
-
-      if (c.sprite) {
-        const showLabel = nextReveal > 0.015;
-        c.sprite.visible = showLabel;
-        if (showLabel) {
-          c.sprite.material.opacity = nextReveal * 0.92;
-        }
-      }
     }
 
     if (revealsDirty) {
@@ -829,6 +768,10 @@ export class SkySystem {
     if (anyActive || this._meteorMesh.visible) {
       this._syncShootingStarGeometry();
     }
+  }
+
+  get constellations() {
+    return this._constellations;
   }
 
   getConstellationRevealStates() {
@@ -871,14 +814,5 @@ export class SkySystem {
     this._lineMaterial.dispose();
     this._meteorGeometry.dispose();
     this._meteorMaterial.dispose();
-
-    for (const sprite of this._labelSprites) {
-      sprite.material.dispose();
-    }
-    for (const tex of this._labelTextures) {
-      tex.dispose();
-    }
-    this._labelSprites.length = 0;
-    this._labelTextures.length = 0;
   }
 }

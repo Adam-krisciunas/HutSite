@@ -3,7 +3,7 @@ import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/mar
 /**
  * Render the Personal Stuff panel (from the 3D Canvas Tent prop).
  */
-export function renderPersonalPanel(container, { site }) {
+export function renderPersonalPanel(container, { site, onExplore }) {
   if (!container) return;
 
   const data = site || {};
@@ -17,15 +17,17 @@ export function renderPersonalPanel(container, { site }) {
     .join('');
 
   const interestsHtml = interests
-    .map(
-      (item) => `
+    .map((item) => {
+      const prop = ['map', 'dice'].includes(item.prop) ? item.prop : null;
+      return `
         <div class="interest-card">
           <div class="interest-label">${escapeHtml(item.label || '')}</div>
           <h4 class="interest-value">${escapeHtml(item.value || '')}</h4>
           <p class="interest-detail">${escapeHtml(item.detail || '')}</p>
+          ${prop ? `<button class="interest-link" data-explore="${prop}" type="button">${prop === 'map' ? 'Explore the trails' : 'Visit the dice tray'} <span aria-hidden="true">→</span></button>` : ''}
         </div>
-      `
-    )
+      `;
+    })
     .join('');
 
   const galleryHtml = gallery
@@ -36,7 +38,7 @@ export function renderPersonalPanel(container, { site }) {
         <figure class="gallery-item">
           ${
             src
-              ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />`
+              ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="eager" />`
               : `<div class="img-fallback-note">${escapeHtml(alt)}</div>`
           }
           <figcaption class="gallery-caption">
@@ -64,7 +66,7 @@ export function renderPersonalPanel(container, { site }) {
     .join('');
 
   container.innerHTML = `
-    <section class="panel-section">
+    <section class="panel-section about-intro">
       <div class="resume-header" style="margin-bottom: 18px;">
         <div>
           <h3 class="resume-headline">${escapeHtml(data.tagline || 'Welcome inside the tent.')}</h3>
@@ -82,8 +84,8 @@ export function renderPersonalPanel(container, { site }) {
     ${
       interests.length
         ? `
-          <section class="panel-section">
-            <h3 class="panel-section-title">Interests &amp; Field Notes</h3>
+          <section class="panel-section about-interests">
+            <h3 class="panel-section-title">Interests</h3>
             <div class="interests-grid">
               ${interestsHtml}
             </div>
@@ -95,8 +97,8 @@ export function renderPersonalPanel(container, { site }) {
     ${
       gallery.length
         ? `
-          <section class="panel-section">
-            <h3 class="panel-section-title">Field Gallery</h3>
+          <section class="panel-section about-gallery">
+            <h3 class="panel-section-title">From camp</h3>
             <div class="photo-gallery">
               ${galleryHtml}
             </div>
@@ -108,8 +110,8 @@ export function renderPersonalPanel(container, { site }) {
     ${
       linksHtml
         ? `
-          <section class="panel-section">
-            <h3 class="panel-section-title">Links &amp; Contact</h3>
+          <section class="panel-section about-links">
+            <h3 class="panel-section-title">Get in touch</h3>
             <div class="links-grid">
               ${linksHtml}
             </div>
@@ -119,5 +121,8 @@ export function renderPersonalPanel(container, { site }) {
     }
   `;
 
+  for (const button of container.querySelectorAll('[data-explore]')) {
+    button.addEventListener('click', () => onExplore(button.dataset.explore));
+  }
   attachImageFallbacks(container);
 }

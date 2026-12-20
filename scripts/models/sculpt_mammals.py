@@ -65,14 +65,77 @@ class Field:
         return m
 
 
+def tint(m, c):
+    m.visual.vertex_colors = np.broadcast_to(
+        np.clip(255 * (c / 255) ** 2.2, 1, 255), (len(m.vertices), 3)
+    ).astype(np.uint8)
+    return m
+
+
+def ellipsoid(center, sz, col, angle=0):
+    m = trimesh.creation.icosphere(subdivisions=2)
+    m.apply_scale(sz)
+    m.apply_transform(trimesh.transformations.rotation_matrix(angle, [0, 0, 1]))
+    m.apply_translation(center)
+    return tint(m, col)
+
+
+def tapir():
+    # Malayan tapir, head turned toward the clearing. The saddle wraps the rump.
+    body = Field((-1.88, -1.17, -1.21), (0.44, 0.4, 0.6), 0.007)
+    add = body.add
+
+    def pt(d, y, side=0):
+        return (-0.89 * d + 0.456 * side, y, -0.456 * d - 0.89 * side)
+
+    add(pt(0.55, -0.34), [0.295, 0.382, 0.31], pt(1.29, -0.295), 0.342, 0.09)
+    add(pt(0.91, -0.36), [0.337, 0.423, 0.343], k=0.063)
+    add(pt(0.62, -0.178), 0.285, (0, -0.029, -0.105), 0.198, 0.095)
+    add(pt(1.598, -0.26), 0.051, pt(1.649, -0.385), 0.026)
+    for s in (-1, 1):
+        for front in (True, False):
+            d = (0.53 if front else 1.32) + s * (0.062 if front else -0.038)
+            knee = pt(d + (0.04 if front else -0.092), -0.659, s * 0.204)
+            heel = pt(d + (0 if front else 0.058), -0.841, s * 0.214)
+            foot = pt(d - 0.017, -0.995, s * 0.214)
+            add(pt(d, -0.348, s * 0.169), 0.188, knee, 0.126, 0.047)
+            add(knee, 0.121, heel, 0.092)
+            add(heel, 0.091, foot, 0.083)
+            for j in (-1, 0, 1):
+                add(pt(d - 0.098 + abs(j) * 0.023, -1.04, s * 0.214 + 0.061 * j),
+                    [0.056, 0.044, 0.046], k=0.009)
+        add((s * 0.117, 0.099, -0.105), [0.064, 0.078, 0.041],
+            (s * 0.181, 0.236, -0.123), 0.059)
+    add((0, -0.012, -0.016), [0.186, 0.193, 0.215], k=0.048)
+    add((0, -0.104, 0.038), [0.151, 0.096, 0.145], (0, -0.187, 0.227), 0.083)
+    # The upper lip and nose form one flexible, tapering proboscis.
+    add((0, 0.006, 0.094), 0.135, (0, -0.076, 0.294), 0.099, 0.045)
+    add((0, -0.076, 0.294), 0.101, (0, -0.153, 0.374), 0.081)
+    add((0, -0.153, 0.374), 0.082, (0, -0.247, 0.41), 0.063)
+    skin = body.skin(31000)
+    x, y, z = skin.vertices.T
+    d = -0.89 * x - 0.456 * z
+    saddle = smooth((d - 0.802 + 0.32 * (y + 0.31)) * 33) * smooth((y + 0.75 - 0.144 * smooth((d - 1) * 5)) * 25)
+    c = blend(rgb("343239"), rgb("e7e3d9"), saddle)
+    c = blend(c, rgb("ded3b7"), smooth((y - 0.234) * 48))
+    c = blend(c, rgb("96817a"), smooth((z - 0.346) * 9))
+    c = blend(c, rgb("71685c"), smooth((-y - 1.005) * 28))
+    parts = [tint(skin, c)]
+    for s in (-1, 1):
+        parts.append(ellipsoid([s * 0.168, 0.209, -0.087], [0.041, 0.069, 0.018], rgb("4a3837"), -s * 0.39))
+        parts.append(ellipsoid([s * 0.158, 0, 0.114], [0.032, 0.024, 0.021], rgb("201d1a")))
+        parts.append(ellipsoid([s * 0.028, -0.27, 0.46], [0.014, 0.021, 0.012], rgb("322023"), s * 0.32))
+    return parts
+
+
 def sculpt(species):
     deer = species == "deer"
     fox = species == "fox"
-    cat = species == "bobcat"
-    floor = 1.324 if deer else (0.624 if fox else 0.68)
+    cat = species == "lion"
+    floor = 1.324 if deer else (0.624 if fox else 0.78)
     eye_x, eye_z, r = {
         "fox": (0.092, 0.09, 0.025),
-        "bobcat": (0.103, 0.093, 0.03),
+        "lion": (0.103, 0.093, 0.03),
         "deer": (0.131, 0.085, 0.026),
     }[species]
     body = Field((-2.32, -floor - 0.06, -1.5), (0.5, 0.34, 0.41), 0.007 if deer else 0.0058)
@@ -89,7 +152,7 @@ def sculpt(species):
     shoulder, hip, back, width, depth = (
         (0.495, 1.447, -0.499, 0.227, 0.278)
         if deer
-        else ((0.232, 0.814, -0.189, 0.118, 0.149) if fox else (0.24, 0.843, -0.208, 0.148, 0.18))
+        else ((0.232, 0.814, -0.189, 0.118, 0.149) if fox else (0.305, 1.085, -0.217, 0.178, 0.21))
     )
     add(pt(shoulder, back), [width, depth, width], pt(hip, back + 0.051), width * 0.77, 0.06)
     add(
@@ -123,9 +186,13 @@ def sculpt(species):
     elif cat:
         tube(
             [
-                (pt(0.977, -0.159), 0.067),
-                (pt(1.11, -0.153, -0.02), 0.06),
-                (pt(1.209, -0.084, -0.048), 0.041),
+                (pt(1.18, -0.14), 0.061),
+                (pt(1.34, -0.228), 0.055),
+                (pt(1.49, -0.422, -0.07), 0.048),
+                (pt(1.64, -0.56, -0.15), 0.046),
+                (pt(1.81, -0.599, -0.27), 0.043),
+                (pt(1.967, -0.57, -0.399), 0.047),
+                (pt(2.054, -0.497, -0.514), 0.038),
             ]
         )
     else:
@@ -154,7 +221,7 @@ def sculpt(species):
                 ]
             )
             foot = (0.067 if hind else -0.022) + stride
-            rad = 0.032 if deer else (0.025 if fox else 0.031)
+            rad = 0.032 if deer else (0.025 if fox else 0.045)
             tube(
                 limb
                 + [
@@ -197,7 +264,7 @@ def sculpt(species):
             0.026,
             0.019,
         )
-        if not deer:
+        if fox:
             for j in range(3):
                 add(
                     (s * 0.098, -0.025, 0.02),
@@ -214,11 +281,14 @@ def sculpt(species):
             add(
                 (s * 0.29, 0.142, -0.114), [0.079, 0.079, 0.061], (s * 0.412, 0.232, -0.165), 0.006, 0.02
             )
+        elif cat:
+            add((s * 0.103, 0.082, -0.055), [0.059, 0.056, 0.032],
+                (s * 0.133, 0.148, -0.072), 0.048, 0.016)
         else:
             add(
                 (s * 0.087, 0.087, -0.05),
                 [0.074, 0.066, 0.055],
-                (s * 0.147, 0.233 if cat else 0.254, -0.054),
+                (s * 0.147, 0.254, -0.054),
                 0.009,
                 0.018,
             )
@@ -253,18 +323,9 @@ def sculpt(species):
         * smooth((hip + 0.35 - d) * 37),
     )
     if cat:
-        paint(pale, smooth((-0.51 - y) * 7))
-        # broken rosettes and leg freckles
-        for row in range(8):
-            for col in range(9):
-                dist = 0.147 + col * 0.105 + row % 2 * 0.048 + rng.uniform(-0.015, 0.015)
-                h = -row * 0.071 - 0.101 + rng.uniform(-0.02, 0.02)
-                spot = np.hypot(
-                    (d - dist) / rng.uniform(0.016, 0.033), (y - h) / rng.uniform(0.013, 0.027)
-                )
-                paint(rgb("52392a"), smooth((1.46 - spot) * 1.1) * (0.66 if row < 5 else 0.40))
-        paint(dark, smooth((d - 1.126) * 52))
-        paint(pale, np.exp(-(((d - 1.097) / 0.019) ** 2)))
+        paint(pale, 0.38 * smooth((-0.49 - y) * 7) * smooth((1.22 - d) * 14))
+        paint(dark, smooth((d - 1.848) * 15))
+        paint(pale, smooth((z + 0.106) * 9) * smooth((-y - 0.062) * 10) * smooth((0.44 + y) * 10))
     if fox:
         paint(rgb("7c4933"), smooth((d - 1.06) * 3) * smooth((-y - 0.33) * 4))
         paint(pale, smooth((d - 1.520) * 22))
@@ -285,22 +346,9 @@ def sculpt(species):
     paint(pale, 0.52 * smooth(1.15 - brow) * face)
     paint(rgb("79513a"), 0.6 * smooth((1.45 - lid) * 1.6) * face)
     if cat:
-        for i in range(3):
-            paint(
-                dark,
-                np.exp(-(((u - 0.016 - 0.036 * i - 0.014 * np.sin(y * 47)) / 0.011) ** 2))
-                * head
-                * smooth((y - 0.03) * 33)
-                * 0.4,
-            )
-        for i in range(2):
-            paint(
-                dark,
-                np.exp(-(((y + 0.038 + i * 0.042 - (u - 0.15) * 0.38) / 0.012) ** 2))
-                * smooth((u - 0.103) * 46)
-                * smooth((z + 0.035) * 14)
-                * 0.46,
-            )
+        # Tawny cheeks with a dark rim at the sides of the cream muzzle.
+        paint(dark, smooth((u - 0.059) * 60) * smooth((z - 0.089) * 36) * smooth((-y - 0.022) * 48))
+        paint(pale, smooth((0.08 - u) * 72) * smooth((z - 0.108) * 30) * smooth((-y - 0.044) * 50))
     if deer:
         ear = smooth((u - 0.152) * 22) * smooth((y - 0.036) * 14)
         paint(rgb("594434"), ear)
@@ -316,20 +364,10 @@ def sculpt(species):
         )
     C *= np.clip(1 + rng.normal(0, 0.009, (len(C), 1)), 0.7, 1.22)
 
-    def tint(m, c):
-        m.visual.vertex_colors = np.broadcast_to(
-            np.clip(255 * (c / 255) ** 2.2, 1, 255), (len(m.vertices), 3)
-        ).astype(np.uint8)
-        return m
-
     parts = [tint(skin, C)]
 
     def oval(center, sz, col, angle=0):
-        m = trimesh.creation.icosphere(subdivisions=2)
-        m.apply_scale(sz)
-        m.apply_transform(trimesh.transformations.rotation_matrix(angle, [0, 0, 1]))
-        m.apply_translation(center)
-        parts.append(tint(m, col))
+        parts.append(ellipsoid(center, sz, col, angle))
 
     def sweep(p, r, col):
         t = np.linspace(0, len(p) - 1, len(p) * 4)
@@ -367,17 +405,6 @@ def sculpt(species):
             [0.004, 0.004, 0.004, 0.001],
             dark,
         )
-        if cat:
-            for i in range(4):
-                sweep(
-                    [
-                        (s * 0.136, 0.198, -0.051),
-                        (s * (0.149 + i * 0.004), 0.231, -0.06),
-                        (s * (0.16 + i * 0.004), 0.283 - i * 0.007, -0.07),
-                    ],
-                    [0.01, 0.006, 0.0008],
-                    dark,
-                )
         if not deer:
             for i in range(3):
                 sweep(
@@ -422,6 +449,10 @@ def sculpt(species):
                     [0.045, 0.014, 0.043],
                     rgb("92683e"),
                 )
+    return parts
+
+
+def export(species, parts):
     mesh = trimesh.util.concatenate(parts)
     _ = mesh.vertex_normals
     mesh.export(OUTPUT / (species + ".glb"))
@@ -430,5 +461,6 @@ def sculpt(species):
 
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True)
-    for species in ("fox", "bobcat", "deer"):
-        sculpt(species)
+    for species in ("fox", "lion", "deer"):
+        export(species, sculpt(species))
+    export("tapir", tapir())

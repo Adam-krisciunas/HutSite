@@ -146,6 +146,7 @@ img {
   position: fixed;
   inset: 0;
   z-index: var(--z-fallback);
+  isolation: isolate;
   overflow-y: auto;
   display: flex;
   align-items: center;
@@ -157,6 +158,7 @@ img {
 }
 
 .fallback-card {
+  margin-block: auto;
   width: min(680px, 100%);
   padding: var(--space-8);
   border-radius: var(--radius-lg);
@@ -217,3 +219,8 @@ img {
     scroll-behavior: auto !important;
   }
 }
+
+.webgl-fallback-active #webgl-fallback {
+  background: linear-gradient(#09121a55, #09121a88), url('/images/baldy-camp.jpg') center / cover;
+}
+.webgl-fallback-active .fallback-card { background: #0b181bea; }

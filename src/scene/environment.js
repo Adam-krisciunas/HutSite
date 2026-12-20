@@ -91,7 +91,7 @@ function buildPineCanopy() {
 }
 
 export class CampEnvironment {
-  constructor(scene, textures = null) {
+  constructor(scene, textures = null, secrets = []) {
     this.scene = scene;
     this._ownsTextures = !textures;
     this.textures = textures || createCampTextures();
@@ -101,18 +101,18 @@ export class CampEnvironment {
     this.scene.add(this.group);
 
     this._disposables = [];
-    this._fireflyBase = null;
-    this._fireflySeeds = null;
-    this._fireflyPoints = null;
-    this._fireflyCount = 56;
+    this._moteBase = null;
+    this._moteSeeds = null;
+    this._motePoints = null;
+    this._moteCount = 56;
 
     this._buildGround();
-    this._buildForestPines();
+    this._buildForestPines(secrets);
     this._buildMountainRidge();
     this._buildScatteredRocks();
-    this._buildFernTufts();
+    this._buildFernTufts(secrets);
     this._buildGrass();
-    this._buildFireflies();
+    this._buildMotes();
   }
 
   _track(obj) {
@@ -183,21 +183,123 @@ export class CampEnvironment {
     this._track(mat);
   }
 
-  _buildForestPines() {
+  setDaylight(day) {
+    this._motePoints.visible = !day;
+    this.textures.groundMap.repeat.setScalar(day ? 18 : 10);
+    this.group.getObjectByName('clearing-grasses').material.color.setHex(day ? 0xa1ae79 : 0xffffff);
+    for (const name of ['forest-pine-canopy', 'forest-pine-trunks', 'clearing-mossy-rocks']) {
+      this.group.getObjectByName(name).castShadow = day;
+    }
+    const needles = this.group.getObjectByName('forest-pine-canopy').material;
+    needles.alphaTest = day ? 0.47 : 0.28;
+    needles.color.setRGB(...(day ? [1.08, 1.04, 0.84] : [1, 1, 1]));
+    this.group.getObjectByName('clearing-ground').material.color.setRGB(...(day ? [1.78, 1.94, 1.63] : [1, 1, 1]));
+
+    // Extend the far treeline around the clearing where daytime haze
+    // would otherwise expose the edge of the terrain.
+    if (day && !this._farWoods) this._buildFarWoods();
+    if (this._farWoods) this._farWoods.visible = day;
+    if (day && !this._contacts) this._buildDayContacts();
+    if (this._contacts) this._contacts.visible = day;
+
+    // The distant landscape is painted directly into the geometry, so it
+    // needs its own atmospheric perspective beyond the lit forest.
+    for (const name of ['distant-mountain-ridge', 'valley-firs', 'baldy-mountain-peak']) {
+      const { geometry, userData } = this.group.getObjectByName(name);
+      const { color, position } = geometry.attributes;
+      userData.nightColors ??= color.array.slice();
+      color.array.set(userData.nightColors);
+      if (day) {
+        const base = new THREE.Color(), tone = new THREE.Color();
+        const granite = new THREE.Color(0xffdfb7), slope = new THREE.Color(0x658491);
+        for (let i = 0; i < color.count; i++) {
+          tone.fromBufferAttribute(color, i);
+          if (name === 'baldy-mountain-peak') {
+            const timber = THREE.MathUtils.smoothstep(position.getY(i), 2, 18);
+            base.setHex(0x385567).lerp(slope, timber);
+            base.lerp(granite, Math.min(1, tone.r * 1.98));
+          } else if (name === 'valley-firs') {
+            base.setHex(position.getZ(i) < -35 ? 0x507181 : 0x254950).multiplyScalar(0.79 + tone.g * 6);
+          } else {
+            base.setHex(0x83a6b8).multiplyScalar(0.81 + tone.g * 11);
+          }
+          color.setXYZ(i, base.r, base.g, base.b);
+        }
+      }
+      color.needsUpdate = true;
+    }
+  }
+
+  _buildDayContacts() {
+    // Contact shade under the ring and woodpile, including on Eco where
+    // the sun's shadow map is disabled. All sit on the flat part of camp.
+    const spots = [
+      [0, 0, 3.7, 3.7],
+      [-1.69, -0.32, 1.2, 1.9],
+      [-2.12, 2.22, 4.6, 1.17, -0.15],
+      [2.45, 1.95, 2.45, 2.45],
+      [3.3, -1.25, 3.48, 2.87],
+    ];
+    for (let i = 0; i < 13; i++) {
+      const angle = i * 2 * Math.PI / 13;
+      spots.push([0.78 * Math.cos(angle), 0.78 * Math.sin(angle), 0.85, 0.85]);
+    }
+    const plane = this._track(new THREE.PlaneGeometry().rotateX(-Math.PI / 2));
+    const shade = this._track(new THREE.MeshBasicMaterial({
+      map: this.textures.glowSprite, color: 0x150c06, transparent: true, opacity: 0.78, depthWrite: false,
+    }));
+    this._contacts = this._track(new THREE.InstancedMesh(plane, shade, spots.length));
+    const stamp = new THREE.Object3D();
+    spots.forEach(([x, z, width, depth, yaw = 0], index) => {
+      stamp.position.set(x, 0.005, z);
+      stamp.scale.set(width, 1, depth);
+      stamp.rotation.y = yaw;
+      stamp.updateMatrix();
+      this._contacts.setMatrixAt(index, stamp.matrix);
+    });
+    this._contacts.renderOrder = -1;
+    this.group.add(this._contacts);
+  }
+
+  _buildFarWoods() {
+    const rng = createRng(3719);
+    const positions = [], colors = [];
+    const tint = new THREE.Color();
+    // One batch, three receding layers. Leave the original vista open to the north.
+    for (let layer = 0; layer < 3; layer++) {
+      const r = 29 + layer * 5;
+      for (let i = 0; i < 620; i++) {
+        const a = (i + rng()) / 620 * Math.PI * 2;
+        const rise = THREE.MathUtils.smoothstep(1 - Math.cos(a), 0.035, 0.36);
+        const h = (5.5 + layer * 2 + 1.3 * Math.sin(a * 9) + 3 * rng()) * rise;
+        if (h < 1.8) continue;
+        const x = r * Math.sin(a), z = -r * Math.cos(a);
+        tint.setHex([0x305050, 0x496768, 0x638189][layer]).multiplyScalar(0.77 + 0.4 * rng());
+        for (let j = 0; j < 3; j++) {
+          const top = h * (1 - j * 0.16);
+          const foot = j === 2 ? 0 : top - h * 0.4;
+          const w = (0.046 + j * 0.027) * h;
+          const dx = w * Math.cos(a), dz = w * Math.sin(a);
+          positions.push(x-dx, foot, z-dz, x+dx, foot, z+dz, x, top, z);
+          for (let v = 0; v < 3; v++) colors.push(tint.r, tint.g, tint.b);
+        }
+      }
+    }
+    const geometry = this._track(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const material = this._track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+    this._farWoods = new THREE.Mesh(geometry, material);
+    this.group.add(this._farWoods);
+  }
+
+  _buildForestPines(secrets) {
     // Bearings (0° = North = -Z, clockwise toward East = +X) where M3 places woods easter eggs.
     // Keep clean viewing corridors at r = 9.5..13.5 while flanking them naturally with pine trunks.
-    const alcoveBearings = [
-      { deg: 348, halfWidth: 7.5 }, // Dark Angels sentinel
-      { deg: 22, halfWidth: 7.5 },  // Adeptus Custodes guardian
-      { deg: 52, halfWidth: 6.0 },  // Barred owl
-      { deg: 105, halfWidth: 6.5 }, // Black-tailed deer
-      { deg: 162, halfWidth: 6.0 }, // Red fox
-      { deg: 248, halfWidth: 6.5 }, // Coastal bobcat
-      { deg: 280, halfWidth: 6.0 }, // Great horned owl
-      { deg: 6, halfWidth: 4.5 },   // Foxfire north roots
-      { deg: 84, halfWidth: 4.5 },  // Foxfire east hollow
-      { deg: 215, halfWidth: 4.5 }, // Foxfire west fern
-    ];
+    const alcoveBearings = secrets.map(({ type, bearingDeg }) => ({
+      deg: Number(bearingDeg),
+      halfWidth: type === 'foxfire' ? 4.5 : type === 'eyes' ? 6.5 : 7.5,
+    }));
 
     const rng = createRng(409611);
     const placements = [];
@@ -205,8 +307,8 @@ export class CampEnvironment {
     // 1. Deliberate framing trunks on both sides of the two hero sentinel alcoves (348° & 22°)
     const heroFraming = [
       { deg: 339.5, r: 10.6, scale: 1.16 },
-      { deg: 354.5, r: 11.2, scale: 0.88 },
-      { deg: 14.8, r: 11.2, scale: 0.9 },
+      { deg: 326, r: 11.2, scale: 1.02 },
+      { deg: 41, r: 11.2, scale: 1.14 },
       { deg: 30.5, r: 10.5, scale: 1.1 },
     ];
     for (const f of heroFraming) {
@@ -242,7 +344,7 @@ export class CampEnvironment {
       const deg = rng() * 360;
 
       // Keep a clear northern valley vista framed by pines so distant Baldy Mountain is unmistakable
-      if (angularDiffDeg(deg, 4.5) < 7.5) continue;
+      if (angularDiffDeg(deg, 2) < 24) continue;
 
       // Respect alcove sightlines along the inner perimeter so M3 easter eggs peek cleanly between trunks
       if (r < 14.2) {
@@ -338,7 +440,7 @@ export class CampEnvironment {
 
   _buildMountainRidge() {
     // 360° distant Cascade mountain ridge silhouette around horizon (r = 52..60)
-    const segs = 96;
+    const segs = 256;
     const radius = 55;
     const geom = new THREE.CylinderGeometry(radius, radius + 5, 18, segs, 3, true);
     const pos = geom.attributes.position;
@@ -361,7 +463,8 @@ export class CampEnvironment {
         Math.abs(Math.sin(ang * 5 - 0.3)) * 3.2;
 
       const normY = (vy + 9) / 18; // 0 at bottom, 1 at top
-      const finalY = -1.5 + normY * (7.5 + ridge);
+      const valley = THREE.MathUtils.smoothstep(Math.abs(ang + Math.PI / 2), 0.04, 0.62);
+      const finalY = -1.5 + normY * (5.2 + Math.max(0, ridge) * valley + Math.sin(ang * 72) * 0.24);
       const radPull = 1.0 + Math.sin(ang * 5) * 0.06;
       pos.setXYZ(i, vx * radPull, finalY, vz * radPull);
 
@@ -377,7 +480,7 @@ export class CampEnvironment {
     const mat = new THREE.MeshBasicMaterial({
       vertexColors: true,
       side: THREE.BackSide,
-      fog: true,
+      fog: false,
     });
 
     const ridge = new THREE.Mesh(geom, mat);
@@ -388,14 +491,45 @@ export class CampEnvironment {
     this._track(mat);
 
     this._buildBaldyMountain();
+    this._buildValley();
+  }
+
+  // Two overlapping bands of fir silhouettes, batched into one draw.
+  _buildValley() {
+    const rng = createRng(4419);
+    const positions = [], colors = [];
+    for (const layer of [0, 1]) {
+      const base = new THREE.Color(layer ? 0x0c1720 : 0x1d3244);
+      for (let i = 0; i < 220; i++) {
+        const x = (i + rng()) * 0.23 - 25;
+        const z = -43 + layer * 12 + rng() * 1.5;
+        const h = 3.4 - layer + Math.abs(x) * 0.16 + 0.52 * Math.sin(x * 0.52 + layer * 3) + 2.1 * rng();
+        const color = base.clone().multiplyScalar(0.68 + rng() * 0.48);
+        for (let j = 0; j < 4; j++) {
+          const y = h - j * 0.53, w = 0.24 + j * 0.14;
+          const foot = j === 3 ? 0 : y - 1.1;
+          positions.push(x - w, foot, z, x + w, foot, z, x, y, z);
+          for (let k = 0; k < 3; k++) colors.push(color.r, color.g, color.b);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+    const trees = new THREE.Mesh(geometry, material);
+    trees.name = 'valley-firs';
+    this.group.add(trees);
+    this._track(geometry);
+    this._track(material);
   }
 
   _buildBaldyMountain() {
     // Iconic distant Baldy Mountain (Philmont, Sangre de Cristo Range, NM)
     // Broad Sangre de Cristo massif rising cleanly above the northern pine treeline
     // with dark forested lower slopes and a distinct moonlit treeless ("bald") granite crown.
-    const cols = 38;
-    const rows = 16;
+    const cols = 120;
+    const rows = 34;
     const width = 68;
     const depth = 22;
     const geom = new THREE.PlaneGeometry(width, depth, cols, rows);
@@ -405,10 +539,10 @@ export class CampEnvironment {
     const colors = new Float32Array(pos.count * 3);
 
     const baseCol = new THREE.Color(0x09111e);
-    const timberCol = new THREE.Color(0x0f1a29);
+    const timberCol = new THREE.Color(0x263e57);
     const screeShadowCol = new THREE.Color(0x1f2e44);
-    const baldMoonCol = new THREE.Color(0x3a4e6b);
-    const summitRimCol = new THREE.Color(0x556c8e);
+    const baldMoonCol = new THREE.Color(0x89a3be);
+    const summitRimCol = new THREE.Color(0x9db4cc);
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -439,7 +573,7 @@ export class CampEnvironment {
 
       const edgeFade = Math.max(0, 1 - Math.pow(Math.max(Math.abs(nx), Math.abs(nz)), 3.2));
       const h = Math.max(0, (Math.max(cappedMain, shoulderE, shoulderW) + ridgeNoise) * edgeFade);
-      const finalY = -1.5 + h;
+      const finalY = -1.5 + h + edgeFade * (Math.sin(3.2 * x + z) + Math.cos(1.7 * x - z)) * 0.55;
 
       pos.setXYZ(i, x, finalY, z);
 
@@ -448,7 +582,8 @@ export class CampEnvironment {
       const aboveTimber = THREE.MathUtils.smoothstep(finalY, 16.5, 22.5);
 
       // Soft western moonlight grazing the bare upper dome and front ridges
-      const moonSide = THREE.MathUtils.clamp(0.54 - nx * 0.52 + nz * 0.26, 0, 1);
+      const facets = Math.sin(2.6 * x - z * 1.2) * 0.26 + Math.cos(x * 6.1 + z * 3.3) * 0.2;
+      const moonSide = THREE.MathUtils.clamp(0.4 - nx * 1.6 + nz * 0.26 + facets, 0, 1);
 
       tmp.copy(baseCol).lerp(timberCol, THREE.MathUtils.smoothstep(heightT, 0.08, 0.56));
       if (aboveTimber > 0) {
@@ -472,6 +607,7 @@ export class CampEnvironment {
     });
 
     const baldy = new THREE.Mesh(geom, mat);
+    baldy.scale.y = 0.45;
     baldy.name = 'baldy-mountain-peak';
     const bearingRad = THREE.MathUtils.degToRad(4.5);
     const dist = 62.0;
@@ -538,7 +674,12 @@ export class CampEnvironment {
     this._track(rockMat);
   }
 
-  _buildFernTufts() {
+  _buildFernTufts(secrets) {
+    // Keep low ground cover around the animals' feet without masking their faces.
+    const wildlife = secrets.filter(s => s.type === 'eyes' && s.elevation < 2).map(s => {
+      const angle = THREE.MathUtils.degToRad(s.bearingDeg);
+      return [s.distance * Math.sin(angle), -s.distance * Math.cos(angle)];
+    });
     const rng = createRng(637189);
     // Build a 6-frond radial sword-fern tuft merged into a single geometry
     const fronds = [];
@@ -584,7 +725,8 @@ export class CampEnvironment {
       const x = Math.cos(ang) * r;
       const z = Math.sin(ang) * r;
       const y = getTerrainHeight(x, z);
-      const sc = 0.75 + rng() * 0.85;
+      const nearAnimal = wildlife.some(([ax, az]) => Math.hypot(x - ax, z - az) < 2.4);
+      const sc = (0.75 + rng() * 0.85) * (nearAnimal ? 0.38 : 1);
 
       dummy.position.set(x, y - 0.03, z);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
@@ -642,16 +784,15 @@ export class CampEnvironment {
     this._track(meadow);
   }
 
-  _buildFireflies() {
+  _buildMotes() {
     const rng = createRng(774123);
-    const count = this._fireflyCount;
-    const positions = new Float32Array(count * 3);
+    const count = this._moteCount;
     const colors = new Float32Array(count * 3);
     const base = new Float32Array(count * 3);
-    const seeds = new Float32Array(count * 4);
+    const seeds = new Float32Array(count * 3);
 
     const warmGold = new THREE.Color(0xf6df82);
-    const softLime = new THREE.Color(0xc8ec78);
+    const moonlight = new THREE.Color(0xd3e5ff);
     const tmp = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
@@ -665,30 +806,25 @@ export class CampEnvironment {
       base[i * 3 + 1] = y;
       base[i * 3 + 2] = z;
 
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
+      seeds[i * 3] = rng() * Math.PI * 2;     // phase
+      seeds[i * 3 + 1] = 0.16 + rng() * 0.28; // drift speed
+      seeds[i * 3 + 2] = 0.25 + rng() * 0.45; // orbit radius
 
-      seeds[i * 4] = rng() * Math.PI * 2;     // phase
-      seeds[i * 4 + 1] = 0.45 + rng() * 0.65; // drift speed
-      seeds[i * 4 + 2] = 0.25 + rng() * 0.45; // orbit radius
-      seeds[i * 4 + 3] = 0.7 + rng() * 1.4;   // blink speed
-
-      tmp.copy(warmGold).lerp(softLime, rng() * 0.55);
+      tmp.copy(warmGold).lerp(moonlight, rng() * 0.55);
       colors[i * 3] = tmp.r;
       colors[i * 3 + 1] = tmp.g;
       colors[i * 3 + 2] = tmp.b;
     }
 
     const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
     geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
       map: this.textures.glowSprite,
-      size: 0.125,
+      size: 0.083,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.59,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       vertexColors: true,
@@ -696,34 +832,32 @@ export class CampEnvironment {
     });
 
     const points = new THREE.Points(geom, mat);
-    points.name = 'clearing-fireflies';
+    points.name = 'clearing-motes';
     this.group.add(points);
 
-    this._fireflyBase = base;
-    this._fireflySeeds = seeds;
-    this._fireflyPoints = points;
+    this._moteBase = base;
+    this._moteSeeds = seeds;
+    this._motePoints = points;
     this._track(geom);
     this._track(mat);
   }
 
   update(_dt, elapsed, quality = 'auto') {
-    if (!this._fireflyPoints) return;
+    if (!this._motePoints?.visible) return;
 
-    const geom = this._fireflyPoints.geometry;
+    const geom = this._motePoints.geometry;
     const pos = geom.attributes.position;
-    const col = geom.attributes.color;
-    const activeCount = quality === 'eco' ? Math.floor(this._fireflyCount * 0.5) : this._fireflyCount;
+    const activeCount = quality === 'eco' ? Math.floor(this._moteCount * 0.5) : this._moteCount;
     geom.setDrawRange(0, activeCount);
 
     for (let i = 0; i < activeCount; i++) {
-      const bx = this._fireflyBase[i * 3];
-      const by = this._fireflyBase[i * 3 + 1];
-      const bz = this._fireflyBase[i * 3 + 2];
+      const bx = this._moteBase[i * 3];
+      const by = this._moteBase[i * 3 + 1];
+      const bz = this._moteBase[i * 3 + 2];
 
-      const phase = this._fireflySeeds[i * 4];
-      const speed = this._fireflySeeds[i * 4 + 1];
-      const amp = this._fireflySeeds[i * 4 + 2];
-      const blink = this._fireflySeeds[i * 4 + 3];
+      const phase = this._moteSeeds[i * 3];
+      const speed = this._moteSeeds[i * 3 + 1];
+      const amp = this._moteSeeds[i * 3 + 2];
 
       const t = elapsed * speed + phase;
       pos.setXYZ(
@@ -732,14 +866,9 @@ export class CampEnvironment {
         by + Math.sin(t * 1.4 + phase) * 0.24,
         bz + Math.cos(t * 0.85) * amp
       );
-
-      // Gentle breathing glow pulse
-      const pulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * blink + phase * 2.1), 2.0);
-      col.setXYZ(i, 0.94 * pulse, 0.88 * pulse, 0.46 * pulse);
     }
 
     pos.needsUpdate = true;
-    col.needsUpdate = true;
   }
 
   dispose() {

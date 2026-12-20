@@ -12,10 +12,10 @@ function padPage(num) {
 /**
  * Render the Leather Field Journal as a multi-page book:
  *   - Page 0 (toc): Table of Contents
- *   - Page 1 (resume): Resume & Field Experience
- *   - Pages 2..N (writing:<slug>): Essays & Field Notes
+ *   - Pages 1..N (writing:<slug>): Essays & Field Notes
+ *   - Work history
  *   - Camp Bookshelf (if present)
- *   - Final Page (logbook): Shared Trail Logbook / Visitor Register
+ *   - Final page: Trail Logbook
  *
  * Returns a small controller with `dispose()` to clean up keyboard page-turn listeners.
  */
@@ -39,8 +39,7 @@ export function renderJournalPanel(
 
   // Build ordered book pages
   const pages = [
-    { id: 'toc', kind: 'toc', pageNum: 0, shortLabel: 'Contents', title: 'Table of Contents' },
-    { id: 'resume', kind: 'resume', pageNum: 1, shortLabel: 'Resume', title: 'Resume & Experience' },
+    { id: 'toc', kind: 'toc', pageNum: 0, title: 'Table of Contents' },
   ];
 
   posts.forEach((post, idx) => {
@@ -50,18 +49,19 @@ export function renderJournalPanel(
       kind: 'writing',
       slug: post.slug,
       post,
-      pageNum: idx + 2,
-      shortLabel: postTitle,
+      pageNum: idx + 1,
       title: postTitle,
     });
   });
+
+  const resumeIdx = pages.length;
+  pages.push({ id: 'resume', kind: 'resume', pageNum: resumeIdx, title: 'Work history' });
 
   if (bookshelf.length > 0) {
     pages.push({
       id: 'bookshelf',
       kind: 'bookshelf',
       pageNum: pages.length,
-      shortLabel: 'Books',
       title: 'Camp Bookshelf',
     });
   }
@@ -70,7 +70,6 @@ export function renderJournalPanel(
     id: 'logbook',
     kind: 'logbook',
     pageNum: pages.length,
-    shortLabel: 'Logbook',
     title: 'Trail Logbook',
   });
 
@@ -96,44 +95,24 @@ export function renderJournalPanel(
     noticeText = `Could not find a journal entry named "${missingSlug}". Showing the Table of Contents.`;
   }
 
-  const goToIndex = (nextIdx, { silentHash = false } = {}) => {
+  const goToIndex = (nextIdx, { silentHash = false, notice = '' } = {}) => {
     const clamped = Math.max(0, Math.min(pages.length - 1, nextIdx));
     if (clamped === currentIdx && turnDir !== 'none') return;
     turnDir = clamped > currentIdx ? 'forward' : clamped < currentIdx ? 'backward' : 'none';
     currentIdx = clamped;
-    noticeText = '';
+    noticeText = notice;
     const page = pages[currentIdx];
     if (!silentHash) {
       onPageChange?.(page);
     }
     renderCurrentPage();
+    container.scrollTop = 0;
+    container.focus({ preventScroll: true });
   };
 
   const buildShell = (page, innerHtml) => {
     const prevPage = currentIdx > 0 ? pages[currentIdx - 1] : null;
     const nextPage = currentIdx < pages.length - 1 ? pages[currentIdx + 1] : null;
-
-    const tabsHtml = pages
-      .map((p, idx) => {
-        const active = idx === currentIdx;
-        return `
-          <button
-            class="journal-tab${active ? ' is-active' : ''}"
-            type="button"
-            data-journal-page="${idx}"
-            aria-current="${active ? 'page' : 'false'}"
-            title="${escapeHtml(p.title)}"
-          >
-            ${escapeHtml(p.shortLabel)}
-          </button>
-        `;
-      })
-      .join('');
-
-    const folioLabel =
-      page.kind === 'toc'
-        ? `Contents · ${totalContentPages} pages`
-        : `Page ${padPage(page.pageNum)} of ${padPage(totalContentPages)}`;
 
     const animClass =
       turnDir === 'forward'
@@ -144,12 +123,12 @@ export function renderJournalPanel(
 
     return `
       <div class="journal-book">
-        <nav class="journal-folio-bar no-print" aria-label="Journal pages">
-          <div class="journal-tabs">
-            ${tabsHtml}
-          </div>
-          <span class="journal-folio-num">${escapeHtml(folioLabel)}</span>
-        </nav>
+        ${page.kind === 'toc' ? '' : `
+          <nav class="journal-folio-bar no-print" aria-label="Journal pages">
+            <button class="journal-tab" type="button" data-journal-page="0">← Contents</button>
+            <span class="journal-folio-num">Page ${padPage(page.pageNum)} of ${padPage(totalContentPages)}</span>
+            ${page.kind === 'writing' ? '<span class="read-progress" aria-hidden="true"></span>' : ''}
+          </nav>`}
 
         <div class="journal-sheet${animClass}" data-journal-current="${escapeHtml(page.id)}">
           <div class="journal-spine" aria-hidden="true"></div>
@@ -239,6 +218,7 @@ export function renderJournalPanel(
             const pNum = pageIdx >= 0 ? padPage(pages[pageIdx].pageNum) : '--';
             return `
               <button class="journal-toc-row" type="button" data-journal-page="${pageIdx}">
+                <span class="entry-mark" data-subject="${post.category === 'Books' && pageIdx % 2 === 0 ? 'Moon' : escapeHtml(post.category)}" aria-hidden="true"></span>
                 <span class="journal-toc-main">
                   <span class="journal-toc-title">${escapeHtml(post.title || post.slug)}</span>
                   <span class="journal-toc-meta">
@@ -299,30 +279,10 @@ export function renderJournalPanel(
     return `
       <div class="journal-toc">
         ${noticeHtml}
-        <header class="journal-toc-cover">
-          <span class="panel-kicker">LEATHER-BOUND FIELD JOURNAL</span>
-          <h3 class="journal-cover-title">Table of Contents</h3>
-          <p class="interest-detail" style="max-width: 58ch;">
-            Resume, essays, reading notes, and a shared visitor logbook bound in one notebook. Select any chapter below or turn pages with the arrows.
-          </p>
-        </header>
-
-        <div class="journal-toc-section">
-          <h4 class="journal-toc-heading">Curriculum Vitae</h4>
-          <button class="journal-toc-row journal-toc-row--featured" type="button" data-journal-page="1">
-            <span class="journal-toc-main">
-              <span class="journal-toc-title">Resume &amp; Work Experience</span>
-              <span class="journal-toc-meta">${escapeHtml(resume?.headline || 'Experience, skills, education & print-ready PDF')}</span>
-            </span>
-            <span class="journal-toc-dots" aria-hidden="true"></span>
-            <span class="journal-toc-page">p. 01</span>
-          </button>
-        </div>
-
         <div class="journal-toc-section">
           <div class="journal-toc-heading-row">
-            <h4 class="journal-toc-heading">Writings &amp; Essays</h4>
-            <span class="resume-meta">${posts.length} ${posts.length === 1 ? 'entry' : 'entries'}</span>
+            <h4 class="journal-toc-heading">Writing</h4>
+            <span class="resume-meta">${filteredPosts.length} ${filteredPosts.length === 1 ? 'entry' : 'entries'}</span>
           </div>
           ${filterHtml}
           <div class="journal-toc-list">
@@ -330,6 +290,17 @@ export function renderJournalPanel(
           </div>
         </div>
 
+        <div class="journal-toc-section">
+          <h4 class="journal-toc-heading">About the author</h4>
+          <button class="journal-toc-row" type="button" data-journal-page="${resumeIdx}" data-work-history>
+            <span class="journal-toc-main">
+              <span class="journal-toc-title">Work history</span>
+              <span class="journal-toc-meta">${escapeHtml(resume?.headline || 'Experience')}</span>
+            </span>
+            <span class="journal-toc-dots" aria-hidden="true"></span>
+            <span class="journal-toc-page">p. ${padPage(resumeIdx)}</span>
+          </button>
+        </div>
         ${bookshelfRowHtml}
         ${logbookRowHtml}
       </div>
@@ -372,7 +343,7 @@ export function renderJournalPanel(
 
     if (page.kind === 'toc') {
       onUpdateHeader?.({
-        kicker: 'FIELD JOURNAL // TABLE OF CONTENTS',
+        kicker: 'After the Treeline',
         title: 'Field Journal',
       });
       container.innerHTML = buildShell(page, renderTocHtml());
@@ -382,6 +353,8 @@ export function renderJournalPanel(
           activeCategory = btn.getAttribute('data-journal-cat') || 'All';
           turnDir = 'none';
           renderCurrentPage();
+          const selected = container.querySelector('[data-journal-cat][aria-pressed="true"]');
+          selected?.focus({ preventScroll: true });
         });
       });
       container.scrollTop = 0;
@@ -390,8 +363,8 @@ export function renderJournalPanel(
 
     if (page.kind === 'resume') {
       onUpdateHeader?.({
-        kicker: 'FIELD JOURNAL // PAGE 01',
-        title: 'Resume',
+        kicker: 'Field journal',
+        title: 'Work history',
       });
       container.innerHTML = buildShell(page, `<div data-journal-resume-mount></div>`);
       const mount = container.querySelector('[data-journal-resume-mount]');
@@ -427,8 +400,8 @@ export function renderJournalPanel(
 
     if (page.kind === 'writing') {
       onUpdateHeader?.({
-        kicker: `FIELD JOURNAL // PAGE ${padPage(page.pageNum)}`,
-        title: page.title,
+        kicker: `Entry ${padPage(page.pageNum)} · ${page.post.category || 'Essay'}`,
+        title: 'Field Journal',
       });
       container.innerHTML = buildShell(
         page,
@@ -447,11 +420,6 @@ export function renderJournalPanel(
         const readTime = article.meta?.readTime || indexEntry.readTime || '';
         const coverSrc = sanitizeUrl(article.meta?.coverImage || indexEntry.coverImage || '', {
           allowMailto: false,
-        });
-
-        onUpdateHeader?.({
-          kicker: `FIELD JOURNAL // PAGE ${padPage(page.pageNum)} · ${category.toUpperCase()}`,
-          title,
         });
 
         const contentEl = container.querySelector('[data-journal-content]');
@@ -487,15 +455,14 @@ export function renderJournalPanel(
         container.scrollTop = 0;
       } catch {
         if (isRenderStale()) return;
-        noticeText = `Could not load "${page.title}". Returned to Table of Contents.`;
-        goToIndex(0);
+        goToIndex(0, { notice: `Could not load "${page.title}". Returned to Table of Contents.` });
       }
     }
   };
 
   // Keyboard arrow page-turning while Journal is open
   const onKeyDown = (e) => {
-    if (disposed || isStale?.()) return;
+    if (disposed || isStale?.() || e.altKey || e.metaKey || e.ctrlKey) return;
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.key === 'ArrowRight') {
@@ -515,11 +482,19 @@ export function renderJournalPanel(
     window.addEventListener('keydown', onKeyDown);
   }
 
+  const updateProgress = () => {
+    const progress = container.querySelector('.read-progress');
+    if (!progress) return;
+    const length = container.scrollHeight - container.clientHeight;
+    progress.style.transform = `scaleX(${length > 0 ? container.scrollTop / length : 1})`;
+  };
+  container.addEventListener('scroll', updateProgress, { passive: true });
   renderCurrentPage();
 
   return {
     dispose() {
       disposed = true;
+      container.removeEventListener('scroll', updateProgress);
       if (typeof window !== 'undefined') {
         window.removeEventListener('keydown', onKeyDown);
       }

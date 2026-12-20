@@ -21,11 +21,11 @@ const PROP_FOCUS_PRESETS = {
   },
   dice: {
     position: [2.04, 1.24, 2.54],
-    target: [2.52, 0.62, 1.97],
+    target: [2.38, 0.62, 1.99],
   },
   diceCloseup: {
-    position: [2.33, 1.04, 2.12],
-    target: [2.44, 0.65, 1.98],
+    position: [2.32, 1.12, 2.08],
+    target: [2.38, 0.65, 1.99],
   },
   map: {
     position: [2.05, 1.62, -0.18],
@@ -682,7 +682,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'tent',
       label: 'Canvas Tent',
-      subtitle: 'Personal stuff, hobbies & photos',
+      subtitle: 'About Adam · Interests and contact',
       hitboxGeom: hitGeom,
       worldPos: tentPos,
       anchorWorld: new THREE.Vector3(-3.6, 1.55, -2.2),
@@ -929,7 +929,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'journal',
       label: 'Field Journal',
-      subtitle: 'Table of contents · Resume & writings',
+      subtitle: 'Essays and work history',
       hitboxGeom: jHitGeom,
       worldPos: journalPos,
       anchorWorld: new THREE.Vector3(-2.55, 0.88, 2.15),
@@ -1164,7 +1164,6 @@ export class CampProps {
     }
     // Thin leather underside base
     const trayBase = new THREE.CylinderGeometry(outerR * 0.98, outerR * 0.94, 0.016, sides);
-    trayBase.rotateY(Math.PI / sides);
     trayBase.translate(trayCenter.x, trayCenter.y + 0.008, trayCenter.z);
     trayParts.push(prepForMerge(trayBase));
     trayBase.dispose();
@@ -1191,12 +1190,11 @@ export class CampProps {
 
     // Recessed forest-emerald felt lining inside the octagonal tray
     const trayFloorY = trayCenter.y + 0.018;
-    const feltGeom = this._track(new THREE.CylinderGeometry(outerR * 0.88, outerR * 0.88, 0.008, sides));
-    feltGeom.rotateY(Math.PI / sides);
+    const feltGeom = this._track(new THREE.CylinderGeometry(outerR * 0.95, outerR * 0.95, 0.008, sides));
     feltGeom.translate(trayCenter.x, trayFloorY, trayCenter.z);
     const feltMat = this._track(
       this._makeSurfaceMat({
-        color: 0x27604d,
+        map: this.textures.trayFelt,
         roughness: 0.96,
         metalness: 0.02,
       })
@@ -1205,6 +1203,18 @@ export class CampProps {
     feltMesh.name = 'dice-tray-felt';
     feltMesh.receiveShadow = true;
     diceGroup.add(feltMesh);
+
+    // Reuse the fire's soft alpha mask for a contact shadow without a shadow map.
+    this._dieShadow = new THREE.Mesh(
+      this._track(new THREE.PlaneGeometry(0.28, 0.28)),
+      this._track(new THREE.MeshBasicMaterial({
+        map: this.textures.glowSprite, color: 0x010604, transparent: true,
+        depthWrite: false, opacity: 0.9,
+      }))
+    );
+    this._dieShadow.rotation.x = -Math.PI / 2;
+    this._dieShadow.position.set(trayCenter.x + 0.014, trayFloorY + 0.005, trayCenter.z - 0.012);
+    diceGroup.add(this._dieShadow);
 
     // Cinched suede leather dice pouch resting beside the tray on the stump
     const pouchPoints = [
@@ -1289,7 +1299,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'dice',
       label: 'Leather Dice Tray & D20',
-      subtitle: 'Click to roll the d20 oracle',
+      subtitle: 'Open the dice tray',
       hitboxGeom: dHitGeom,
       worldPos: stumpPos,
       anchorWorld: new THREE.Vector3(2.45, 0.96, 1.95),
@@ -1489,7 +1499,7 @@ export class CampProps {
     this._registerInteractable({
       propId: 'map',
       label: 'Topographical Map',
-      subtitle: 'Projects, trails & curiosities',
+      subtitle: 'Trail atlas and camp map',
       hitboxGeom: mHitGeom,
       worldPos: boulderPos,
       anchorWorld: new THREE.Vector3(3.3, 0.98, -1.25),
@@ -1518,6 +1528,14 @@ export class CampProps {
 
   setHoveredProp(propId) {
     this._hoveredPropId = propId || null;
+  }
+
+  setDaylight(day) {
+    this.daylight = day;
+    this.group.getObjectByName('prop-flashlight').visible = !day;
+    for (const name of ['tent-poles-and-stakes', 'journal-leather-cover', 'dice-suede-pouch', 'dice-leather-tray-rim']) {
+      this.group.getObjectByName(name).castShadow = day;
+    }
   }
 
   setFlashlightOnLog(visibleBool) {
@@ -1649,8 +1667,8 @@ export class CampProps {
     if (this._lanternLight && this._lanternGlassMat) {
       const tentHover = this._hoverTargets.get('tent')?.level || 0;
       const sway = 0.94 + 0.06 * Math.sin(elapsed * 2.7) + 0.03 * Math.cos(elapsed * 5.9);
-      this._lanternLight.intensity = (2.2 + tentHover * 0.85) * sway;
-      this._lanternGlassMat.emissiveIntensity = (2.3 + tentHover * 0.9) * sway;
+      this._lanternLight.intensity = this.daylight ? 0 : (2.2 + tentHover * 0.85) * sway;
+      this._lanternGlassMat.emissiveIntensity = this.daylight ? 0 : (2.3 + tentHover * 0.9) * sway;
     }
 
     // 2. Smooth hover highlight rim & subtle tactile lift cue
@@ -1666,7 +1684,7 @@ export class CampProps {
       for (const mat of entry.materials) {
         if (mat && mat.emissive) {
           if (propId === 'tent') {
-            mat.emissiveIntensity = 0.24 + entry.level * 0.48;
+            mat.emissiveIntensity = (this.daylight ? 0 : 0.24) + entry.level * 0.48;
           } else if (propId === 'flashlight' && mat.color && mat.color.getHex() === 0x7c4dff) {
             mat.emissiveIntensity = 1.25 + entry.level * 0.95;
           } else {
@@ -1719,13 +1737,17 @@ export class CampProps {
 
       // Sweep across the tray from rim toward center so it physically rolls across the felt
       const decel = Math.pow(1 - t, 1.55);
-      const lateral = Math.cos(t * Math.PI * 1.35) * decel * 0.115;
+      const lateral = Math.sin(t * Math.PI * 2.35) * decel * 0.115;
       const sideJitter = Math.sin(t * Math.PI * 2.1) * decel * 0.045;
       this._d20Mesh.position.set(
         this._d20RestPos.x + this._d20Roll.hopDir.x * lateral - this._d20Roll.hopDir.y * sideJitter,
         this._d20RestPos.y + hopY,
         this._d20RestPos.z + this._d20Roll.hopDir.y * lateral + this._d20Roll.hopDir.x * sideJitter
       );
+
+      this._dieShadow.position.x = this._d20Mesh.position.x + 0.014;
+      this._dieShadow.position.z = this._d20Mesh.position.z - 0.012;
+      this._dieShadow.material.opacity = 0.9 / (1 + 22 * hopY);
 
       // Tumble energetically over edges first, shifting spin slightly on each bounce, then settle cleanly
       if (t < 0.62) {
