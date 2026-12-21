@@ -385,22 +385,23 @@ Avoid registrars that bait with a cheap year-1 promo and triple renewal prices l
 
 *(Alternative TLDs at Cloudflare Registrar: `.org` ~$10.11/yr ≈ $51 for 5 yrs; `.dev` ~$12.00/yr ≈ $60 for 5 yrs.)*
 
-### Free Static Hosting Options ($0/year)
+### Cloudflare Workers setup
 
-#### Option A: Cloudflare Pages *(Simplest with Cloudflare Registrar)*
-1. Push your `night-camp` folder to a GitHub repository.
-2. In the Cloudflare dashboard, open **Workers & Pages → Create → Pages → Connect to Git**.
-3. Select your repository and set:
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Click **Save and Deploy**. Every time you push an edited JSON file, new essay, or image, Cloudflare rebuilds and publishes automatically in under a minute.
-5. **Connect your domain:** Open your Pages project → **Custom domains → Set up a custom domain**, enter `yourdomain.com`. If registered on Cloudflare, DNS & HTTPS configure automatically in one click.
-6. **Enable the Shared Trail Logbook (free Cloudflare Workers KV):**
-   The repo includes `wrangler.jsonc` + `worker/index.js` (for Cloudflare Workers with Static Assets) and `functions/api/logbook.js` (for Cloudflare Pages). To make visitors' notes stick across browsers and devices:
-   - In Cloudflare Dashboard, go to **Storage & Databases → Workers KV → Create a namespace**, name it `LOGBOOK_KV`, and copy its **ID**.
-   - **Recommended (Cloudflare Workers):** Uncomment the `kv_namespaces` block in `wrangler.jsonc`, paste your KV namespace **ID**, and push to GitHub. That keeps `LOGBOOK_KV` permanently bound across every future deploy.
-   - **Alternative (Dashboard Bindings):** Once `worker/index.js` has deployed, **Settings → Bindings → Add → KV namespace** is unlocked (variable name `LOGBOOK_KV`).
-   - *(Optional moderation)* Add an encrypted secret named `LOGBOOK_ADMIN_KEY` in **Settings → Variables and secrets** so you can remove any entry with `curl -X DELETE -H "x-admin-key: YOUR_KEY" "https://yourdomain.com/api/logbook?id=ENTRY_ID"`.
+This repository uses the **hutsite** Worker with static assets. Its Git integration is already linked. Open **Workers & Pages → hutsite** in Cloudflare. Use the existing Worker and namespace to preserve logbook entries.
+
+1. Under **Storage & databases → Workers KV**, compare your logbook namespace ID with `kv_namespaces[0].id` in `wrangler.jsonc`. The active binding is `LOGBOOK_KV`. The namespace ID is a resource identifier. Never use it as a password.
+2. Under **hutsite → Settings → Variables and Secrets**, add a **Secret** named `TRAIL_PHOTO_KEY`. Generate a unique 32-character or longer random alphanumeric password in your password manager and save it there too. Choose **Deploy** to apply it to the Worker. Keep it out of build variables and source control. A separate `LOGBOOK_ADMIN_KEY` is optional for logbook moderation.
+3. Under **Settings → Builds**, check that the production branch is `main`, the build command is `npm run build` and the deploy command is `npx wrangler deploy`. The repo supplies the entry point and `dist/` directory. For non-production branch builds, use `npx wrangler versions upload`. Uploaded versions can share the live KV namespace.
+4. The deployed version must include both `worker/index.js` with the trail photo route and the active binding in `wrangler.jsonc`. Adding a secret alone does not update the code. Check the commit under **Deployments**.
+5. Check the deployed site with two read-only requests. A shared logbook returns `"mode":"shared"` at `/api/logbook`. The response headers for `/api/trail-photo?id=philmont-baldy` should include `X-Trail-Publishing: on`. An empty photo slot returns HTTP 204. A published photo returns HTTP 200 and a JPEG. HTML or HTTP 404 means the photo API is missing on that deployment.
+6. In **Trails**, pick a hike and choose **Add photo → Owner publishing**. Use the password from step 2 and confirm publication. Check in a private window to see what other visitors see.
+
+For a local build check, run `npm run build` and `npx wrangler deploy --dry-run`. Use `npx wrangler dev --local` with a temporary `TRAIL_PHOTO_KEY` in a git-ignored `.dev.vars` file to try publishing locally. The regular Vite preview only saves photos in the browser.
+
+### Other hosting options
+
+#### Option A: Cloudflare Pages
+For a separate Pages site, use `npm run build`, output directory `dist`, and the handlers in `functions/api/`. Configure the KV binding and secret in the Pages project for each environment that needs them.
 
 #### Option B: GitHub Pages
 1. Push your repo to GitHub.
