@@ -123,6 +123,8 @@ Open `public/content/resume.json` to update the **Journal → Work history** pan
 }
 ```
 
+The crate by the tent and `#journal/bookshelf` both open the reading list. To link a book to an essay, add a `writing` property matching the essay slug in `public/content/writings/index.json`, such as `"writing": "the-sibyl-par-lagerkvist"`. The link appears only when the essay is available.
+
 ### How to Export a Recruiter-Ready PDF
 1. Open the site and click the **Leather Journal** on the cedar log (or click **Resume** in the top navigation bar).
 2. Click **Print / Save PDF** inside the Resume panel (or press `Ctrl+P` on Windows/Linux, `Cmd+P` on macOS).
@@ -241,6 +243,16 @@ Edit `atlasTitle`, `atlasSubtitle`, and the `hikes` array. Each hike entry suppo
 - `tags`: array of short chip labels
 - `image` *(optional)*: `"./images/..."`
 - `uvNote` *(optional)*: extra note shown when the UV Trail Layer toggle is turned on
+
+### Attaching a trail photo
+
+Open **Trails**, select a hike and choose **Add photo**. Each hike has room for one personal photo in this browser. Tap the photo to see its full proportions. **Replace photo** swaps the local copy and **Remove mine** reveals the shared photo or original `image`. Clearing site data removes local copies. Keep the originals elsewhere.
+
+Choose a JPEG, PNG or WebP up to 20 MB. The browser scales the longest side to at most 1600 pixels and re-encodes a JPEG without EXIF metadata. Keep hike IDs stable and use 1–80 lowercase letters, digits or hyphens.
+
+For optional public photos, deploy the included Worker or Pages Functions with the `LOGBOOK_KV` namespace bound and a separate strong `TRAIL_PHOTO_KEY` **secret** in Cloudflare settings. Keep it out of client files, git and Vite variables. The endpoint uses `photo:<hike-id>` keys, separate from logbook entries.
+
+Once configured, add a photo and open **Owner publishing**. Enter the secret and choose **Publish photo** to replace that hike’s public photo. **Remove public photo** restores the original cover for visitors. Updates may take a minute to propagate. Removing the secret disables edits while existing public photos remain readable. The static preview supports personal photos only.
 
 ### Camp Topo Tab (`public/content/projects.json`)
 > **What are the pins on the map right now?** The starter pins (*Wayfinder*, *Marginalia*, *Grimoire*, etc.) are **placeholder examples** we wrote to show how the map works — they are not real external projects. You can replace them with **whatever you want to showcase**: your real software projects, favorite hiking trails, cool internet rabbit holes, Warhammer army showcases, D&D campaign regions, or book/anime recommendations!

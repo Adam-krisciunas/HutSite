@@ -142,9 +142,60 @@ def head():
     return parts
 
 
+def poses(body, head_parts):
+    """Relative targets in bind-pose order, only for the small camp mesh."""
+    b = trimesh.util.concatenate(body)
+    h = trimesh.util.concatenate(head_parts)
+    pivot = np.array([-.054, .815, .043])
+    basis = trimesh.transformations.euler_matrix(-.24, -.05, .105)[:3, :3]
+    local = (h.vertices - pivot) @ basis
+    eyes = np.concatenate([np.full(len(part.vertices), i in (*range(2, 7), *range(13, 18)))
+                           for i, part in enumerate(head_parts)])
+    tongue = np.arange(len(h.vertices)) >= sum(len(part.vertices) for part in head_parts[:-2])
+
+    for name in ('listen', 'yawn', 'sleep'):
+        face = local.copy()
+        torso = b.vertices.copy()
+        center = pivot.copy()
+        if name == 'listen':
+            center[0] += .024
+            angles = (-.29, .09, -.21)
+        else:
+            # Close the lids, tucking highlights and pupils behind the dark mask.
+            face[eyes, 1] = -.006 + (face[eyes, 1] - .008) * .105
+            face[eyes, 2] -= np.clip((face[eyes, 2] - .182) * .81, 0, .04)
+            if name == 'yawn':
+                angles = (-.64, -.04, .03)
+                jaw = smooth((-.072-face[:, 1])*12) * smooth((face[:, 2]-.055)*10)
+                face[:, 1] -= .052 * jaw
+                face[tongue, 1] -= .014
+                center[1] += .015
+            else:
+                angles = (.17, .27, -.18)
+                center = [-.134, .292, .171]
+                face[tongue, 2] -= .083
+                # Bend the spine round the resting head. Draw the back feet
+                # inward, fold the forelegs, and slide the paws under the chin.
+                back = trimesh.transformations.euler_matrix(0, -.97, 0)[:3, :3]
+                lateral, height, front = (torso @ back).T
+                chest = smooth((front + .43) * 2.6)
+                low = smooth((.3 - height)*6)
+                lateral += .12 * chest + .18 * low * chest
+                front += .15 * chest * low
+                height *= 1 - .56 * chest - .13 * (1 - chest)
+                torso = np.column_stack((lateral, height, front)) @ back.T
+                tag = np.arange(len(torso)) >= sum(len(part.vertices) for part in body[:5])
+                torso[tag] = (b.vertices[tag] - [-.048, .513, .211]) + [.10,.138,.171]
+        skull = face @ trimesh.transformations.euler_matrix(*angles)[:3, :3].T + center
+        target = np.vstack((torso - b.vertices, skull - h.vertices))
+        target.astype('<f4').tofile(OUTPUT / ('pug-' + name + '.bin'))
+
+
 if __name__ == '__main__':
     OUTPUT.mkdir(exist_ok=True)
-    mesh = trimesh.util.concatenate(haunches()+head())
+    body, face = haunches(), head()
+    poses(body, face)
+    mesh = trimesh.util.concatenate(body + face)
     # Bake contact shade where the haunches meet the chest, under the chin
     # and between the toes. A small depth buffer per direction is enough.
     verts = mesh.vertices

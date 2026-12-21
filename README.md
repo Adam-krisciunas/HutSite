@@ -2,7 +2,7 @@
 
 An interactive 3D campsite built with **Three.js**, **Vite**, **Marked**, and modular Vanilla CSS. Explore a 360° pine clearing by firelight, read the field journal, follow hikes on the US trail atlas, roll the D20, or pick up the UV flashlight on the cedar log to reveal sky constellations, wildlife eyes, and Warhammer easter eggs along the treeline.
 
-All site copy, essays, photos, map pins, dice entries, and secrets live as plain JSON, Markdown, and image files under `public/` so you can keep the site your own without touching the 3D engine.
+Site copy, essays, default photos, map pins, dice entries, and secrets live as plain JSON, Markdown, and image files under `public/` so you can keep the site your own without touching the 3D engine.
 
 ---
 
@@ -75,7 +75,11 @@ night-camp/
   - **Canvas Tent** — Personal Stuff (bio, interests, photo gallery, links)
   - **Leather Journal (on cedar log)** — Writing, filters, and a printable work history at the back
   - **Folded map (on boulder)** — US trail atlas and camp topo with a hidden UV layer
-  - **Camp pug** — Select the pug beside the cedar log in either light to turn the model around and read how PugHut got its name.
+  - **Trail photos** — Choose a hike and attach a picture. It stays in this browser unless the owner explicitly publishes it. See [photo setup](CUSTOMIZATION_GUIDE.md#attaching-a-trail-photo) for Cloudflare.
+  - **Books by the tent** — Open the reading list and follow a book to its essay.
+  - **Radio on the log** — Also under **Menu → Radio & weather**. Choose the sounds of camp, plucked strings or ambient keys. Music is generated locally and sound starts muted.
+  - **Weather and northern lights** — Auto moves between clear skies, mist, rain and snow. Wind moves the pines and smoke. Look north over Baldy on clear nights, or set Aurora to On after dark. The weather and lights are simulated. Reduced motion keeps weather still and allows manual changes.
+  - **Camp pug** — The pug notices the pointer, yawns and naps. Select the pug beside the cedar log in either light to turn the model around and read how PugHut got its name.
   - **d20 (in leather tray on stump)** — Roll for a campfire note. Select a recent number to reread its note. The first roll of the day stays in this browser.
   - **UV Flashlight (on cedar log)** — Pick up & aim into the night sky and pines
   - **Campfire (center)** — Cycle fire intensity (`steady` → `stoked` → `smolder`)
@@ -83,7 +87,7 @@ night-camp/
 - **Night and paper** — Use the sun or moon beside the close button to switch styles. The site remembers the choice in this browser. The journal, maps, tent and dice tray share it.
 - **Navigation** — Journal, Trails, About and D20. On phones use the bottom dock. Audio starts muted.
 - **Star chart** — Start at Baldy Mountain on a winter night. Select **My location now** for local bearings at the current UTC time, or set a city, coordinates and UTC manually. The chart is a snapshot. The mountain and trees stay in place.
-- **Sharing** — Use `#journal`, `#writings/<slug>`, `#map`, `#map/topo`, `#personal`, `#resume`, or `#dice`. Browser Back retraces page turns. Close returns to camp.
+- **Sharing** — Use `#journal`, `#journal/bookshelf`, `#writings/<slug>`, `#map`, `#map/topo`, `#personal`, `#resume`, or `#dice`. Browser Back retraces page turns. Close returns to camp.
 - **Keyboard shortcuts**:
   - **Menu** in the upper left or `M` — Show or hide the navigation and camp controls. The clearing opens with both tucked away.
   - `L` — Switch between morning and night in the clearing

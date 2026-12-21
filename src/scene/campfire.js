@@ -637,7 +637,7 @@ export class CampfireSystem {
     this._smokeMat.color.setHex(day ? 0xc8c6ba : 0x3b414c);
   }
 
-  update(dt, elapsed) {
+  update(dt, elapsed, wind = 0) {
     const target = STATE_PRESETS[this.state] || STATE_PRESETS.steady;
     const blend = 1 - Math.exp(-Math.min(0.1, dt) * 6.5);
 
@@ -747,7 +747,7 @@ export class CampfireSystem {
       const drift = 0.12 + life * 0.72;
       sPos.setXYZ(
         i,
-        Math.cos(ang + elapsed * 0.35) * drift,
+        Math.cos(ang + elapsed * 0.35) * drift + wind*life*life*2.1,
         0.9 + life * 3.4,
         Math.sin(ang + elapsed * 0.28) * drift
       );

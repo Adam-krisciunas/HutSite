@@ -1,4 +1,5 @@
 // Offline authoring tool. See assets/models/README.md for setup.
+import { readFile } from 'node:fs/promises';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { simplify, weld, join, prune, meshopt } from '@gltf-transform/functions';
@@ -52,6 +53,20 @@ for (const name of names) {
   await io.write(path('../../public/models/' + name + '.glb'), display);
 
   const camp = await readModel(source, name);
+  if (name === 'pug') {
+    const mesh = camp.getRoot().listMeshes()[0];
+    const prim = mesh.listPrimitives()[0];
+    const targetNames = ['listen', 'yawn', 'sleep'];
+    for (const pose of targetNames) {
+      const bytes = await readFile(path('./raw/pug-' + pose + '.bin'));
+      const deltas = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
+      const position = prim.getAttribute('POSITION');
+      if (deltas.length !== position.getCount() * 3) throw Error('Rebuild pug pose data');
+      const attr = camp.createAccessor().setType('VEC3').setBuffer(position.getBuffer()).setArray(deltas);
+      prim.addTarget(camp.createPrimitiveTarget(pose).setAttribute('POSITION', attr));
+    }
+    mesh.setWeights([0, 0, 0]);
+  }
   const figurine = name.includes('-');
   if (figurine) bakePalette(camp);
   await camp.transform(

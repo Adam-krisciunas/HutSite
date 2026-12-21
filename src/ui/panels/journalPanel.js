@@ -309,23 +309,27 @@ export function renderJournalPanel(
 
   const renderBookshelfHtml = () => `
     <div class="journal-bookshelf">
-      <span class="panel-kicker">BACK PAGES // READING LOG</span>
+      <span class="panel-kicker">READING LOG</span>
       <h3 class="resume-headline" style="margin:4px 0 14px;">Camp Bookshelf</h3>
       <div class="bookshelf-list">
-        ${bookshelf
-          .map(
-            (book) => `
-              <div class="bookshelf-item">
+        ${bookshelf.map(book => {
+          const essay = posts.find(post => post.slug === book.writing);
+          const note = book.note || essay?.excerpt;
+          return `
+            <div class="bookshelf-item">
+              <div class="book-cover" aria-hidden="true">${escapeHtml(book.title)}</div>
+              <div>
                 <div class="resume-item-head">
                   <strong class="resume-role">${escapeHtml(book.title)}</strong>
-                  <span class="resume-period">${escapeHtml(book.category || '')}</span>
+                  <span class="resume-period">${escapeHtml(essay?.readTime || book.category || '')}</span>
                 </div>
                 <div class="resume-meta">${escapeHtml(book.author || '')}</div>
-                ${book.note ? `<p class="interest-detail" style="margin-top:6px;">${escapeHtml(book.note)}</p>` : ''}
+                ${note ? `<p class="interest-detail">${escapeHtml(note)}</p>` : ''}
+                ${essay ? `<a class="interest-link" href="#writings/${encodeURIComponent(essay.slug)}">Read notes <span aria-hidden="true">→</span></a>` : ''}
               </div>
-            `
-          )
-          .join('')}
+            </div>
+          `;
+        }).join('')}
       </div>
     </div>
   `;

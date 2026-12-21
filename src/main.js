@@ -1,9 +1,12 @@
+import { Weather } from './scene/weather.js';
+import { campControls } from './ui/campControls.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
 import './styles/themes.css';
 import './styles/field-guide.css';
+import './styles/camp.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -170,6 +173,7 @@ async function bootstrapNightCamp() {
   let fireStateFallback = 'steady';
   let elapsedRef = 0;
   let daylight = false;
+  let weather, controls;
 
   const discoveredSet = new Set();
   const totalWoodsSecrets = Array.isArray(content.secrets?.woodsSecrets)
@@ -637,6 +641,11 @@ async function bootstrapNightCamp() {
     if (typeof propId !== 'string') return false;
     const key = propId.toLowerCase();
 
+    if (key === 'radio' && controls) {
+      controls.open();
+      return true;
+    }
+    if (key === 'bookshelf') return openPanel('journal', 'bookshelf');
     if (key === 'pug') {
       const specimen = props?.createPugSpecimen();
       if (!specimen) return false;
@@ -737,6 +746,8 @@ async function bootstrapNightCamp() {
       hud.showToast(`UV Discovery: ${secret.name}`);
     });
 
+    weather = new Weather(sceneManager.scene);
+    controls = campControls(weather, audio, hud, sceneManager, () => focusProp('bookshelf'));
     input = new InputController({
       canvas: sceneManager.canvas,
       camera: sceneManager.camera,
@@ -753,7 +764,7 @@ async function bootstrapNightCamp() {
         }
         return list;
       },
-      isModalOpen: () => modal.isOpen(),
+      isModalOpen: () => modal.isOpen() || controls.dialog.open,
       getActivePanel: () => activePanel,
       isUvActive: () => Boolean(uvSystem && uvSystem.isActive()),
       onHoverChange: (info) => {
@@ -814,10 +825,12 @@ async function bootstrapNightCamp() {
         camera.clearViewOffset();
       }
       hud.setHeading(cameraRig.yaw);
-      environment.update(dt, elapsed, sceneManager.getQuality());
-      campfire.update(dt, elapsed);
+      weather.update(dt, reduced, daylight, sky, sceneManager);
+      audio.updateWeather(weather);
+      environment.update(dt, elapsed, sceneManager.getQuality(), weather);
+      campfire.update(dt, elapsed, weather.wind);
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
-      props.update(dt, elapsed);
+      props.update(dt, elapsed, reduced);
       sky.group.position.copy(sceneManager.camera.position);
       if (daylight) {
         sky.updateDaylight(elapsed, reduced);
@@ -856,6 +869,10 @@ async function bootstrapNightCamp() {
       }
     });
   } else {
+    controls = campControls(null, audio, hud, sceneManager, () => focusProp('bookshelf'));
+    const radio = document.querySelector('#camp-radio');
+    radio.textContent = 'Camp radio';
+    document.querySelector('.fallback-actions').append(radio);
     hud.showWebglFallback(true);
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyR' && !e.repeat && activePanel === 'dice') {
@@ -910,6 +927,9 @@ async function bootstrapNightCamp() {
         activeWritingSlug,
         fireState: campfire ? campfire.getState() : fireStateFallback,
         daylight,
+        weather: weather?.current ?? 'Clear',
+        aurora: weather?.curtain ?? 0,
+        station: audio.station,
         uvActive: uvSystem ? uvSystem.isActive() : false,
         fullUvMode: uvSystem ? uvSystem.isFullUvMode() : false,
         audioEnabled: audio.isEnabled(),
@@ -991,7 +1011,7 @@ async function bootstrapNightCamp() {
         return { x: 0, y: 0, visible: false };
       }
       const key = String(propId || '').toLowerCase();
-      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire', 'pug']);
+      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire', 'pug', 'radio', 'bookshelf']);
       if (!validProps.has(key) || (daylight && key === 'flashlight')) {
         return { x: 0, y: 0, visible: false };
       }

@@ -49,7 +49,11 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function attachLogbookMiddleware(middlewares) {
+function attachCampMiddleware(middlewares) {
+  middlewares.use('/api/trail-photo', (_req, res) => {
+    res.statusCode = 204;
+    res.end();
+  });
   middlewares.use('/api/logbook', async (req, res, next) => {
     if (req.method === 'GET') {
       const entries = readDevLogbookEntries();
@@ -101,10 +105,10 @@ function localLogbookPlugin() {
   return {
     name: 'hutsite-local-logbook',
     configureServer(server) {
-      attachLogbookMiddleware(server.middlewares);
+      attachCampMiddleware(server.middlewares);
     },
     configurePreviewServer(server) {
-      attachLogbookMiddleware(server.middlewares);
+      attachCampMiddleware(server.middlewares);
     },
   };
 }

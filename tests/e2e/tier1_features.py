@@ -34,7 +34,6 @@ from contracts import (
     click_3d_prop,
     click_category_filter,
     click_map_pin,
-    click_mobile_dock_target,
     click_writing_by_title,
     collect_referenced_images,
     collect_text_files,
@@ -347,9 +346,10 @@ def test_t1_f04_4_touch_drag_pans_camera(ctx: TestContext) -> None:
 
 def test_t1_f04_5_mobile_dock_button_opens_panel(ctx: TestContext) -> None:
     page = ctx.page
-    click_mobile_dock_target(page, ["writings", "resume", "journal", "personal", "tent", "map", "dice", "d20"])
-    st = wait_panel_open(page, timeout=4.0)
-    assert st["activePanel"] in ("writings", "resume", "personal", "map", "dice")
+    page.locator('[data-dock-action="journal"]').tap()
+    wait_panel_open(page, expected_panel="journal", timeout=4.0)
+    page.locator(".journal-toc-row").filter(has_text="Camp Bookshelf").tap()
+    page.locator(".journal-bookshelf .interest-link").first.wait_for(state="visible")
 
 
 # ===========================================================================
@@ -1553,6 +1553,61 @@ def test_t1_f19_6_quiet_camp_and_sky_labels(ctx: TestContext) -> None:
         assert dock.is_hidden()
 
 
+def test_t1_f19_9_camp_gear(ctx: TestContext) -> None:
+    with ctx.fresh_context(reduced_motion="reduce", expand_menu=False) as (page, _tracker):
+        def select_prop(name):
+            point = page.evaluate("id => window.__NIGHT_CAMP__.getPropScreenPosition(id)", name)
+            assert point["visible"]
+            page.mouse.click(point["x"], point["y"])
+
+        assert not get_state(page)["audioEnabled"]
+        select_prop("radio")
+        page.locator(".receiver").wait_for()
+        page.click("[data-station=strings]")
+        assert get_state(page)["audioEnabled"]
+        assert get_state(page)["station"] == "strings"
+        page.click("[data-power]")
+        assert not get_state(page)["audioEnabled"]
+        for front in ("Rain", "Mist", "Snow", "Clear"):
+            page.click(f"[data-weather={front}]")
+            page.wait_for_function("front => window.__NIGHT_CAMP__.getState().weather === front", arg=front)
+        page.click("[data-lights=On]")
+        page.wait_for_function("window.__NIGHT_CAMP__.getState().aurora === 1")
+        page.keyboard.press("Escape")
+        page.locator(".receiver").wait_for(state="hidden")
+        page.keyboard.press("l")
+        page.wait_for_function("window.__NIGHT_CAMP__.getState().aurora === 0")
+        select_prop("bookshelf")
+        page.locator(".bookshelf-item a").first.click()
+        page.wait_for_function("window.__NIGHT_CAMP__.getState().activeWritingSlug === 'the-sibyl-par-lagerkvist'")
+
+
+def test_t1_f19_10_hike_photo(ctx: TestContext) -> None:
+    calls = []
+
+    def local_only(route):
+        calls.append(route.request.method)
+        route.fulfill(status=204)
+
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce", url_hash="#map",
+        routes=[("**/api/trail-photo*", local_only)],
+    ) as (page, _tracker):
+        pin = page.locator('[data-us-hike="philmont-baldy"]').first
+        pin.dispatch_event("click")
+        page.wait_for_selector(".trail-photo [data-add]:enabled")
+        page.locator(".trail-photo input[type=file]").set_input_files(ctx.dist_dir / "images/baldy-camp.jpg")
+        page.wait_for_selector(".trail-photo [data-remove]:visible")
+        page.reload()
+        pin.dispatch_event("click")
+        page.wait_for_selector(".trail-photo [data-remove]:visible")
+        page.wait_for_function("document.querySelector('.trail-photo img').src.startsWith('data:image/jpeg')")
+        page.click(".trail-photo [data-remove]")
+        page.wait_for_selector(".trail-photo [data-remove]", state="hidden")
+        assert calls and set(calls) == {"GET"}
+
+
 def test_t1_f19_8_camp_pug(ctx: TestContext) -> None:
     dice = load_dist_json(ctx.dist_dir, "content/dice.json")
     story = next(entry["text"] for entry in dice["entries"] if entry["roll"] == 19)
@@ -2012,6 +2067,8 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_4", 1, ("F19",), "Keyboard Arrow keys rotate camera when no modal is open", test_t1_f19_4_keyboard_arrows_wasd_rotate_camera, "desktop"),
         TestCase("T1_F19_5", 1, ("F19",), "WebGL-disabled fallback keeps all content panels reachable", test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable, "fresh", expect_errors=True),
         TestCase("T1_F19_6", 1, ("F19", "F12"), "Quiet camp menu, UV captions and observer changes", test_t1_f19_6_quiet_camp_and_sky_labels, "fresh"),
+        TestCase("T1_F19_9", 1, ("F19",), "Tune camp radio, change weather and visit the bookshelf", test_t1_f19_9_camp_gear, "fresh"),
+        TestCase("T1_F19_10", 1, ("F19",), "Keep a hike photo local across reloads", test_t1_f19_10_hike_photo, "fresh"),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20
