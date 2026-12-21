@@ -10,7 +10,14 @@
       "/api/*"
     ]
   },
-  "previews": {},
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "LOGBOOK_KV",
+        "id": "3aeabea584b14c70b8c7e92251c8b818"
+      }
+    ]
+  },
   "kv_namespaces": [
     {
       "binding": "LOGBOOK_KV",
