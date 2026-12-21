@@ -1,3 +1,4 @@
+import { weatherShader } from './weather.js';
 import * as THREE from 'three';
 import { SUN_DIRECTION, daylightShader } from './daylight.js';
 import brightStars from '../content/brightStars.json';
@@ -94,6 +95,10 @@ export class SkySystem {
         uSun: { value: SUN_DIRECTION },
         uCloudTime: { value: 0 },
         uDay: { value: false },
+        uClock: { value: 0 },
+        uOvercast: { value: 0 },
+        uFlash: { value: 0 },
+        uCurtain: { value: 0 },
         uGalacticPole: { value: new THREE.Vector3(pole.east, pole.up, -pole.north) },
         uUvActive:   this.uvUniforms.uUvActive,
         uUvOrigin:   this.uvUniforms.uUvOrigin,
@@ -131,12 +136,13 @@ export class SkySystem {
         }
 
         ${daylightShader}
+        ${weatherShader}
         void main() {
           vec3 dir = normalize(vDir + vec3(0.0, 1e-5, 0.0));
           float h = clamp(dir.y, 0.0, 1.0);
 
           if (uDay) {
-            gl_FragColor = vec4(morning(dir, h), 1.0);
+            gl_FragColor = vec4(weatherSky(morning(dir, h), dir, h), 1.0);
             return;
           }
 
@@ -167,7 +173,7 @@ export class SkySystem {
             skyCol += vec3(0.055, 0.025, 0.125) * spot * uUvActive * smoothstep(-0.02, 0.18, h);
           }
 
-          gl_FragColor = vec4(skyCol, 1.0);
+          gl_FragColor = vec4(weatherSky(skyCol, dir, h), 1.0);
         }
       `,
     });
@@ -239,6 +245,7 @@ export class SkySystem {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: {
+        uCloud: this._domeMaterial.uniforms.uOvercast,
         uTime:       this.uvUniforms.uTime,
         uUvActive:   this.uvUniforms.uUvActive,
         uUvOrigin:   this.uvUniforms.uUvOrigin,
@@ -251,6 +258,7 @@ export class SkySystem {
         attribute float aSize;
         attribute float aPhase;
         attribute float aIsConstellation;
+        uniform float uCloud;
 
         uniform float uTime;
         uniform float uUvActive;
@@ -279,7 +287,7 @@ export class SkySystem {
           }
 
           vColor = mix(aColor, vec3(0.84, 0.76, 1.0), uvBoost * 0.55);
-          vAlpha = clamp(twinkle + uvBoost * 0.35, 0.25, 1.0);
+          vAlpha = clamp(twinkle + uvBoost * 0.35, 0.25, 1.0) * (1. - uCloud * (1.-uvBoost));
           vUvBoost = uvBoost;
 
           vec4 mvPos = viewMatrix * worldPos;
@@ -647,6 +655,14 @@ export class SkySystem {
     this._meteorPosAttr.needsUpdate = true;
     this._meteorAlphaAttr.needsUpdate = true;
     this._meteorMesh.visible = activeCount > 0;
+  }
+
+  setWeather(weather, overcast) {
+    const u = this._domeMaterial.uniforms;
+    u.uClock.value = weather.clock;
+    u.uOvercast.value = overcast;
+    u.uFlash.value = weather.flash;
+    u.uCurtain.value = weather.curtain;
   }
 
   setDaylight(day) {

@@ -1,3 +1,4 @@
+import { onRequest as trailPhoto } from '../functions/api/trail-photo.js';
 import {
   onRequestDelete,
   onRequestGet,
@@ -7,6 +8,8 @@ import {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/api/trail-photo') return trailPhoto({ request, env });
 
     if (url.pathname === '/api/logbook' || url.pathname === '/api/logbook/') {
       const context = { request, env, ctx };

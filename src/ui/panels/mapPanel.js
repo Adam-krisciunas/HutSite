@@ -1,3 +1,4 @@
+import { mountTrailPhoto } from '../trailPhoto.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
 import {
   US_ATLAS_HEIGHT,
@@ -482,12 +483,6 @@ export function renderMapPanel(
             <span class="resume-meta">${escapeHtml(selectedHike.state)} · ${selectedHike.lat.toFixed(2)}°N, ${Math.abs(selectedHike.lon).toFixed(2)}°W</span>
           </div>
 
-          ${
-            imgSrc
-              ? `<img class="pin-image" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(selectedHike.title)}" loading="lazy" decoding="async" />`
-              : ''
-          }
-
           <h3 class="resume-headline" style="margin-bottom:4px;">${escapeHtml(selectedHike.title)}</h3>
           <div class="resume-meta" style="margin-bottom:12px;">
             <span>${escapeHtml(selectedHike.area)}</span>
@@ -495,6 +490,7 @@ export function renderMapPanel(
             ${selectedHike.distance ? ` · <span>${escapeHtml(selectedHike.distance)}</span>` : ''}
           </div>
 
+          <div class="trail-photo" data-trail-photo data-cover="${escapeHtml(imgSrc || '')}"></div>
           <p class="interest-detail" style="color:var(--text-bone); margin-bottom:12px;">${escapeHtml(selectedHike.summary || '')}</p>
 
           ${
@@ -930,6 +926,8 @@ export function renderMapPanel(
       `;
 
       attachImageFallbacks(container);
+      const slot = container.querySelector('[data-trail-photo]');
+      if (slot) mountTrailPhoto(slot, visibleHikes.find(h => h.id === selectedHikeId));
 
       container.querySelectorAll('[data-map-view]').forEach((btn) => {
         btn.addEventListener('click', () => {

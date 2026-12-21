@@ -116,12 +116,13 @@ Open `public/content/resume.json` to update the **Journal → Work history** pan
     {
       "title": "The Myth of Sisyphus",
       "author": "Albert Camus",
-      "category": "Philosophy",
-      "note": "One-sentence note on why this book stayed with you."
+      "writing": "the-myth-of-sisyphus"
     }
   ]
 }
 ```
+
+The crate by the tent and `#journal/bookshelf` both open the reading list. To link a book to an essay, add a `writing` property matching the essay slug in `public/content/writings/index.json`, such as `"writing": "the-sibyl-par-lagerkvist"`. The link appears only when the essay is available.
 
 ### How to Export a Recruiter-Ready PDF
 1. Open the site and click the **Leather Journal** on the cedar log (or click **Resume** in the top navigation bar).
@@ -242,6 +243,16 @@ Edit `atlasTitle`, `atlasSubtitle`, and the `hikes` array. Each hike entry suppo
 - `image` *(optional)*: `"./images/..."`
 - `uvNote` *(optional)*: extra note shown when the UV Trail Layer toggle is turned on
 
+### Attaching a trail photo
+
+Open **Trails**, select a hike and choose **Add photo**. Each hike has room for one personal photo in this browser. Tap the photo to see its full proportions. **Replace photo** swaps the local copy and **Remove mine** reveals the shared photo or original `image`. Clearing site data removes local copies. Keep the originals elsewhere.
+
+Choose a JPEG, PNG or WebP up to 20 MB. The browser scales the longest side to at most 1600 pixels and re-encodes a JPEG without EXIF metadata. Keep hike IDs stable and use 1–80 lowercase letters, digits or hyphens.
+
+For optional public photos, deploy the included Worker or Pages Functions with the `LOGBOOK_KV` namespace bound and a separate strong `TRAIL_PHOTO_KEY` **secret** in Cloudflare settings. Keep it out of client files, git and Vite variables. The endpoint uses `photo:<hike-id>` keys, separate from logbook entries.
+
+Once configured, add a photo and open **Owner publishing**. Enter the secret and choose **Publish photo** to replace that hike’s public photo. **Remove public photo** restores the original cover for visitors. Updates may take a minute to propagate. Removing the secret disables edits while existing public photos remain readable. The static preview supports personal photos only.
+
 ### Camp Topo Tab (`public/content/projects.json`)
 > **What are the pins on the map right now?** The starter pins (*Wayfinder*, *Marginalia*, *Grimoire*, etc.) are **placeholder examples** we wrote to show how the map works — they are not real external projects. You can replace them with **whatever you want to showcase**: your real software projects, favorite hiking trails, cool internet rabbit holes, Warhammer army showcases, D&D campaign regions, or book/anime recommendations!
 
@@ -308,8 +319,10 @@ The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLo
    ```
 4. Reload the site — the procedural mesh for that slot automatically hides while keeping its **click hitbox, hover highlight, camera focus, campfire flames, and UV reveal** working!
 
+The companion uses `props.pug` for its camp mesh and loads `detailUrl` on first inspection. Export it sitting on the ground at Y = 0, facing +Z. Set its URL to an empty string to remove the pug.
+
 **Supported Slots in `public/content/models.json`:**
-- **`props`**: `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
+- **`props`**: `pug`, `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
 - **`secrets`**: `dark-angels-watcher`, `custodes-sentinel`, `eyes-snowy-owl`, `eyes-blacktail-deer`, `eyes-red-fox`, `eyes-mountain-lion`, `eyes-red-tailed-hawk`, `eyes-harris-hawk`, `eyes-water-monitor`, `eyes-orange-salamander`, `eyes-tapir`, `eyes-timber-rattlesnake`
 
 **Asset Conventions & Budgets:**
@@ -371,22 +384,23 @@ Avoid registrars that bait with a cheap year-1 promo and triple renewal prices l
 
 *(Alternative TLDs at Cloudflare Registrar: `.org` ~$10.11/yr ≈ $51 for 5 yrs; `.dev` ~$12.00/yr ≈ $60 for 5 yrs.)*
 
-### Free Static Hosting Options ($0/year)
+### Cloudflare Workers setup
 
-#### Option A: Cloudflare Pages *(Simplest with Cloudflare Registrar)*
-1. Push your `night-camp` folder to a GitHub repository.
-2. In the Cloudflare dashboard, open **Workers & Pages → Create → Pages → Connect to Git**.
-3. Select your repository and set:
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Click **Save and Deploy**. Every time you push an edited JSON file, new essay, or image, Cloudflare rebuilds and publishes automatically in under a minute.
-5. **Connect your domain:** Open your Pages project → **Custom domains → Set up a custom domain**, enter `yourdomain.com`. If registered on Cloudflare, DNS & HTTPS configure automatically in one click.
-6. **Enable the Shared Trail Logbook (free Cloudflare Workers KV):**
-   The repo includes `wrangler.jsonc` + `worker/index.js` (for Cloudflare Workers with Static Assets) and `functions/api/logbook.js` (for Cloudflare Pages). To make visitors' notes stick across browsers and devices:
-   - In Cloudflare Dashboard, go to **Storage & Databases → Workers KV → Create a namespace**, name it `LOGBOOK_KV`, and copy its **ID**.
-   - **Recommended (Cloudflare Workers):** Uncomment the `kv_namespaces` block in `wrangler.jsonc`, paste your KV namespace **ID**, and push to GitHub. That keeps `LOGBOOK_KV` permanently bound across every future deploy.
-   - **Alternative (Dashboard Bindings):** Once `worker/index.js` has deployed, **Settings → Bindings → Add → KV namespace** is unlocked (variable name `LOGBOOK_KV`).
-   - *(Optional moderation)* Add an encrypted secret named `LOGBOOK_ADMIN_KEY` in **Settings → Variables and secrets** so you can remove any entry with `curl -X DELETE -H "x-admin-key: YOUR_KEY" "https://yourdomain.com/api/logbook?id=ENTRY_ID"`.
+This repository uses the **hutsite** Worker with static assets. Its Git integration is already linked. Open **Workers & Pages → hutsite** in Cloudflare. Use the existing Worker and namespace to preserve logbook entries.
+
+1. Under **Storage & databases → Workers KV**, compare your production logbook namespace ID with the top-level `kv_namespaces[0].id` in `wrangler.jsonc`. The active binding is `LOGBOOK_KV`. The namespace ID is a resource identifier. Never use it as a password.
+2. Under **hutsite → Settings → Variables and Secrets**, add a **Secret** named `TRAIL_PHOTO_KEY`. Generate a unique 32-character or longer random alphanumeric password in your password manager and save it there too. Choose **Deploy** to apply it to the Worker. Keep it out of build variables and source control. A separate `LOGBOOK_ADMIN_KEY` is optional for logbook moderation.
+3. Under **Settings → Builds**, check that the production branch is `main`, the build command is `npm run build` and the deploy command is `npx wrangler deploy`. The repo supplies the entry point and `dist/` directory. For non-production branches using Worker Previews, keep the `previews` block in `wrangler.jsonc`. The preview uses its own KV namespace. To enable photo publishing on this branch, run `npx wrangler@4 preview secret put TRAIL_PHOTO_KEY --worker-name hutsite --name feature-camp-pug` and enter a separate preview password when prompted.
+4. The deployed version must include both `worker/index.js` with the trail photo route and the active binding in `wrangler.jsonc`. Adding a secret alone does not update the code. Check the commit under **Deployments**.
+5. Check the deployed site with two read-only requests. A shared logbook returns `"mode":"shared"` at `/api/logbook`. The response headers for `/api/trail-photo?id=philmont-baldy` should include `X-Trail-Publishing: on`. An empty photo slot returns HTTP 204. A published photo returns HTTP 200 and a JPEG. HTML or HTTP 404 means the photo API is missing on that deployment.
+6. In **Trails**, pick a hike and choose **Add photo → Owner publishing**. Use the password from step 2 and confirm publication. Check in a private window to see what other visitors see.
+
+For a local build check, run `npm run build` and `npx wrangler deploy --dry-run`. Use `npx wrangler dev --local` with a temporary `TRAIL_PHOTO_KEY` in a git-ignored `.dev.vars` file to try publishing locally. The regular Vite preview only saves photos in the browser.
+
+### Other hosting options
+
+#### Option A: Cloudflare Pages
+For a separate Pages site, use `npm run build`, output directory `dist`, and the handlers in `functions/api/`. Configure the KV binding and secret in the Pages project for each environment that needs them.
 
 #### Option B: GitHub Pages
 1. Push your repo to GitHub.

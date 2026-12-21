@@ -1,3 +1,4 @@
+import { Receiver } from './radio.js';
 /**
  * Procedural Web Audio Campfire & Pine Wind Soundscape + Foley.
  * Strictly muted by default (`enabled === false`) — AudioContext is never
@@ -13,6 +14,8 @@ const FIRE_AUDIO_PRESETS = {
 export class CampAudio {
   constructor() {
     this.enabled = false;
+    this.station = 'camp';
+    this.volume = .45;
     this._fireState = 'steady';
     this._ctx = null;
     this._masterGain = null;
@@ -104,6 +107,21 @@ export class CampAudio {
       this._hearthGain = hearthGain;
       this._nodes = [windSource, windLfo, hearthSource];
 
+      this.receiver = new Receiver(ctx, master);
+      this.receiver.setVolume(this.volume);
+      const rain = ctx.createBufferSource();
+      const hiss = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const samples = hiss.getChannelData(0);
+      for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2 - 1;
+      rain.buffer = hiss;
+      rain.loop = true;
+      const rainFilter = ctx.createBiquadFilter();
+      rainFilter.frequency.value = 2400;
+      this.rainGain = ctx.createGain();
+      this.rainGain.gain.value = 0;
+      rain.connect(rainFilter).connect(this.rainGain).connect(master);
+      rain.start();
+      this._nodes.push(rain);
       this._startCrackleLoop();
       return true;
     } catch {
@@ -165,6 +183,7 @@ export class CampAudio {
 
     if (!next) {
       this.enabled = false;
+      this.receiver?.stop();
       if (this._ctx && this._masterGain) {
         try {
           const now = this._ctx.currentTime;
@@ -185,6 +204,7 @@ export class CampAudio {
     }
 
     this.enabled = true;
+    this.receiver.tune(this.station);
     try {
       if (this._ctx.state === 'suspended' && typeof this._ctx.resume === 'function') {
         this._ctx.resume().catch(() => {});
@@ -196,6 +216,26 @@ export class CampAudio {
       // Keep running quietly if resume rejected
     }
     return this.enabled;
+  }
+
+  tune(station) {
+    this.station = station;
+    if (this.enabled) this.receiver.tune(station);
+    return this.setEnabled(true);
+  }
+
+  setVolume(volume) {
+    this.volume = volume;
+    this.receiver?.setVolume(volume);
+  }
+
+  updateWeather({rain, wind}) {
+    if (!this.enabled) return;
+    const now = this._ctx.currentTime;
+    if (now < (this.nextMix || 0)) return;
+    this.nextMix = now + .2;
+    this.rainGain.gain.setTargetAtTime(.085*rain, now, .2);
+    this._windGain.gain.setTargetAtTime(.055+.12*wind, now, .25);
   }
 
   toggle() {
@@ -330,6 +370,7 @@ export class CampAudio {
 
   dispose() {
     this._disposed = true;
+    this.receiver?.stop();
     this.enabled = false;
     if (this._crackleTimer !== null && typeof window !== 'undefined') {
       window.clearInterval(this._crackleTimer);

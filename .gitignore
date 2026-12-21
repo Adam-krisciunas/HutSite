@@ -8,3 +8,11 @@ tests/e2e/screenshots/
 
 scripts/models/raw/
 .wrangler/
+
+# Cloudflare local secrets and environment overrides
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+!.dev.vars.example

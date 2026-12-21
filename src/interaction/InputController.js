@@ -171,7 +171,7 @@ export class InputController {
       propId: isSecret ? null : ud.propId,
       secretId: isSecret ? ud.secretId : null,
       title: isSecret ? ud.name : ud.label || ud.propId,
-      subtitle: isSecret ? 'UV Discovery · Click for field note' : ud.subtitle || 'Click to inspect',
+      subtitle: isSecret ? 'UV Discovery · Click for field note' : ud.subtitle ?? 'Click to inspect',
       isUv: isSecret,
       x: screen.x,
       y: screen.y,
@@ -371,6 +371,9 @@ export class InputController {
     if (code === 'KeyF') {
       e.preventDefault();
       this._onCycleFire();
+    } else if (code === 'KeyP') {
+      e.preventDefault();
+      this._onSelectProp('pug');
     } else if (code === 'KeyU') {
       e.preventDefault();
       this._onToggleUv();
@@ -425,7 +428,7 @@ export class InputController {
         propId: isSecret ? null : ud.propId,
         secretId: isSecret ? ud.secretId : null,
         title: isSecret ? ud.name : ud.label || ud.propId,
-        subtitle: isSecret ? 'UV Discovery · Click for field note' : ud.subtitle || 'Click to inspect',
+        subtitle: isSecret ? 'UV Discovery · Click for field note' : ud.subtitle ?? 'Click to inspect',
         isUv: isSecret,
         x: screen.x,
         y: screen.y,

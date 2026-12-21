@@ -109,6 +109,10 @@ export class CampEnvironment {
     this._buildGround();
     this._buildForestPines(secrets);
     this._buildMountainRidge();
+    this._distanceHaze = { value: 0 };
+    for (const name of ['distant-mountain-ridge', 'valley-firs', 'baldy-mountain-peak']) {
+      this._applyDistanceHaze(this.group.getObjectByName(name).material);
+    }
     this._buildScatteredRocks();
     this._buildFernTufts(secrets);
     this._buildGrass();
@@ -289,6 +293,7 @@ export class CampEnvironment {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     const material = this._track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+    this._applyDistanceHaze(material);
     this._farWoods = new THREE.Mesh(geometry, material);
     this.group.add(this._farWoods);
   }
@@ -404,6 +409,21 @@ export class CampEnvironment {
       map: this.textures.firSpray, side: THREE.DoubleSide, alphaTest: 0.28,
     });
     const trunkMesh = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
+    this.breeze = { value: 0 };
+    this.breezeClock = { value: 0 };
+    canopyMat.onBeforeCompile = shader => {
+      shader.uniforms.breeze = this.breeze;
+      shader.uniforms.clock = this.breezeClock;
+      shader.vertexShader = 'uniform float breeze, clock;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float phase = dot(instanceMatrix[3].xz,vec2(.41,.57));
+        float limb = smoothstep(.3, 1.6, length(position.xz));
+        transformed.x += breeze * (.04*position.y + .10*limb) * sin(phase+clock*1.6);
+        transformed.y += .063*breeze*limb*sin(clock*2.3 + phase + position.y*2.);
+        `
+      );
+    };
     const canopyMesh = new THREE.InstancedMesh(canopyGeom, canopyMat, count);
     trunkMesh.name = 'forest-pine-trunks';
     canopyMesh.name = 'forest-pine-canopy';
@@ -436,6 +456,21 @@ export class CampEnvironment {
     this._track(trunkMat);
     this._track(canopyGeom);
     this._track(canopyMat);
+  }
+
+  // Keep the painted clear-weather palette. When fog rolls in, soften
+  // the horizon with the same colour as the trees in front of it.
+  _applyDistanceHaze(material) {
+    material.fog = true;
+    material.onBeforeCompile = shader => {
+      shader.uniforms.distanceHaze = this._distanceHaze;
+      shader.fragmentShader = 'uniform float distanceHaze;\n' + shader.fragmentShader.replace(
+        '#include <fog_fragment>',
+        `#ifdef USE_FOG
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, distanceHaze);
+        #endif`
+      );
+    };
   }
 
   _buildMountainRidge() {
@@ -842,9 +877,14 @@ export class CampEnvironment {
     this._track(mat);
   }
 
-  update(_dt, elapsed, quality = 'auto') {
+  update(_dt, elapsed, quality = 'auto', weather) {
+    const { wind = 0, rain = 0, snow = 0, mist = 0 } = weather ?? {};
+    this._distanceHaze.value = .66 * rain + .75 * snow + .89 * mist;
+    this.breeze.value = wind;
+    this.breezeClock.value = elapsed;
     if (!this._motePoints?.visible) return;
 
+    this._motePoints.material.opacity = .59 * (1 - .94 * (rain + snow) - .45 * mist);
     const geom = this._motePoints.geometry;
     const pos = geom.attributes.position;
     const activeCount = quality === 'eco' ? Math.floor(this._moteCount * 0.5) : this._moteCount;

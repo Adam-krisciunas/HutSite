@@ -46,7 +46,7 @@ async function readEntries(kv) {
   return Array.isArray(raw) ? raw : [];
 }
 
-function constantTimeEquals(a, b) {
+export function constantTimeEquals(a, b) {
   const sa = String(a || '');
   const sb = String(b || '');
   if (sa.length !== sb.length) return false;

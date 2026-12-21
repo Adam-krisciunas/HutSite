@@ -1,3 +1,4 @@
+import { renderBookshelf } from './bookshelf.js';
 import { loadWritingBody } from '../../content/contentLoader.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
 import { renderLogbookPage } from './logbookPage.js';
@@ -226,7 +227,7 @@ export function renderJournalPanel(
                     ${post.date ? ` · ${escapeHtml(post.date)}` : ''}
                     ${post.readTime ? ` · ${escapeHtml(post.readTime)}` : ''}
                   </span>
-                  ${post.excerpt ? `<span class="journal-toc-excerpt">${escapeHtml(post.excerpt)}</span>` : ''}
+                  ${post.category !== 'Books' && post.excerpt ? `<span class="journal-toc-excerpt">${escapeHtml(post.excerpt)}</span>` : ''}
                 </span>
                 <span class="journal-toc-dots" aria-hidden="true"></span>
                 <span class="journal-toc-page">p. ${pNum}</span>
@@ -245,7 +246,7 @@ export function renderJournalPanel(
             <button class="journal-toc-row" type="button" data-journal-page="${bookshelfIdx}">
               <span class="journal-toc-main">
                 <span class="journal-toc-title">Camp Bookshelf</span>
-                <span class="journal-toc-meta">${bookshelf.length} books &amp; field reading notes</span>
+                <span class="journal-toc-meta">${bookshelf.length} books</span>
               </span>
               <span class="journal-toc-dots" aria-hidden="true"></span>
               <span class="journal-toc-page">p. ${padPage(pages[bookshelfIdx].pageNum)}</span>
@@ -309,24 +310,7 @@ export function renderJournalPanel(
 
   const renderBookshelfHtml = () => `
     <div class="journal-bookshelf">
-      <span class="panel-kicker">BACK PAGES // READING LOG</span>
-      <h3 class="resume-headline" style="margin:4px 0 14px;">Camp Bookshelf</h3>
-      <div class="bookshelf-list">
-        ${bookshelf
-          .map(
-            (book) => `
-              <div class="bookshelf-item">
-                <div class="resume-item-head">
-                  <strong class="resume-role">${escapeHtml(book.title)}</strong>
-                  <span class="resume-period">${escapeHtml(book.category || '')}</span>
-                </div>
-                <div class="resume-meta">${escapeHtml(book.author || '')}</div>
-                ${book.note ? `<p class="interest-detail" style="margin-top:6px;">${escapeHtml(book.note)}</p>` : ''}
-              </div>
-            `
-          )
-          .join('')}
-      </div>
+      ${renderBookshelf(bookshelf, posts)}
     </div>
   `;
 

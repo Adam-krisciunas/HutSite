@@ -47,5 +47,16 @@
       ]
     }
   ],
-  "bookshelf": []
+  "bookshelf": [
+    {
+      "title": "The Sibyl",
+      "author": "Pär Lagerkvist",
+      "writing": "the-sibyl-par-lagerkvist"
+    },
+    {
+      "title": "Sadly, Porn",
+      "author": "Edward Teach",
+      "writing": "thoughts-on-sadly-porn"
+    }
+  ]
 }

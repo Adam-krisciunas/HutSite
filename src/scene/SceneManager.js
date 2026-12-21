@@ -108,6 +108,7 @@ export class SceneManager {
     this.webglAvailable = false;
     this.isSoftwareRenderer = false;
     this.daylight = false;
+    this.cloud = this.haze = this.flash = 0;
     this.renderer = null;
     this.canvas = null;
     this.container = null;
@@ -268,6 +269,17 @@ export class SceneManager {
     this._dirtyRender = true;
   }
 
+  setWeather(weather, overcast) {
+    this.cloud = overcast;
+    this.flash = weather.flash;
+    this.haze = .069*weather.mist + .032*weather.rain + .046*weather.snow;
+    if (this.daylight) {
+      this.scene.fog.density = .029 + this.haze;
+      this.moonLight.intensity = 7.5*(1 - overcast) + weather.flash*4;
+      this.hemiLight.intensity = 2.99 - overcast*.95;
+    }
+  }
+
   setDaylight(day, fireState) {
     this.daylight = day;
     const key = this.moonLight;
@@ -351,10 +363,10 @@ export class SceneManager {
       this.hemiLight.groundColor.lerp(this._atmoColors.ground.setHex(target.hemiGround), blend);
     }
     if (this.moonLight) {
-      this.moonLight.intensity += (target.moon - this.moonLight.intensity) * blend;
+      this.moonLight.intensity += (target.moon*(1-this.cloud*.6) + this.flash*7 - this.moonLight.intensity) * blend;
     }
     if (this.scene && this.scene.fog) {
-      this.scene.fog.density += (target.fogDensity - this.scene.fog.density) * blend;
+      this.scene.fog.density += (target.fogDensity + this.haze - this.scene.fog.density) * blend;
       this.scene.fog.color.lerp(this._atmoColors.fog.setHex(target.fogColor), blend);
     }
     if (this.renderer) {

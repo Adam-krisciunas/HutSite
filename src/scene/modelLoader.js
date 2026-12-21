@@ -65,6 +65,7 @@ function applyTransformConfig(root, cfg) {
 export async function loadCustomModels({
   scene,
   easterEggs,
+  onPugLoaded,
   secretsRequested,
   manifestUrl = './content/models.json',
 } = {}) {
@@ -96,6 +97,22 @@ export async function loadCustomModels({
     return (await loaderPromise).loadAsync(url);
   };
   const loaded = [];
+
+  const detailLoader = cfg => cfg.detailUrl ? async () => {
+    const { scene: detail } = await load(cfg.detailUrl);
+    applyTransformConfig(detail, cfg);
+    return detail;
+  } : null;
+
+  // The companion sits in the clearing even when UV is off.
+  const pug = manifest.props?.pug;
+  if (pug?.url && onPugLoaded) {
+    jobs.push(load(pug.url).then(({ scene: model }) => {
+      applyTransformConfig(model, pug);
+      onPugLoaded(model, detailLoader(pug));
+      loaded.push('props.pug');
+    }).catch(error => console.warn('Camp pug unavailable', error)));
+  }
 
   // 1. Camp prop overrides
   if (manifest.props && typeof manifest.props === 'object') {
@@ -141,13 +158,7 @@ export async function loadCustomModels({
             const customRoot = gltf.scene;
             customRoot.name = `custom-model-${secretId}`;
             applyTransformConfig(customRoot, cfg);
-            // Load the display sculpt only when a discovery is inspected.
-            const loadDetail = cfg.detailUrl ? async () => {
-              const { scene: detail } = await load(cfg.detailUrl);
-              applyTransformConfig(detail, cfg);
-              return detail;
-            } : null;
-            if (easterEggs.attachCustomModel(secretId, customRoot, { useEyeBatch: cfg.useEyeBatch, loadDetail })) {
+            if (easterEggs.attachCustomModel(secretId, customRoot, { useEyeBatch: cfg.useEyeBatch, loadDetail: detailLoader(cfg) })) {
               loaded.push(`secrets.${secretId}`);
             }
           })

@@ -217,6 +217,8 @@
   color: var(--ember-bright);
 }
 
+#hover-label .hover-sub:empty { display: none; }
+
 #hover-label.is-uv .hover-sub {
   color: var(--uv-cyan);
 }

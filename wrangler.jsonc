@@ -5,18 +5,23 @@
   "keep_vars": true,
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
-  }
-  // Once you create a KV namespace in Cloudflare Dashboard
-  // (Storage & Databases -> Workers KV -> Create namespace),
-  // uncomment the block below and paste its 32-character ID so
-  // the shared Trail Logbook stays bound across every Git deploy:
-  //
-  // ,
-  // "kv_namespaces": [
-  //   {
-  //     "binding": "LOGBOOK_KV",
-  //     "id": "17937f396297405bb7d81214f777b13e"
-  //   }
-  // ]
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "LOGBOOK_KV",
+        "id": "3aeabea584b14c70b8c7e92251c8b818"
+      }
+    ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "LOGBOOK_KV",
+      "id": "17937f396297405bb7d81214f777b13e"
+    }
+  ]
 }

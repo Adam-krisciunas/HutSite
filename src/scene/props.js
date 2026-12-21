@@ -1,3 +1,4 @@
+import { radioGeometry, shelfGeometry } from './campGear.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -298,6 +299,8 @@ export class CampProps {
     this._buildCedarLogWithJournalAndFlashlight();
     this._buildDiceStump();
     this._buildTopoMapBoulder();
+    this._addGear('radio', 'Camp radio', 'Music and weather', radioGeometry(), [-1.05,.502,2.38], .13, [.56,.43,.28]);
+    this._addGear('bookshelf', 'Camp bookshelf', '', shelfGeometry(), [-3.29,0,-.47], .39, [.87,.76,.62]);
   }
 
   _track(obj) {
@@ -1507,6 +1510,91 @@ export class CampProps {
     });
   }
 
+  _addGear(propId, label, subtitle, geometry, position, yaw, size) {
+    const material = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mesh = new THREE.Mesh(this._track(geometry), material);
+    mesh.name = 'prop-' + propId;
+    mesh.position.fromArray(position);
+    mesh.rotation.y = yaw;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    const center = mesh.position.clone();
+    center.y += size[1]/2;
+    this._registerInteractable({
+      propId, label, subtitle, worldPos: center, anchorWorld: center, hoverMats: [material],
+      hitboxGeom: new THREE.BoxGeometry(...size).rotateY(yaw),
+    });
+  }
+
+  attachPug(model, loadDetail) {
+    const spot = new THREE.Group();
+    spot.name = 'prop-pug';
+    spot.position.set(-0.40, 0, 2.42);
+    spot.add(model);
+    this.group.add(spot);
+
+    spot.updateWorldMatrix(true, true);
+    const bounds = new THREE.Box3().setFromObject(model, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const mats = new Set();
+    model.traverse(child => {
+      if (!child.isMesh) return;
+      this._track(child.geometry);
+      for (const mat of [child.material].flat()) mats.add(mat);
+    });
+    this._registerInteractable({
+      propId: 'pug', label: 'Pug', subtitle: '',
+      hitboxGeom: new THREE.BoxGeometry(size.x, size.y, size.z),
+      worldPos: center, anchorWorld: center, hoverMats: [...mats].map(m => this._track(m)),
+    });
+
+    const shade = new THREE.Mesh(
+      this._track(new THREE.PlaneGeometry(size.x * 1.9, size.z * 2)),
+      this._track(new THREE.MeshBasicMaterial({
+        map: this.textures.glowSprite, color: 0x150c06, opacity: .93, transparent: true, depthWrite: false,
+      }))
+    );
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.set(center.x, .006, center.z);
+    this.group.add(shade);
+    let rig;
+    model.traverse(child => {
+      const poses = child.morphTargetDictionary;
+      if (poses && ['listen', 'yawn', 'sleep'].every(name => name in poses)) rig = child;
+    });
+    this._pug = { model, loadDetail, rig, spot, attention: 0 };
+  }
+
+  createPugSpecimen() {
+    const pug = this._pug;
+    if (!pug) return null;
+    // Each viewer owns its materials, while the decoded mesh stays cached.
+    const copy = source => {
+      const clone = source.clone();
+      // The viewer always starts upright, even during a nap.
+      clone.traverse(child => child.morphTargetInfluences?.fill(0));
+      clone.traverse(child => {
+        if (!child.isMesh) return;
+        child.material = Array.isArray(child.material)
+          ? child.material.map(m => m.clone()) : child.material.clone();
+        for (const mat of [child.material].flat()) mat.emissive?.setHex(0);
+      });
+      return clone;
+    };
+    const specimen = new THREE.Group();
+    const preview = copy(pug.model);
+    specimen.add(preview);
+    if (pug.loadDetail) specimen.loadDetail = async () => {
+      pug.detail ??= pug.loadDetail().catch(error => {
+        pug.detail = null;
+        throw error;
+      });
+      return { preview, detail: copy(await pug.detail) };
+    };
+    return specimen;
+  }
+
   getPropFocusPreset(propId) {
     const preset = PROP_FOCUS_PRESETS[propId] || PROP_FOCUS_PRESETS.campfire;
     return {
@@ -1533,7 +1621,7 @@ export class CampProps {
   setDaylight(day) {
     this.daylight = day;
     this.group.getObjectByName('prop-flashlight').visible = !day;
-    for (const name of ['tent-poles-and-stakes', 'journal-leather-cover', 'dice-suede-pouch', 'dice-leather-tray-rim']) {
+    for (const name of ['prop-bookshelf', 'prop-radio', 'tent-poles-and-stakes', 'journal-leather-cover', 'dice-suede-pouch', 'dice-leather-tray-rim']) {
       this.group.getObjectByName(name).castShadow = day;
     }
   }
@@ -1656,7 +1744,32 @@ export class CampProps {
     }
   }
 
-  update(dt, elapsed) {
+  _animatePug(dt, elapsed, reduced) {
+    const pug = this._pug;
+    if (!pug?.rig) return;
+    const weights = pug.rig.morphTargetInfluences;
+    const poses = pug.rig.morphTargetDictionary;
+    if (reduced) {
+      weights.fill(0);
+      pug.spot.scale.y = 1;
+      return;
+    }
+    // Overlapping smooth ramps keep the head's full range within the rig.
+    const t = elapsed % 74;
+    const ease = THREE.MathUtils.smoothstep;
+    const attention = this._hoveredPropId === 'pug' ? 1 : 0;
+    pug.attention = THREE.MathUtils.damp(pug.attention, attention, 4, dt);
+    const nap = ease(t, 24, 26) - ease(t, 56, 57.6);
+    const yawn = ease(t, 20, 21.2) - ease(t, 21.7, 22.6);
+    const tilt = ease(t, 4, 4.55) - ease(t, 6.3, 7);
+    weights[poses.sleep] = nap * (1 - pug.attention);
+    weights[poses.yawn] = yawn * (1 - pug.attention);
+    weights[poses.listen] = tilt + (1 - tilt) * pug.attention;
+    pug.spot.scale.y = 1 + .012 * Math.sin(elapsed * 2.05);
+  }
+
+  update(dt, elapsed, reduced) {
+    this._animatePug(dt, elapsed, reduced);
     // 0. Toggle UV ink overlay draw calls cleanly based on UV beam state
     const uvActive = (this._uvUniforms.uUvActive?.value || 0) > 0.01;
     for (const mesh of this._uvMeshes) {

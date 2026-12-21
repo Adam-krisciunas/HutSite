@@ -1,6 +1,7 @@
 {
   "_readme": "Drop .glb or .gltf 3D models into public/models/ and set any slot's 'url' below (for example './models/tent.glb'). Leave 'url' empty ('') to use the built-in procedural 3D model. See CUSTOMIZATION_GUIDE.md § 7 for scale, orientation, and Codex/Blender tips.",
   "props": {
+    "pug": { "url": "./models/pug-camp.glb", "detailUrl": "./models/pug.glb", "scale": 0.61, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "tent": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "cedarLog": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
     "journal": { "url": "", "scale": 1.0, "positionOffset": [0, 0, 0], "rotationDeg": [0, 0, 0] },
