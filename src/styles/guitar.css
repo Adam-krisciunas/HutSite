@@ -1,0 +1,125 @@
+.guitar {
+  width:min(600px, calc(100vw - 24px)); max-width:none;
+  max-height:calc(100dvh - 24px); padding:0; margin:auto;
+  border:1px solid #aea98755; border-radius:22px;
+  color:#fff3dc; background:linear-gradient(145deg,#213c39,#0c1e22 75%);
+  font:15px/1.4 'DM Sans', sans-serif;
+  box-shadow:0 28px 100px #0009; overscroll-behavior:contain;
+  --inset:clamp(15px,4vw,26px);
+}
+.guitar::backdrop { background:#06131370; }
+.guitar header,.guitar-top,.guitar footer,.guitar [data-steps] {
+  display:flex; align-items:center; justify-content:space-between;
+}
+.guitar header { padding:15px var(--inset) 0; }
+.guitar h2 { font:500 clamp(28px,5vw,36px)/1 Newsreader,Georgia,serif; margin:4px 0 0; }
+.guitar button { border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
+.guitar [data-close] { font:28px Georgia; border:1px solid #ffffff35; border-radius:50%; width:42px; height:42px; }
+.guitar-top { padding:6px var(--inset) 15px; }
+.guitar [data-phase] { color:#efc389; font-size:14px; font-weight:550; }
+.guitar [data-steps] { height:23px; gap:4px; }
+.guitar [data-steps] span {
+  display:grid; place-items:center; width:clamp(17px,5vw,23px); aspect-ratio:1;
+  border:1px solid #b7c1ac82; border-radius:50%; font:600 12px var(--font-mono);
+}
+.guitar [data-steps] .filled { color:#10221c; background:#f2c78a; border-color:transparent; }
+.guitar [data-prompt] { color:#d4e1db; padding:0 var(--inset); margin:17px 0; text-align:center; }
+.guitar footer { padding:0 var(--inset) 21px; gap:12px; }
+.guitar footer button {
+  flex:1; border:1px solid #c5c4ac66; border-radius:24px; min-height:45px;
+  font-weight:600; padding:6px;
+}
+.guitar footer button:last-child { background:#f4c488; color:#142523; border-color:transparent; }
+.guitar button:disabled { opacity:.6; cursor:default; }
+.guitar footer button:hover:enabled,.guitar [data-close]:hover { box-shadow:0 0 0 2px #efc38966; }
+.guitar button:focus-visible { outline:2px solid white; outline-offset:2px; }
+.guitar .soundboard {
+  height:clamp(270px,42dvh,342px); position:relative; isolation:isolate;
+  display:grid; grid-template-rows:repeat(6,1fr); overflow:hidden;
+  touch-action:none; user-select:none; -webkit-user-select:none;
+  background:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 500 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence baseFrequency='.012 .63' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.38' d='M0 0h500v300H0z'/%3E%3C/svg%3E") center/cover,
+    repeating-linear-gradient(0deg,#712b1114 0 1px,transparent 1px 5px),
+    linear-gradient(0deg,#984921,#e49543 15%,#f5ba69 49.8%,#ecab58 50%,#e49649 85%,#914320);
+  background-blend-mode:multiply,normal,normal;
+  box-shadow:inset 0 1px 9px #321406aa,0 2px 8px #0007;
+}
+.soundboard .rosette {
+  position:absolute; top:50%; left:51%; transform:translate(-50%,-50%); width:min(43%,224px);
+  border-radius:50%; aspect-ratio:1;
+  background:repeating-conic-gradient(#713512 0deg 2deg,#ffc578 2deg 3deg,#275c51 3deg 5deg,#f7d396 5deg 6deg);
+  box-shadow:0 0 0 2px #412412,0 0 0 4px #edb36d,0 0 0 5px #653218,0 0 0 8px #ffc27499,0 0 0 9px #703319;
+}
+.soundboard .rosette::before {
+  content:""; position:absolute; inset:5%; border-radius:50%;
+  background:radial-gradient(ellipse at 60% 120%,#5a301c,#21140f 57%,#0b0806);
+  box-shadow:inset 0 6px 10px #070505ec,0 0 0 2px #291812,0 0 0 4px #ffda9d,0 0 0 5px #562b0c;
+}
+.soundboard .bridge,.soundboard .fingerboard {
+  position:absolute; left:0; top:0; height:100%; width:20%;
+  background:repeating-linear-gradient(177deg,#16090625 0 1px,transparent 2px 5px),
+    linear-gradient(100deg,#2a1510,#64331d 66%,#371e13);
+  box-shadow:inset -2px 0 4px #18090088,3px 4px 8px #270e0c88;
+  border-radius:0 28% 28% 0;
+}
+.soundboard .bridge::after {
+  content:""; position:absolute; width:5%; right:13%; height:96%; top:2%; border-radius:4px;
+  background:linear-gradient(90deg,#ae8565,#ffedc2); box-shadow:2px 2px 3px #220a07;
+  transform:rotate(-1deg);
+}
+.soundboard .fingerboard {
+  left:auto; right:0; width:22%; border-radius:5px 0 0 5px; border-left:3px solid #28130f;
+  background:
+    radial-gradient(circle at 65% 50%,#fce8bb 0 4px,#885c42 5px,transparent 6px),
+    repeating-linear-gradient(90deg,#85725b 0px,#ead8ae 2px,#79634d 3px,transparent 4px 42%),
+    repeating-linear-gradient(1deg,#ffffff05 0 1px,transparent 1px 4px),
+    linear-gradient(#291813,#46241a,#251611);
+  box-shadow:-2px 3px 6px #17060299;
+}
+.guitar [data-string] {
+  position:relative; display:flex; align-items:center; justify-content:space-between;
+  padding:0 3.6% 0 4%; isolation:isolate; -webkit-tap-highlight-color:transparent;
+}
+.guitar [data-string] > * { pointer-events:none; }
+.guitar [data-string] i {
+  position:absolute; left:6%; right:0; z-index:-1; height:var(--gauge);
+  background:linear-gradient(#fffade,#d9b477 56%,#86532e);
+  box-shadow:0 1px 1px #270e08,0 4px 3px #2e10068c;
+}
+.guitar [data-string] kbd,.guitar [data-string] b {
+  display:grid; place-items:center; border-radius:50%; width:29px; height:29px;
+  background:#22140e; border:1px solid #cea776a8; font:600 14px 'DM Sans',sans-serif;
+  box-shadow:0 2px 5px #14090388;
+}
+.guitar [data-string]:focus-visible { outline-offset:-3px; }
+@media(hover:hover) { .guitar [data-string]:hover i { box-shadow:0 1px 1px #2d1207,0 0 6px #fff1a9; } }
+.guitar [data-string].plucked { --lit:#ffe28d; background:#fff3b226; }
+.guitar [data-string].wrong { --lit:#ff967e; }
+.guitar .plucked :is(kbd,b) { background:var(--lit); color:#281812; }
+.guitar .plucked i { background:var(--lit); box-shadow:0 0 8px 2px var(--lit); }
+@media(prefers-reduced-motion:no-preference) {
+  .guitar .plucked i { animation:pluck .3s ease-out; }
+  @keyframes pluck {
+    10% { transform:translateY(5px) }
+    25% { transform:translateY(-4px) }
+    40% { transform:translateY(3px) }
+    60% { transform:translateY(-2px) }
+    80% { transform:translateY(1px) }
+  }
+}
+@media(max-width:490px) {
+  .guitar [data-prompt] { font-size:14px; min-height:2.8em; margin:13px 0; }
+  .guitar footer { gap:8px; }
+  .guitar footer button { font-size:14px; }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .guitar { max-height:100dvh; display:grid; grid-template-columns:1fr 175px; align-items:center; }
+  .guitar:not([open]) { display:none; }
+  .guitar .soundboard { grid-row:1/5; grid-column:1; height:clamp(270px,95dvh,340px); }
+  .guitar header,.guitar-top,.guitar footer { padding:5px 10px; }
+  .guitar h2 { font-size:21px; }
+  .guitar-top,.guitar footer { flex-direction:column; gap:5px; }
+  .guitar [data-steps] span { width:15px; }
+  .guitar [data-prompt] { font-size:13px; margin:3px 0; padding:0 10px; }
+  .guitar footer button { min-height:37px; width:100%; font-size:14px; }
+}

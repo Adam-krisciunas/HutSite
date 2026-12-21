@@ -71,7 +71,8 @@
 .receiver h3 small { font:13px 'DM Sans',sans-serif; }
 .receiver .fronts { display:flex; gap:2px; margin:7px 0; }
 .receiver .fronts button { padding-inline:7px; flex:1; font-size:14px; }
-.receiver [data-shelf] { display:flex; width:100%; justify-content:space-between; align-items:center; color:var(--brass); margin-top:10px; }
+.receiver-links { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.receiver-links button { padding-inline:5px; color:var(--brass); font-size:14px; }
 @media(max-width:600px) {
   .receiver { margin:auto; padding:16px; }
   .receiver .fronts button { padding-inline:3px; font-size:13px; }

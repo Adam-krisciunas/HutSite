@@ -1,4 +1,4 @@
-import { radioGeometry, shelfGeometry } from './campGear.js';
+import { guitarGeometry, radioGeometry, shelfGeometry } from './campGear.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -299,6 +299,7 @@ export class CampProps {
     this._buildCedarLogWithJournalAndFlashlight();
     this._buildDiceStump();
     this._buildTopoMapBoulder();
+    this._addGear('guitar', 'Acoustic guitar', 'Play or match a tune', guitarGeometry(), [2.46,0,-.59], -.43, [.68,1.38,.58]);
     this._addGear('radio', 'Camp radio', 'Music and weather', radioGeometry(), [-1.05,.502,2.38], .13, [.56,.43,.28]);
     this._addGear('bookshelf', 'Camp bookshelf', '', shelfGeometry(), [-3.29,0,-.47], .39, [.87,.76,.62]);
   }
@@ -1621,7 +1622,7 @@ export class CampProps {
   setDaylight(day) {
     this.daylight = day;
     this.group.getObjectByName('prop-flashlight').visible = !day;
-    for (const name of ['prop-bookshelf', 'prop-radio', 'tent-poles-and-stakes', 'journal-leather-cover', 'dice-suede-pouch', 'dice-leather-tray-rim']) {
+    for (const name of ['prop-bookshelf', 'prop-radio', 'prop-guitar', 'tent-poles-and-stakes', 'journal-leather-cover', 'dice-suede-pouch', 'dice-leather-tray-rim']) {
       this.group.getObjectByName(name).castShadow = day;
     }
   }

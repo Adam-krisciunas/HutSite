@@ -20,7 +20,7 @@ function buildGear(draw) {
   function knob(r,d,color,x,y,z) {
     add(new THREE.CylinderGeometry(r,r,d,20).rotateX(Math.PI/2),color,x,y,z);
   }
-  draw(box,knob);
+  draw(box,knob,add);
   const geometry = mergeGeometries(pieces);
   for (const piece of pieces) piece.dispose();
   return geometry;
@@ -70,4 +70,69 @@ export function shelfGeometry() {
       y+=h;
     }
   });
+}
+
+// Dreadnought leaning against the near end of the map boulder. Keep the
+// soundboard, binding and hardware in the same draw call as the sides.
+export function guitarGeometry() {
+  const guitar = buildGear((box, knob, add) => {
+    const spruce = 0xe69b48, binding = 0xffdf9b, rosewood = 0x542414;
+    const ebony = 0x291716, pearl = 0xffefcc, brass = 0xd5a055;
+    const outline = new THREE.Shape();
+    outline.moveTo(0, 0);
+    // Trace the lower bout, waist and shoulder, then mirror the curves.
+    const half = [
+      [0,0, .155,0, .212,.057, .212,.151],
+      [.212,.151, .212,.211, .145,.259, .145,.297],
+      [.145,.297, .145,.333, .164,.35, .164,.39],
+      [.164,.39, .164,.469, .108,.503, 0,.503],
+    ];
+    for (const [,,x,y,u,v,a,b] of half) outline.bezierCurveTo(x,y,u,v,a,b);
+    for (const [a,b,u,v,x,y] of half.reverse()) outline.bezierCurveTo(-x,y,-u,v,-a,b);
+    const sides = new THREE.ExtrudeGeometry(outline, {
+      depth:.105, bevelThickness:.005, bevelSize:.004, bevelSegments:2, curveSegments:9,
+    });
+    add(sides,rosewood,0,0,-.055);
+    for (const [scale,z,color] of [[1,.056,binding],[.983,.057,ebony],[.97,.058,spruce]]) {
+      const face = new THREE.ShapeGeometry(outline,9).scale(scale,scale,1);
+      add(face,color,0,.25*(1-scale),z);
+    }
+    // Rosette, soundhole, tortoiseshell guard and pin bridge.
+    for (const [r,z,color] of [[.067,.059,rosewood],[.064,.06,pearl],[.061,.061,0x1e6058],
+      [.057,.062,binding],[.054,.063,ebony],[.049,.064,0x100908]]) knob(r,.001,color,0,.306,z);
+    const guard = new THREE.Shape();
+    guard.moveTo(.055,.366);
+    guard.bezierCurveTo(.134,.365,.151,.23,.083,.194);
+    guard.bezierCurveTo(.042,.177,.02,.204,.034,.244);
+    guard.bezierCurveTo(.09,.279,.077,.335,.055,.366);
+    add(new THREE.ShapeGeometry(guard,8),0x6b2416,0,0,.061);
+    box(.166,.036,.013,ebony,0,.146,.065,.005);
+    box(.09,.006,.006,pearl,0,.154,.074,0,-.04);
+    box(.055,.45,.045,rosewood,0,.683,.029,.008);
+    box(.062,.48,.012,ebony,0,.621,.063);
+    box(.059,.008,.013,pearl,0,.862,.067);
+    for (let i=1; i<=19; i++) {
+      const y=.86-.706*(1-2**(-i/12));
+      box(.062,.002,.002,brass,0,y,.07);
+      if ([3,5,7,9,12,15,17].includes(i)) {
+        for (const x of i===12 ? [-.012,.012] : [0]) knob(.004,.001,pearl,x,y+.009,.07);
+      }
+    }
+    box(.083,.159,.034,rosewood,0,.942,.048,.01);
+    box(.019,.019,.003,binding,0,.99,.066,0,Math.PI/4);
+    for (const sign of [-1,1]) for(let i=0;i<3;i++) {
+      const y=.899+.033*i;
+      box(.027,.006,.007,brass,sign*.046,y,.047);
+      box(.013,.022,.014,pearl,sign*.059,y,.047,.004);
+      knob(.006,.01,brass,sign*.023,y,.068);
+    }
+    for(let i=0;i<6;i++) {
+      const x=(i-2.5)*.011;
+      knob(.0036,.003,pearl,x,.139,.073);
+      box(.0022-i*.00018,.73,.0018,0xc99862,x,.504,.076);
+    }
+  });
+  guitar.scale(1.42,1.42,1.42).rotateZ(-.32).rotateX(-.38);
+  guitar.computeBoundingBox();
+  return guitar.translate(-.2,-guitar.boundingBox.min.y,0);
 }

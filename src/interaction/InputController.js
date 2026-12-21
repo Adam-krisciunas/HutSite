@@ -371,6 +371,9 @@ export class InputController {
     if (code === 'KeyF') {
       e.preventDefault();
       this._onCycleFire();
+    } else if (code === 'KeyG') {
+      e.preventDefault();
+      this._onSelectProp('guitar');
     } else if (code === 'KeyP') {
       e.preventDefault();
       this._onSelectProp('pug');

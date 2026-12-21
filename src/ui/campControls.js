@@ -7,7 +7,7 @@ const stations = [
   ['guts','Guts’ Theme','Guitar · 104.7','81%'],
 ];
 
-export function campControls(weather, audio, hud, manager, openShelf) {
+export function campControls(weather, audio, hud, manager, focusProp) {
   const dialog = document.createElement('dialog');
   dialog.className = 'receiver';
   dialog.setAttribute('aria-label', weather ? 'Camp radio and weather' : 'Camp radio');
@@ -31,7 +31,10 @@ export function campControls(weather, audio, hud, manager, openShelf) {
       <div class="receiver-row"><h3>Aurora</h3><div class="fronts" role="group" aria-label="Aurora">${choices('lights',['Auto','On','Off'])}</div></div>
       <p data-hint></p>
     </section>
-    <button data-shelf>Open the bookshelf <span>→</span></button>`;
+    <div class="receiver-links">
+      <button data-guitar>Play guitar</button>
+      <button data-shelf>Open the bookshelf</button>
+    </div>`;
   document.body.append(dialog);
   const el = selector => dialog.querySelector(selector);
   function sync() {
@@ -73,9 +76,9 @@ export function campControls(weather, audio, hud, manager, openShelf) {
     if (!button) return;
     const d = button.dataset;
     if ('close' in d) return dialog.close();
-    if ('shelf' in d) {
+    if ('shelf' in d || 'guitar' in d) {
       dialog.close();
-      openShelf();
+      focusProp('shelf' in d ? 'bookshelf' : 'guitar');
       return;
     }
     if (d.weather) {

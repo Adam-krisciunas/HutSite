@@ -186,6 +186,15 @@ Visitor notes live separately. Vite dev and preview share a local file under `.v
 | Choose Clear, Rain, Mist or Snow. Set **Aurora → On** and look north after dark. | [weather.js](src/scene/weather.js) controls simulated weather and northern lights. `fronts` sets the automatic sequence. |
 | **Star chart → My location now**, or enter coordinates and a UTC time | [astronomy.js](src/scene/astronomy.js) holds `DEFAULT_OBSERVATION`. The initial sky uses a fixed winter observation at Baldy. Update the time for a current snapshot. |
 
+### Play the acoustic guitar
+
+Select the guitar beside the map boulder, press **G**, or open **Menu → Radio & weather → Play guitar**. Pluck the strings with keys **1–6**, tap them or swipe across them. Playing lowers any music until you close the guitar.
+
+- **Match a tune** plays a short pattern. Repeat the notes in order at your own pace. Use **Replay** to hear it again. A missed note lets you retry that step.
+- **Make a tune** remembers 2–8 string choices. Tap **Match mine** to hear them at a steady tempo. Playback starts automatically at eight notes. The pattern stays in memory until you leave the exercise. No microphone is involved.
+
+To change the six challenges, edit `tunes` in [campGuitar.js](src/ui/campGuitar.js). Each row is a sequence of string buttons, numbered 1 for low E through 6 for high E. The guitar and radio share the [plucked string sound](src/interaction/acoustic.js). The [3D guitar](src/scene/campGear.js) sits in the clearing at the coordinates in [props.js](src/scene/props.js).
+
 ### Guitar station
 
 Select **Guts’ Theme** on the radio to hear the browser play a guitar arrangement of Susumu Hirasawa’s music. The link below the station mutes camp and opens Max Backman’s recording on Spotify.

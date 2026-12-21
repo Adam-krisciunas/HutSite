@@ -1603,6 +1603,68 @@ def test_t1_f19_9_camp_gear(ctx: TestContext) -> None:
         page.wait_for_function("window.__NIGHT_CAMP__.getState().activeWritingSlug === 'the-sibyl-par-lagerkvist'")
 
 
+def test_t1_f19_11_play_guitar(ctx: TestContext) -> None:
+    with ctx.fresh_context(reduced_motion="reduce", expand_menu=False) as (page, _tracker):
+        point = page.evaluate("window.__NIGHT_CAMP__.getPropScreenPosition('guitar')")
+        assert point["visible"]
+        page.mouse.click(point["x"], point["y"])
+        guitar = page.locator(".guitar[open]")
+        guitar.wait_for()
+        guitar.locator("[data-match]").click()
+        guitar.locator("[data-replay]").wait_for()
+        page.keyboard.press("1")
+        page.keyboard.press("6")
+        assert "again" in guitar.locator("[data-prompt]").inner_text()
+        assert guitar.locator(".filled").count() == 1
+        page.keyboard.press("3")
+        page.keyboard.press("4")
+        guitar.locator("[data-next]").click()
+        page.keyboard.press("Escape")
+        guitar.wait_for(state="hidden")
+        assert not get_state(page)["audioEnabled"]
+
+        # A single pointer move can cross several strings. Every row should sound once.
+        page.keyboard.press("g")
+        guitar.locator("[data-write]").click()
+        rect = guitar.locator(".soundboard").bounding_box()
+        x = rect["x"] + rect["width"] / 2
+        page.mouse.move(x, rect["y"] + 10)
+        page.mouse.down()
+        page.mouse.move(x, rect["y"] + rect["height"] - 10)
+        page.mouse.up()
+        assert guitar.locator(".filled").all_text_contents() == list("123456")
+
+
+def test_t1_f19_12_guitar_by_touch(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        page.tap("#menu-toggle")
+        page.tap("#camp-radio")
+        page.tap("[data-station=guts]")
+        page.tap("[data-guitar]")
+        guitar = page.locator(".guitar[open]")
+        guitar.locator("[data-write]").tap()
+        assert guitar.evaluate("el => el.scrollWidth <= el.clientWidth")
+
+        def tap(n):
+            guitar.locator(f'[data-string="{n}"]').tap()
+
+        tap(3)
+        assert guitar.locator("[data-replay]").is_disabled()
+        tap(3)
+        tap(2)
+        guitar.locator("[data-replay]").tap()
+        guitar.locator("[data-replay]").wait_for()
+        for n in (3, 3, 2):
+            tap(n)
+        assert "matched" in guitar.locator("[data-prompt]").inner_text()
+        guitar.locator("[data-close]").tap()
+        state = get_state(page)
+        assert state["station"] == "guts" and state["audioEnabled"]
+
+
 def test_t1_f19_10_hike_photo(ctx: TestContext) -> None:
     calls = []
 
@@ -2092,6 +2154,8 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_6", 1, ("F19", "F12"), "Quiet camp menu, UV captions and observer changes", test_t1_f19_6_quiet_camp_and_sky_labels, "fresh"),
         TestCase("T1_F19_9", 1, ("F19",), "Tune camp radio, change weather and visit the bookshelf", test_t1_f19_9_camp_gear, "fresh"),
         TestCase("T1_F19_10", 1, ("F19",), "Keep a hike photo local across reloads", test_t1_f19_10_hike_photo, "fresh"),
+        TestCase("T1_F19_11", 1, ("F19",), "Match a guitar tune and strum all six strings", test_t1_f19_11_play_guitar, "fresh"),
+        TestCase("T1_F19_12", 1, ("F19",), "Play back a custom tune by touch and retain the radio station", test_t1_f19_12_guitar_by_touch, "fresh"),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20

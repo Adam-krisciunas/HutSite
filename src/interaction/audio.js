@@ -1,3 +1,4 @@
+import { createPlucker } from './acoustic.js';
 import { Receiver } from './radio.js';
 /**
  * Procedural Web Audio Campfire & Pine Wind Soundscape + Foley.
@@ -216,6 +217,37 @@ export class CampAudio {
       // Keep running quietly if resume rejected
     }
     return this.enabled;
+  }
+
+  // A deliberate pluck works even with the campsite muted. Keep it on a
+  // separate bus so closing the guitar restores the listener's exact mix.
+  openGuitar() {
+    if (!this._initContext()) return null;
+    const ctx = this._ctx;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const bus = ctx.createGain();
+    bus.connect(ctx.destination);
+    const pluck = createPlucker(ctx, bus);
+    const voices = new Map();
+    this.receiver.setVolume(this.volume * .08);
+    return {
+      play(pitch) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        const previous = voices.get(pitch);
+        if (previous) {
+          previous.gain.cancelScheduledValues(now);
+          previous.gain.setTargetAtTime(0, now, .009);
+          previous.source.stop(now + .05);
+        }
+        voices.set(pitch, pluck(now, pitch, 2.7, .135));
+      },
+      close: () => {
+        this.receiver.setVolume(this.volume);
+        bus.gain.setTargetAtTime(0, ctx.currentTime, .012);
+        setTimeout(() => bus.disconnect(), 100);
+      },
+    };
   }
 
   tune(station) {
