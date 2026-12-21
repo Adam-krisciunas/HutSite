@@ -77,7 +77,7 @@ night-camp/
   - **Folded map (on boulder)** — US trail atlas and camp topo with a hidden UV layer
   - **Trail photos** — Choose a hike and attach a picture. It stays in this browser unless the owner explicitly publishes it. See [photo setup](CUSTOMIZATION_GUIDE.md#attaching-a-trail-photo) for Cloudflare.
   - **Books by the tent** — Open the reading list and follow a book to its essay.
-  - **Radio on the log** — Also under **Menu → Radio & weather**. Choose the sounds of camp, plucked strings or ambient keys. Music is generated locally and sound starts muted.
+  - **Radio on the log** — Also under **Menu → Radio & weather**. Choose camp sounds, plucked strings, ambient keys or [Guts’ Theme on guitar](CUSTOMIZATION_GUIDE.md#guitar-station). Music is generated locally and sound starts muted.
   - **Weather and northern lights** — Auto moves between clear skies, mist, rain and snow. Wind moves the pines and smoke. Look north over Baldy on clear nights, or set Aurora to On after dark. The weather and lights are simulated. Reduced motion keeps weather still and allows manual changes.
   - **Camp pug** — The pug notices the pointer, yawns and naps. Select the pug beside the cedar log in either light to rotate or zoom in.
   - **d20 (in leather tray on stump)** — Roll for a campfire note. Select a recent number to reread its note. The first roll of the day stays in this browser.

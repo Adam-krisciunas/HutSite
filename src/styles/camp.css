@@ -58,6 +58,11 @@
 .receiver b { font-weight:550; }
 .receiver button:hover { background:#ffffff0d; }
 .receiver button[aria-pressed=true] { color:var(--brass); background:#d6bf7320; border-color:#d6bf7345; }
+.station-credit:not([hidden]) {
+  display:grid; gap:3px;
+  margin:5px 11px 0; color:#bbcdca; font-size:12px;
+}
+.station-credit a { color:var(--brass); text-decoration:underline; text-underline-offset:3px; width:fit-content; }
 .receiver-row { margin-top:12px; }
 .receiver [data-power] { background:var(--brass); color:#172427; min-width:84px; font-weight:600; }
 .receiver input { accent-color:var(--brass); width:min(28vw,120px); }

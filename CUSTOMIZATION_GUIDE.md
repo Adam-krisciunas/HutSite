@@ -182,9 +182,15 @@ Visitor notes live separately. Vite dev and preview share a local file under `.v
 
 | What to try | Where to change the defaults |
 | --- | --- |
-| **Radio & weather** → choose a station and select **Listen** if muted | [campControls.js](src/ui/campControls.js) holds station names. [audio.js](src/interaction/audio.js) generates the sounds. |
+| **Radio & weather** → choose a station and select **Listen** if muted | [campControls.js](src/ui/campControls.js) holds station names. [audio.js](src/interaction/audio.js) mixes the campsite sounds. [radio.js](src/interaction/radio.js) schedules the music. |
 | Choose Clear, Rain, Mist or Snow. Set **Aurora → On** and look north after dark. | [weather.js](src/scene/weather.js) controls simulated weather and northern lights. `fronts` sets the automatic sequence. |
 | **Star chart → My location now**, or enter coordinates and a UTC time | [astronomy.js](src/scene/astronomy.js) holds `DEFAULT_OBSERVATION`. The initial sky uses a fixed winter observation at Baldy. Update the time for a current snapshot. |
+
+### Guitar station
+
+Select **Guts’ Theme** on the radio to hear the browser play a guitar arrangement of Susumu Hirasawa’s music. The link below the station mutes camp and opens Max Backman’s recording on Spotify.
+
+In [gutsTheme.js](src/interaction/gutsTheme.js), the first row of `picking` starts with `40, 47, 59, 61`. These are note numbers for low E, B, the next B and C♯. Each slot lasts half a beat. Zero leaves space for the strings to ring. The synthesizer creates one short vibration for each pitch and repeats it a little softer each time. Change a number by 12 to move a note by one octave. Retune the station to hear the opening again.
 
 ### Constellations and wildlife
 

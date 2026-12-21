@@ -1576,7 +1576,15 @@ def test_t1_f19_9_camp_gear(ctx: TestContext) -> None:
         assert not get_state(page)["audioEnabled"]
         select_prop("radio")
         page.locator(".receiver").wait_for()
+        guitar = page.locator("[data-station=guts]")
+        guitar.click()
+        assert get_state(page)["station"] == "guts"
+        assert get_state(page)["audioEnabled"]
+        assert guitar.get_attribute("aria-pressed") == "true"
+        assert page.locator(".station-credit a").is_visible()
         page.click("[data-station=strings]")
+        assert guitar.get_attribute("aria-pressed") == "false"
+        assert page.locator(".station-credit a").is_hidden()
         assert get_state(page)["audioEnabled"]
         assert get_state(page)["station"] == "strings"
         page.click("[data-power]")
