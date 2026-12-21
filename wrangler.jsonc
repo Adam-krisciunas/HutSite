@@ -10,6 +10,7 @@
       "/api/*"
     ]
   },
+  "previews": {},
   "kv_namespaces": [
     {
       "binding": "LOGBOOK_KV",
