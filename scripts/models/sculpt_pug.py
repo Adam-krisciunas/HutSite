@@ -7,7 +7,7 @@ from sculpt_mammals import Field, OUTPUT, blend, ellipsoid, export, rgb, smooth,
 
 
 def stroke(points, radii, color):
-    """Swept tubes for the tail, face folds and small markings."""
+    """Swept tubes for curved facial details."""
     knots = np.arange(len(points))
     t = np.linspace(0, knots[-1], 4 * len(points))
     path = PchipInterpolator(knots, points)(t)
@@ -45,20 +45,43 @@ def haunches():
         for j in (-1, 0, 1):
             add((s*.118+.038*j, .038, .19-.014*abs(j)), [.029, .036, .043], k=.009)
             add((s*.221+.036*j, .036, -.112+.012*abs(j)), [.028, .034, .042], k=.009)
-    mesh = field.skin(13300)
+    # The short coat follows a soft roll at the shoulders.
+    add((0, .449, -.078), [.225, .114, .215], k=.034)
+    mesh = field.skin(14700)
     x, y, z = mesh.vertices.T
     coat = blend(rgb('ad6b3d'), rgb('edbc83'), smooth(.6+z*1.1+y*.7))
     coat = blend(coat, rgb('ffebc9'), smooth((z-.036)*8)*smooth(1.4-abs(x)*7))
     coat = blend(coat, rgb('7a4d35'), .32*smooth((.1-y)*10))
+    # Fawn pugs have a narrow darker trace down the spine. Pick out the
+    # separations between the toes with a little contact shade.
+    spine = np.exp(-((x/.061)**2)) * smooth((-z-.12)*5) * smooth((y-.24)*6)
+    toes = np.exp(-((abs(abs(x)-.118)-.019)/.005)**2) * smooth((z-.164)*20)
+    coat = blend(coat, rgb('784326'), .36*spine + .48*toes)
     parts = [tint(mesh, coat)]
-    # A tight curl carried up over the right haunch.
-    points = [(.06,.26,-.609),(.193,.35,-.661),(.27,.468,-.602),(.28,.504,-.5),
-              (.287,.442,-.435),(.30,.373,-.469),(.306,.382,-.543),(.31,.43,-.548),
-              (.313,.448,-.498)]
-    parts.append(stroke(points, [.001,.044,.052,.05,.044,.04,.035,.027,.001], 'f7d7a1'))
-    # Woven brick-red collar with rolled edges.
-    for y, r, col in [(.6,.044,'a42721'),(.629,.011,'e2603c'),(.567,.012,'711e1a')]:
+    # Smoothly join the tail to its own inner coil, with the tip nearest
+    # the viewer. This avoids a cut end at the tightest point of the turn.
+    tail = Field((0,.16,-.79),(.41,.68,-.28),.003)
+    angle = np.linspace(-2.4, 5.7, 29)
+    t = np.linspace(0, 1, len(angle))
+    radius = .122 - .099*t
+    curl = np.column_stack((.233 + .074*t, .438 + radius*np.sin(angle),
+                            -.524 + radius*np.cos(angle)))
+    points = np.vstack(([[.064,.27,-.585],[.156,.312,-.644]], curl))
+    widths = np.r_[.027, .049, .051 - .033*smooth(t**2)]
+    for i in range(1, len(points)):
+        tail.add(points[i-1], widths[i-1], points[i], widths[i], .008)
+    coil = tail.skin(2360)
+    a,b,c = coil.vertices.T
+    parts.append(tint(coil, blend(rgb('c58953'), rgb('f3cb93'), smooth((b-.28)*4 + (a-.24)*4))))
+    # Brick-red collar with rolled edges.
+    for y, r, col in [(.6,.035,'8c271d'),(.630,.007,'dc8547'),(.570,.007,'521f1d')]:
         ring = trimesh.creation.torus(.183, r, major_sections=64, minor_sections=12)
+        # Flatten the leather band and bring the edge piping to the surface.
+        if y == .6:
+            d = np.linalg.norm(ring.vertices[:, :2], axis=1)
+            ring.vertices[:, :2] *= ((.204 + (d-.183)*.34) / d)[:, None]
+        else:
+            ring.vertices[:, :2] *= 1.14
         ring.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2, [1,0,0]))
         ring.apply_translation([0,y,-.017])
         parts.append(tint(ring, rgb(col)))
@@ -77,65 +100,76 @@ def head():
     add = field.add
     add((0,.023,-.025), [.24,.215,.213])
     add((-.062,.043,.045), [.158,.179,.152], (.062,.043,.045), k=.055)
-    add((0,-.129,.079), [.173,.096,.129], k=.052)
+    add((0,-.126,.091), [.174,.088,.127], k=.042)
     for s in (-1,1):
         add((s*.139,-.066,.072), [.086,.102,.101], k=.053)
         add((s*.072,-.015,.15), [.093,.09,.054], k=.029)
-        add((s*.067,-.083,.187), [.076,.077,.062], k=.027)
+        # Separate cheek pads and a low fold over the nose.
+        add((s*.063,-.079,.196), [.074,.068,.069], k=.014)
+        add((s*.035,.005,.21), [.041,.023,.024], (s*.096,-.049,.196), .024, .015)
         add((s*.077,.077,.171), [.05,.03,.027], (s*.16,.059,.126), .028, .022)
     add((0,.001,.184), [.079,.036,.035], k=.014)
-    face = field.skin(14500)
+    face = field.skin(16800)
     x,y,z = face.vertices.T
     coat = blend(rgb('d99f63'), rgb('f2c78d'), smooth(.6+y*2+z))
-    muzzle = smooth((z-.12)*21) * smooth((.039-y-.16*abs(x))*20)
-    sockets = smooth((.10-np.hypot(abs(x)-.106, y-.004))*20)*smooth((z-.08)*16)
-    dark = np.maximum(muzzle,sockets)
-    coat = blend(coat, rgb('382728'), dark)
-    coat = blend(coat, rgb('6c4633'), smooth((z-.178)*28)*smooth((y-.02)*10)*.5)
-    coat = blend(coat, rgb('302326'), smooth((z-.16)*50)*smooth((-y-.125)*48))
-    # Displace the actual skin along the two arched forehead folds.
-    for level, width in [(.093, .17), (.144, .109)]:
-        crease = y - level - .016*np.sin(abs(x)*30)
-        falloff = smooth((width-abs(x))*28) * smooth((z-.09)*19)
-        valley = np.exp(-(crease/.007)**2) * falloff
-        ridge = np.exp(-((crease-.014)/.013)**2) * falloff
-        face.vertices[:,2] += .009*ridge - .005*valley
-        coat = blend(coat, rgb('6a422b'), .65*valley)
+    # Keep a pale cheek beyond the mask and a darker thumb mark above the eyes.
+    muzzle = smooth((z-.109)*19) * smooth((.038-y-.18*abs(x))*22)
+    sockets = smooth((.101-np.hypot(abs(x)-.108, y-.003))*19)*smooth((z-.086)*19)
+    coat = blend(coat, rgb('352629'), np.maximum(muzzle,sockets))
+    pads = smooth((z-.196)*16) * smooth((-y-.026)*20)
+    coat = blend(coat, rgb('735049'), .44*pads)
+    chin = smooth((z-.137)*29)*smooth((-y-.113)*36)
+    coat = blend(coat, rgb('2b2224'), chin)
+    mark = np.exp(-((x/.046)**2 + ((y-.094)/.072)**2)) * smooth((z-.09)*18)
+    coat = blend(coat, rgb('614036'), .61*mark)
+    # Broad ridges stay smooth after the camp mesh is simplified.
+    for level, width in [(.086, .183), (.14, .139)]:
+        crease = y - level - .020*np.sin(np.hypot(x,.01)*29)
+        falloff = smooth((width-abs(x))*24) * smooth((z-.07)*16)
+        valley = np.exp(-(crease/.014)**2) * falloff
+        ridge = np.exp(-((crease-.021)/.018)**2) * falloff
+        face.vertices[:,2] += .008*ridge - .004*valley
+        coat = blend(coat, rgb('7c5034'), .54*valley)
     parts = [tint(face,coat)]
-    def oval(p, size, c, angle=0):
-        parts.append(ellipsoid(p,size,rgb(c),angle))
+    def oval(p, size, c, angle=0, *, eye=False):
+        part = ellipsoid(p,size,rgb(c),angle)
+        if eye:
+            part.metadata['eye'] = True
+        parts.append(part)
 
     for s in (-1,1):
         # Button ears folded forward, narrow at the tips.
         ear = Field((-.31,-.12,-.12),(.31,.235,.218),.004)
-        ear.add((s*.165,.148,.005), [.072,.045,.065], (s*.229,.117,.039), .059,.017)
-        ear.add((s*.22,.119,.038), [.063,.052,.054], (s*.251,-.006,.109), .027,.022)
-        ear.add((s*.18,.135,.048), [.053,.046,.045], (s*.245,-.011,.112), .025,.025)
-        fold = ear.skin(1780)
+        ear.add((s*.172,.141,.008), [.074,.05,.065], (s*.228,.122,.046), .061,.017)
+        ear.add((s*.220,.111,.056), [.069,.058,.057], (s*.241,-.023,.122), .018,.022)
+        ear.add((s*.18,.126,.059), [.056,.05,.044], (s*.225,-.027,.131), .023,.024)
+        fold = ear.skin(1800)
         a,b,c = fold.vertices.T
-        parts.append(tint(fold,blend(rgb('251c20'),rgb('533831'),smooth(3*b+c))))
-        # Warm irises, no white sclera or luminous surfaces.
-        oval([s*.108,.008,.179],[.051,.046,.034],'241a1b')
-        oval([s*.107,.01,.195],[.038,.035,.023],'683c21')
-        oval([s*.105,.012,.201],[.031,.031,.021],'18161a')
-        oval([s*.105-.01,.026,.218],[.006,.006,.0035],'fff3ce')
-        oval([s*.104+.013,.003,.219],[.003,.003,.002],'c5824a')
-        for line, widths, col in [
-            ([(.01,-.027,.217),(.046,-.043,.234),(.081,-.078,.241),(.126,-.115,.206)],
-             [.002,.012,.008,.001],'493232'),
-            ([(0,-.08,.251),(.026,-.108,.244),(.068,-.119,.239),(.108,-.137,.21)],
-             [.004,.006,.005,.001],'1a1416'),
-        ]:
-            parts.append(stroke([(s*a,b,c) for a,b,c in line],widths,col))
-        for dx,dy in [(.061,-.073),(.086,-.085),(.066,-.096)]:
-            oval([s*dx,dy,.249],[.004,.004,.003],'211a19')
-    oval([0,-.027,.234],[.062,.039,.032],'211c1d')
-    for s in (-1,1):
-        oval([s*.032,-.029,.261],[.014,.009,.005],'100f11',s*.36)
-    oval([0,-.012,.261],[.023,.004,.003],'655353')
-    # A little pink tongue between the dark jowls.
-    oval([.003,-.152,.218],[.036,.04,.014],'d87c79')
-    parts.append(stroke([(0,-.136,.233),(.003,-.158,.232),(.005,-.18,.229)],[.002,.002,.001],'9e5356'))
+        edge = np.exp(-((abs(a)-.224+.24*b)/.017)**2)*smooth((c-.06)*16)
+        fold.vertices[:,2] += .012*edge
+        parts.append(tint(fold,blend(rgb('241b20'),rgb('603f36'),smooth(3*b+c+.19*edge))))
+        # Dark, inset eyes with a small warm crescent and a single catchlight.
+        oval([s*.111,.013,.182],[.052,.046,.036],'21181b',eye=True)
+        oval([s*.110,.014,.197],[.038,.034,.025],'583622',eye=True)
+        oval([s*.109,.015,.201],[.032,.029,.024],'161419',eye=True)
+        oval([s*.109-.012,.028,.222],[.005,.005,.003],'fbe2bc',eye=True)
+        # Lower lip follows each cheek instead of crossing the whisker pads.
+        line = [(0,-.091,.238),(.024,-.124,.234),(.068,-.141,.217),(.114,-.119,.2)]
+        parts.append(stroke([(s*a,b,c) for a,b,c in line],[.006,.008,.007,.001],'20171a'))
+        for dx,dy,dz in [(.055,-.067,.264),(.084,-.079,.262),(.062,-.094,.263)]:
+            oval([s*dx,dy,dz],[.0035,.0035,.002],'302023')
+    # Taper the nose to the centre and recess the nostrils into the leather.
+    nose = trimesh.creation.icosphere(subdivisions=3)
+    x,y,z = nose.vertices.T.copy()
+    pit = np.exp(-(((abs(x)-.54)/.21)**2 + ((y+.2-.38*abs(x))/.26)**2)) * smooth(z*3)
+    nose.vertices[:,0] = .062*x*(1+.27*y)
+    nose.vertices[:,1] = -.034+.041*y
+    nose.vertices[:,2] = .237+.038*z-.013*pit
+    parts.append(tint(nose, blend(rgb('302729'),rgb('09080b'),smooth(pit*4))))
+    oval([0,-.016,.271],[.018,.0025,.002],'544440')
+    # Tongue tucks beneath the two cheek pads.
+    oval([.002,-.143,.217],[.032,.041,.015],'ce7777')
+    parts.append(stroke([(0,-.128,.231),(.002,-.15,.232),(.004,-.172,.227)],[.001,.0016,.001],'994749'))
     for part in parts:
         part.apply_transform(trimesh.transformations.euler_matrix(-.24,-.05,.105))
         part.apply_translation([-.054,.815,.043])
@@ -149,8 +183,8 @@ def poses(body, head_parts):
     pivot = np.array([-.054, .815, .043])
     basis = trimesh.transformations.euler_matrix(-.24, -.05, .105)[:3, :3]
     local = (h.vertices - pivot) @ basis
-    eyes = np.concatenate([np.full(len(part.vertices), i in (*range(2, 7), *range(13, 18)))
-                           for i, part in enumerate(head_parts)])
+    eyes = np.concatenate([np.full(len(part.vertices), part.metadata.get('eye', False))
+                           for part in head_parts])
     tongue = np.arange(len(h.vertices)) >= sum(len(part.vertices) for part in head_parts[:-2])
 
     for name in ('listen', 'yawn', 'sleep'):

@@ -116,8 +116,7 @@ Open `public/content/resume.json` to update the **Journal → Work history** pan
     {
       "title": "The Myth of Sisyphus",
       "author": "Albert Camus",
-      "category": "Philosophy",
-      "note": "One-sentence note on why this book stayed with you."
+      "writing": "the-myth-of-sisyphus"
     }
   ]
 }
@@ -320,7 +319,7 @@ The engine already includes a Three.js `GLTFLoader` pipeline (`src/scene/modelLo
    ```
 4. Reload the site — the procedural mesh for that slot automatically hides while keeping its **click hitbox, hover highlight, camera focus, campfire flames, and UV reveal** working!
 
-The companion uses `props.pug` for its camp mesh and loads `detailUrl` on first inspection. Export it sitting on the ground at Y = 0, facing +Z. Set its URL to an empty string to remove the pug. Its story comes from roll 19 in `public/content/dice.json`.
+The companion uses `props.pug` for its camp mesh and loads `detailUrl` on first inspection. Export it sitting on the ground at Y = 0, facing +Z. Set its URL to an empty string to remove the pug.
 
 **Supported Slots in `public/content/models.json`:**
 - **`props`**: `pug`, `tent`, `cedarLog`, `journal`, `flashlight`, `dice`, `map`, `campfire` *(note: `campfire` swaps the stone ring & logs while keeping the live animated flames, embers, smoke, and point lights!)*
@@ -389,9 +388,9 @@ Avoid registrars that bait with a cheap year-1 promo and triple renewal prices l
 
 This repository uses the **hutsite** Worker with static assets. Its Git integration is already linked. Open **Workers & Pages → hutsite** in Cloudflare. Use the existing Worker and namespace to preserve logbook entries.
 
-1. Under **Storage & databases → Workers KV**, compare your logbook namespace ID with `kv_namespaces[0].id` in `wrangler.jsonc`. The active binding is `LOGBOOK_KV`. The namespace ID is a resource identifier. Never use it as a password.
+1. Under **Storage & databases → Workers KV**, compare your production logbook namespace ID with the top-level `kv_namespaces[0].id` in `wrangler.jsonc`. The active binding is `LOGBOOK_KV`. The namespace ID is a resource identifier. Never use it as a password.
 2. Under **hutsite → Settings → Variables and Secrets**, add a **Secret** named `TRAIL_PHOTO_KEY`. Generate a unique 32-character or longer random alphanumeric password in your password manager and save it there too. Choose **Deploy** to apply it to the Worker. Keep it out of build variables and source control. A separate `LOGBOOK_ADMIN_KEY` is optional for logbook moderation.
-3. Under **Settings → Builds**, check that the production branch is `main`, the build command is `npm run build` and the deploy command is `npx wrangler deploy`. The repo supplies the entry point and `dist/` directory. For non-production branches using Worker Previews, keep the `previews` block in `wrangler.jsonc`. It intentionally omits production KV and secrets. Use a separate namespace and preview secret if you want to test public uploads on a preview.
+3. Under **Settings → Builds**, check that the production branch is `main`, the build command is `npm run build` and the deploy command is `npx wrangler deploy`. The repo supplies the entry point and `dist/` directory. For non-production branches using Worker Previews, keep the `previews` block in `wrangler.jsonc`. The preview uses its own KV namespace. To enable photo publishing on this branch, run `npx wrangler@4 preview secret put TRAIL_PHOTO_KEY --worker-name hutsite --name feature-camp-pug` and enter a separate preview password when prompted.
 4. The deployed version must include both `worker/index.js` with the trail photo route and the active binding in `wrangler.jsonc`. Adding a secret alone does not update the code. Check the commit under **Deployments**.
 5. Check the deployed site with two read-only requests. A shared logbook returns `"mode":"shared"` at `/api/logbook`. The response headers for `/api/trail-photo?id=philmont-baldy` should include `X-Trail-Publishing: on`. An empty photo slot returns HTTP 204. A published photo returns HTTP 200 and a JPEG. HTML or HTTP 404 means the photo API is missing on that deployment.
 6. In **Trails**, pick a hike and choose **Add photo → Owner publishing**. Use the password from step 2 and confirm publication. Check in a private window to see what other visitors see.

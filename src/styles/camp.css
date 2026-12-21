@@ -72,11 +72,10 @@
   .receiver .fronts button { padding-inline:3px; font-size:13px; }
   .receiver small { font-size:11px; }
 }
-.journal-bookshelf .bookshelf-item {
+.bookshelf-list .bookshelf-item {
   display:grid; grid-template-columns:clamp(70px,16vw,108px) 1fr;
   gap:clamp(14px,3vw,28px); align-items:center; padding:16px 14px;
 }
-.bookshelf-item .interest-detail { margin: 8px 0 0; }
 .book-cover {
   background:linear-gradient(90deg,#0004,transparent 6%,#0003 8%,transparent 11%),#923f31;
   border-radius:3px 6px 6px 3px; box-shadow:2px 3px #c6ac7e,3px 4px #492514;
@@ -85,7 +84,7 @@
   outline:1px solid #e5bf754a; outline-offset:-10px;
 }
 .bookshelf-item:nth-child(odd) .book-cover { background-color:#21474b; }
-.bookshelf-item .interest-link { display:inline-flex; gap:8px; align-items:center; min-height:44px; }
+.bookshelf-item .interest-link { display:inline-flex; gap:8px; align-items:center; min-height:44px; font:inherit; }
 
 .trail-photo { margin: 12px 0; }
 .trail-photo [data-expand] {

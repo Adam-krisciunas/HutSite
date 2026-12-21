@@ -649,8 +649,7 @@ async function bootstrapNightCamp() {
     if (key === 'pug') {
       const specimen = props?.createPugSpecimen();
       if (!specimen) return false;
-      const story = content.dice?.entries?.find(entry => entry.roll === 19)?.text;
-      openSecretPanel({ type: 'companion', name: 'Camp pug', note: story }, specimen);
+      openSecretPanel({ type: 'companion', name: 'Pug' }, specimen);
       return true;
     }
     if (key === 'campfire') {

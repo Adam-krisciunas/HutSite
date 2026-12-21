@@ -10,7 +10,7 @@ The site ships the finished GLBs. The authoring tools are optional. Run the exam
 | Mountain lion | 9,450 | 35,020 |
 | Malayan tapir | 8,888 | 32,920 |
 | Red fox | 9,448 | 35,020 |
-| Camp pug | 12,730 | 47,152 |
+| Camp pug | 13,870 | 51,372 |
 
 ## Rebuild
 

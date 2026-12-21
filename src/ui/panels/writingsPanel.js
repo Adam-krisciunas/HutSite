@@ -1,3 +1,4 @@
+import { renderBookshelf } from './bookshelf.js';
 import { loadWritingBody } from '../../content/contentLoader.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
 
@@ -68,7 +69,7 @@ export async function renderWritingsPanel(
                   ${post.readTime ? `<span>· ${escapeHtml(post.readTime)}</span>` : ''}
                 </div>
                 <h3 class="writing-card-title">${escapeHtml(post.title || post.slug)}</h3>
-                <p class="writing-card-excerpt">${escapeHtml(post.excerpt || '')}</p>
+                ${post.category !== 'Books' && post.excerpt ? `<p class="writing-card-excerpt">${escapeHtml(post.excerpt)}</p>` : ''}
               </button>
             `;
           })
@@ -79,22 +80,7 @@ export async function renderWritingsPanel(
       ? `
         <section class="panel-section">
           <h3 class="panel-section-title">Camp Bookshelf</h3>
-          <div class="bookshelf-list">
-            ${bookshelf
-              .map(
-                (book) => `
-                  <div class="bookshelf-item">
-                    <div class="resume-item-head">
-                      <strong class="resume-role">${escapeHtml(book.title)}</strong>
-                      <span class="resume-period">${escapeHtml(book.category || '')}</span>
-                    </div>
-                    <div class="resume-meta">${escapeHtml(book.author || '')}</div>
-                    ${book.note ? `<p class="interest-detail" style="margin-top:6px;">${escapeHtml(book.note)}</p>` : ''}
-                  </div>
-                `
-              )
-              .join('')}
-          </div>
+          ${renderBookshelf(bookshelf, posts)}
         </section>
       `
       : '';

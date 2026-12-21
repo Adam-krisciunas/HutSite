@@ -589,6 +589,9 @@ def test_t1_f08_3_writings_index_lists_all_posts(ctx: TestContext) -> None:
     for post in posts:
         assert post["title"].lower() in text, f"Writing title missing from index: {post['title']}"
         excerpt_snip = str(post.get("excerpt", ""))[:22].lower()
+        if post.get("category") == "Books":
+            assert not excerpt_snip or excerpt_snip not in text
+            continue
         date_str = str(post.get("date", "")).lower()
         assert (date_str and date_str in text) or (excerpt_snip and excerpt_snip in text), (
             f"Neither date nor excerpt found for post '{post['title']}'"
@@ -665,10 +668,20 @@ def test_t1_f08_5_category_filter_and_bookshelf(ctx: TestContext) -> None:
 
     bookshelf = resume.get("bookshelf", [])
     if bookshelf:
-        body_text = page.locator(DOM["panel_body"]).inner_text().lower()
-        assert any(b["title"].lower() in body_text for b in bookshelf), (
-            "Expected resume.json bookshelf titles to render inside Writings panel"
-        )
+        page.locator(".journal-toc-row").filter(has_text="Camp Bookshelf").click()
+        shelf = page.locator(".journal-bookshelf")
+        shelf.wait_for()
+        rows = shelf.locator(".bookshelf-item")
+        assert rows.count() == len(bookshelf)
+        slugs = {post["slug"] for post in posts}
+        for i, book in enumerate(bookshelf):
+            row = rows.nth(i)
+            assert book["title"] in row.locator(".resume-role").inner_text()
+            assert not row.locator("p").count()
+            if book.get("writing") in slugs:
+                assert row.locator("a").get_attribute("href") == "#writings/" + book["writing"]
+            else:
+                assert not row.locator("a").count()
 
 
 # ===========================================================================
@@ -1623,7 +1636,8 @@ def test_t1_f19_8_camp_pug(ctx: TestContext) -> None:
         page.touchscreen.tap(position["x"], position["y"])
         viewer = page.locator(".specimen-view canvas")
         viewer.wait_for()
-        assert page.locator(".secret-note").text_content() == story
+        assert not page.locator(".secret-note,.secret-meta-row").count()
+        assert story not in page.locator("#panel-body").inner_text()
         assert not page.locator(".secret-progress").count()
         viewer.press("ArrowRight")
         page.keyboard.press("Escape")
@@ -1631,7 +1645,8 @@ def test_t1_f19_8_camp_pug(ctx: TestContext) -> None:
         assert get_state(page)["daylight"]
         page.keyboard.press("p")
         viewer.wait_for()
-        assert page.locator(".secret-note").text_content() == story
+        assert not page.locator(".secret-note,.secret-meta-row").count()
+        assert story not in page.locator("#panel-body").inner_text()
         assert get_state(page)["discoveredIds"] == []
         assert len(requests) == 1
 

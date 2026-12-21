@@ -300,7 +300,7 @@ export class CampProps {
     this._buildDiceStump();
     this._buildTopoMapBoulder();
     this._addGear('radio', 'Camp radio', 'Music and weather', radioGeometry(), [-1.05,.502,2.38], .13, [.56,.43,.28]);
-    this._addGear('bookshelf', 'Camp bookshelf', 'Open the reading notes', shelfGeometry(), [-3.29,0,-.47], .39, [.87,.76,.62]);
+    this._addGear('bookshelf', 'Camp bookshelf', '', shelfGeometry(), [-3.29,0,-.47], .39, [.87,.76,.62]);
   }
 
   _track(obj) {
@@ -1544,7 +1544,7 @@ export class CampProps {
       for (const mat of [child.material].flat()) mats.add(mat);
     });
     this._registerInteractable({
-      propId: 'pug', label: 'Camp pug', subtitle: 'The story behind PugHut',
+      propId: 'pug', label: 'Pug', subtitle: '',
       hitboxGeom: new THREE.BoxGeometry(size.x, size.y, size.z),
       worldPos: center, anchorWorld: center, hoverMats: [...mats].map(m => this._track(m)),
     });

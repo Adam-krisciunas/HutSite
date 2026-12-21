@@ -14,7 +14,6 @@ const SECRET_TYPE_LABELS = {
   dark_angels: 'First Legion',
   custodes: 'The Ten Thousand',
   eyes: 'Night wildlife',
-  companion: 'By the fire',
   foxfire: 'Bioluminescence',
 };
 
@@ -119,7 +118,7 @@ export class ModalController {
     for (const el of this.background) el.inert = true;
     this._activePanel = panelId;
     this.overlay.setAttribute('data-panel', panelId);
-    if (this.kickerEl) this.kickerEl.textContent = kicker || 'NIGHT CAMP';
+    if (this.kickerEl) this.kickerEl.textContent = kicker ?? 'NIGHT CAMP';
     if (this.titleEl) this.titleEl.textContent = title || 'Camp';
     this.bodyEl.innerHTML = '';
     this.overlay.hidden = false;
@@ -170,29 +169,29 @@ export class ModalController {
 
   renderSecretFieldNote(secret, discoveredCount = 1, totalCount = 11, specimen = null) {
     if (!secret) return;
+    const companion = secret.type === 'companion';
     const body = this.open({
       panelId: 'secret',
-      kicker: SECRET_TYPE_LABELS[secret.type] || 'UV FIELD NOTE',
+      kicker: companion ? '' : SECRET_TYPE_LABELS[secret.type] || 'UV FIELD NOTE',
       title: secret.name || 'Treeline Discovery',
     });
     if (!body) return;
 
-    const companion = secret.type === 'companion';
     const bearingText = Number.isFinite(secret.bearingDeg)
       ? `Bearing ${Math.round(secret.bearingDeg)}°`
       : 'Perimeter Treeline';
 
-    body.innerHTML = `
-      <article class="secret-field-note${companion ? ' camp-companion' : ''}">
+    const viewer = specimen ? '<div class="specimen-view"><span>Drag to rotate</span></div>' : '';
+    body.innerHTML = companion ? `<div class="camp-companion">${viewer}</div>` : `
+      <article class="secret-field-note">
         <div class="secret-meta-row">
-          ${companion ? '<span>How PugHut got its name</span><span>D20 · 19</span>'
-            : `<span>UV field note</span><span>${escapeHtml(bearingText)}</span>`}
+          <span>UV field note</span><span>${escapeHtml(bearingText)}</span>
         </div>
-        ${specimen ? '<div class="specimen-view"><span>Drag to rotate</span></div>' : ''}
+        ${viewer}
         ${secret.whisper ? `<blockquote class="secret-whisper">${escapeHtml(secret.whisper)}</blockquote>` : ''}
-        <p class="secret-note">${escapeHtml(secret.note || (companion ? 'A warm spot by the fire.' : 'Observed along the dark perimeter under ultraviolet light.'))}</p>
-        ${companion ? '' : `<span class="secret-progress">${escapeHtml(String(discoveredCount))} of ${escapeHtml(String(totalCount))} discoveries
-          <progress value="${Number(discoveredCount)}" max="${Number(totalCount)}" aria-label="Discoveries"></progress></span>`}
+        <p class="secret-note">${escapeHtml(secret.note || 'Observed along the dark perimeter under ultraviolet light.')}</p>
+        <span class="secret-progress">${escapeHtml(String(discoveredCount))} of ${escapeHtml(String(totalCount))} discoveries
+          <progress value="${Number(discoveredCount)}" max="${Number(totalCount)}" aria-label="Discoveries"></progress></span>
       </article>
     `;
     if (specimen) {
@@ -200,7 +199,8 @@ export class ModalController {
       try {
         this._closeSpecimen = showSpecimen(slot, specimen, secret.name);
       } catch (err) {
-        slot.remove();
+        if (companion) slot.textContent = '3D viewer unavailable.';
+        else slot.remove();
         console.warn('Model inspection unavailable', err);
       }
     }
