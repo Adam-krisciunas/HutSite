@@ -103,11 +103,11 @@ night-camp/
 
 ## Customizing Your Site
 
-Read [`CUSTOMIZATION_GUIDE.md`](./CUSTOMIZATION_GUIDE.md) for a plain-English walkthrough covering:
+The [customization guide](CUSTOMIZATION_GUIDE.md) lists each editable file and the page where you can check your change.
 
-1. Changing your name, bio, interests, photo gallery, and contact links
-2. Updating your resume and exporting a clean black-and-white PDF
-3. Writing and publishing new Markdown essays with inline images
-4. Adding your own photos and illustrations to `public/images/`
-5. Editing topo map pins, d20 entries, constellations, and UV treeline notes
-6. Previewing locally and publishing on a personal domain for $50–$100 over 5+ years
+- [Publish an essay](CUSTOMIZATION_GUIDE.md#1-publish-an-essay) or [link a book to an essay](CUSTOMIZATION_GUIDE.md#2-add-a-book)
+- [Update the trail atlas and camp map](CUSTOMIZATION_GUIDE.md#3-update-the-maps) or [publish a hike photo](CUSTOMIZATION_GUIDE.md#attaching-a-trail-photo)
+- [Edit the tent, gallery and work history](CUSTOMIZATION_GUIDE.md#4-edit-the-tent-and-work-history)
+- [Update the d20 and logbook](CUSTOMIZATION_GUIDE.md#5-edit-the-d20-and-logbook)
+- [Adjust the campsite](CUSTOMIZATION_GUIDE.md#6-adjust-the-campsite) or [replace a 3D model](CUSTOMIZATION_GUIDE.md#7-replace-a-3d-model)
+- [Preview locally and check Cloudflare settings](CUSTOMIZATION_GUIDE.md#8-preview-and-publish)
