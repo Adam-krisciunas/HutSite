@@ -1,0 +1,133 @@
+#strings-panel { display:contents; }
+.guitar [role=tablist] {
+  margin:0 16px 0 auto; display:flex; gap:2px;
+  padding:3px; background:#081b1ca6; border:1px solid #c5dfcf29; border-radius:28px;
+}
+.guitar [role=tab] {
+  color:#c9d9d6; font-size:14px; font-weight:550; padding:7px 17px; border-radius:20px;
+}
+.guitar [role=tab][aria-selected=true] { background:#f3c990; color:#172721; }
+#studio-panel {
+  --gold:#f4c288; --foam:#97dcc3; --border:#cbd8ce30;
+  padding:18px var(--inset) 22px; font-size:14px;
+}
+#studio-panel svg {
+  width:17px; height:17px; fill:none; stroke:currentColor;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.studio-transport,.studio-tools,.studio-bottom,#studio-panel label,#studio-panel [data-bars],
+#studio-panel button {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+#studio-panel button,#studio-panel select {
+  min-height:36px; border-radius:10px; justify-content:center; font-weight:550;
+  padding:5px 11px; border:1px solid var(--border); font-family:inherit;
+}
+#studio-panel [data-loop] {
+  min-width:119px; height:42px; border-radius:22px; background:var(--foam); color:#092b25;
+}
+#studio-panel [data-loop] svg { fill:currentColor; }
+#studio-panel [data-loop][aria-pressed=true] { background:var(--gold); }
+.studio-transport label { width:min(65%,320px); min-width:0; color:#c2d6cf; }
+.studio-transport input { width:0; flex:1; min-width:35px; accent-color:var(--gold); cursor:pointer; }
+.studio-transport span { color:#f8d49f; font:13px var(--font-mono); white-space:nowrap; }
+.studio-transport output { display:inline-block; min-width:3ch; text-align:right; }
+.studio-tools { margin:14px 0 9px; color:#c2d6cf; }
+#studio-panel [data-bars] { justify-content:start; gap:5px; }
+#studio-panel [data-bars]::before { content:"Bar"; margin-right:3px; }
+#studio-panel [data-bars] button { min-width:35px; padding:0; }
+#studio-panel [data-add] { font-size:21px; }
+#studio-panel [data-bar][aria-pressed=true] { background:#f7c28621; border-color:#f4c288a8; color:var(--gold); }
+#studio-panel select {
+  appearance:auto; background:#122929; color:#f9d39f; font-size:15px; cursor:pointer;
+}
+.studio-roll {
+  display:grid; grid-template-columns:40px repeat(8, minmax(0,1fr)); gap:5px;
+  background:linear-gradient(140deg,#0c2223,#081718); border:1px solid #44615c;
+  border-radius:15px; padding:9px 12px 13px 6px; user-select:none;
+  box-shadow:inset 0 2px 8px #0005;
+}
+.studio-roll > span {
+  text-align:center; color:#8ca29d; font:12px/19px var(--font-mono); border-radius:5px;
+}
+.studio-roll > span:nth-child(even) { color:#ffe4bf; }
+.studio-roll > span.current { background:var(--foam); color:#10201e; }
+#studio-panel .studio-roll button {
+  min-height:0; height:clamp(35px,5.6dvh,44px); padding:0; font:600 14px var(--font-mono);
+  border-radius:7px; border-color:transparent; -webkit-tap-highlight-color:transparent;
+}
+#studio-panel [data-audition] { color:#f3cf9f; }
+#studio-panel [data-cell] {
+  touch-action:none; background:#1b3334; box-shadow:inset 0 1px 0 #eef9ed0a;
+}
+#studio-panel [data-cell].downbeat {
+  background:#244141;
+}
+#studio-panel .studio-roll [data-cell][aria-pressed=true] {
+  background:linear-gradient(#ffda9e,#e7ad69); color:#3c250e;
+  box-shadow:inset 0 1px 0 #fff5,0 2px 0 #96612b;
+}
+#studio-panel .studio-roll [data-cell].current {
+  border-color:var(--foam); box-shadow:inset 0 0 0 1px #97dcc355;
+}
+#studio-panel .studio-roll [data-cell].current[aria-pressed=true] {
+  background:var(--foam); color:#0b241f;
+}
+#studio-panel [data-tip] { color:#c4d6cf; text-align:center; margin:14px 0; }
+#studio-panel [data-export] { margin-left:auto; color:var(--gold); }
+#studio-panel [data-clear] { border:0; color:#d5e2da; }
+@media(hover:hover) {
+  #studio-panel button:enabled:hover { filter:brightness(1.24); border-color:#f6dbb0; }
+}
+@media(max-width:530px) {
+  .guitar header { flex-wrap:wrap; gap:10px; }
+  .guitar [role=tablist] { order:3; width:100%; margin:0; }
+  .guitar [role=tab] { flex:1; }
+  #studio-panel { padding:12px 10px 17px; font-size:13px; }
+  #studio-panel [data-loop] { min-width:99px; }
+  #studio-panel [data-bars]::before { display:none; }
+  #studio-panel [data-bars] button { min-width:28px; }
+  #studio-panel button,#studio-panel select { padding-inline:7px; gap:4px; }
+  #studio-panel .studio-transport label { gap:4px; flex:1; }
+  #studio-panel .studio-roll { gap:3px; grid-template-columns:28px repeat(8,minmax(0,1fr)); padding:6px 5px 8px 2px; }
+  #studio-panel .studio-roll button { font-size:12px; height:clamp(33px,5dvh,44px); border-radius:5px; }
+  #studio-panel [data-tip] { margin:12px 8px; min-height:2.8em; }
+}
+@media(max-height:625px) and (orientation:portrait) {
+  .guitar header { padding-top:6px; gap:4px; }
+  .guitar [role=tab] { padding-block:4px; }
+  #studio-panel { padding-block:8px; }
+  .studio-tools { margin:6px 0; }
+  #studio-panel [data-tip] { margin:6px 0; font-size:12px; }
+}
+@media(max-width:350px) {
+  #studio-panel [data-bars] { gap:3px; }
+  #studio-panel .studio-roll button { font-size:11px; }
+  #studio-panel select { padding-inline:4px; }
+  #studio-panel .studio-bottom button { padding-inline:5px; }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .guitar:not(.in-studio) header { flex-wrap:wrap; gap:5px; }
+  .guitar:not(.in-studio) h2 { max-width:92px; }
+  .guitar [role=tablist] { order:3; margin:0; width:100%; }
+  .guitar [role=tab] { flex:1; padding:4px; }
+  .guitar.in-studio[open] { display:block; }
+  .guitar.in-studio header { flex-wrap:nowrap; }
+  .guitar.in-studio [role=tablist] { order:0; width:180px; margin:0 8px 0 auto; }
+  #studio-panel { padding:0 10px 8px; display:grid; grid-template-columns:minmax(0,1fr) 167px; gap:7px 12px; }
+  #studio-panel .studio-roll { grid-row:1/5; grid-column:1; align-content:center; gap:3px; }
+  #studio-panel .studio-roll button { height:clamp(32px,10dvh,44px); font-size:12px; }
+  #studio-panel .studio-transport,.studio-tools { flex-direction:column; margin:0; }
+  #studio-panel .studio-transport label { width:100%; font-size:12px; }
+  #studio-panel [data-bars]::before { display:none; }
+  #studio-panel [data-bars] button { min-width:28px; }
+  #studio-panel [data-tip] { margin:0; font-size:12px; }
+  .studio-bottom { flex-wrap:wrap; gap:2px; }
+  #studio-panel .studio-bottom button { padding:4px 6px; font-size:13px; }
+  #studio-panel [data-export] { width:100%; }
+}
+@media(max-height:345px) and (orientation:landscape) {
+  #studio-panel { row-gap:3px; }
+  #studio-panel .studio-transport,.studio-tools { gap:4px; }
+  #studio-panel .studio-bottom button { min-height:30px; }
+}

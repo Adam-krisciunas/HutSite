@@ -1,4 +1,4 @@
-import { createPlucker } from './acoustic.js';
+import { createStrings } from './acoustic.js';
 import { Receiver } from './radio.js';
 /**
  * Procedural Web Audio Campfire & Pine Wind Soundscape + Foley.
@@ -227,20 +227,13 @@ export class CampAudio {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const bus = ctx.createGain();
     bus.connect(ctx.destination);
-    const pluck = createPlucker(ctx, bus);
-    const voices = new Map();
+    const pick = createStrings(ctx, bus);
     this.receiver.setVolume(this.volume * .08);
     return {
-      play(pitch) {
+      get now() { return ctx.currentTime; },
+      play(pitch, time, string) {
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const now = ctx.currentTime;
-        const previous = voices.get(pitch);
-        if (previous) {
-          previous.gain.cancelScheduledValues(now);
-          previous.gain.setTargetAtTime(0, now, .009);
-          previous.source.stop(now + .05);
-        }
-        voices.set(pitch, pluck(now, pitch, 2.7, .135));
+        pick(pitch, time, string);
       },
       close: () => {
         this.receiver.setVolume(this.volume);

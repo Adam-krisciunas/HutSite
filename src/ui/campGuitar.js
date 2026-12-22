@@ -1,5 +1,7 @@
+import { tuning } from '../interaction/guitarScore.js';
+import { guitarStudio } from './guitarStudio.js';
+
 // String numbers here follow the displayed rows, from the thickest down.
-const tuning = [40, 45, 50, 55, 59, 64];
 const names = ['E', 'A', 'D', 'G', 'B', 'E'];
 const tunes = [
   [1, 3, 4],
@@ -17,8 +19,13 @@ export function campGuitar(audio) {
   dialog.innerHTML = `
     <header>
       <h2 id="guitar-title">Acoustic guitar</h2>
+      <div role="tablist" aria-label="Guitar mode">
+        <button role="tab" id="strings-tab" aria-controls="strings-panel" aria-selected="true">Play</button>
+        <button role="tab" id="studio-tab" aria-controls="studio-panel" aria-selected="false" tabindex="-1">Studio</button>
+      </div>
       <button data-close aria-label="Put guitar down" autofocus>×</button>
     </header>
+    <div id="strings-panel" role="tabpanel" aria-labelledby="strings-tab">
     <div class="guitar-top">
       <strong data-phase></strong>
       <div data-steps aria-hidden="true"></div>
@@ -34,9 +41,14 @@ export function campGuitar(audio) {
         </button>`).join('')}
     </div>
     <p data-prompt role="status"></p>
-    <footer></footer>`;
+    <footer></footer>
+    </div>
+    <div id="studio-panel" role="tabpanel" aria-labelledby="studio-tab" hidden></div>`;
   document.body.append(dialog);
 
+  const tabs = [...dialog.querySelectorAll('[role=tab]')];
+  const panels = [...dialog.querySelectorAll('[role=tabpanel]')];
+  let studio;
   const board = dialog.querySelector('.soundboard');
   const strings = [...board.querySelectorAll('button')];
   const phase = dialog.querySelector('[data-phase]');
@@ -185,9 +197,47 @@ export function campGuitar(audio) {
     const button = event.target.closest('button');
     if (button && event.detail === 0) play(Number(button.dataset.string));
   };
+  function releaseStrings() {
+    clearTimeout(timer);
+    fingers.clear();
+    flashes.forEach((id, el) => {
+      clearTimeout(id);
+      el.classList.remove('plucked','wrong');
+    });
+    flashes.clear();
+    instrument?.close();
+    instrument = null;
+  }
+
+  function switchTab(index) {
+    if (!panels[index].hidden) return;
+    if (index === 1) {
+      releaseStrings();
+      studio ??= guitarStudio(panels[1], audio);
+    } else {
+      studio.stop();
+      if (mode === 'listen') listen();
+    }
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+    dialog.classList.toggle('in-studio', index === 1);
+    tabs[index].focus({ preventScroll:true });
+  }
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => switchTab(i);
+    tab.onkeydown = e => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+      e.preventDefault();
+      switchTab(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : 1-i);
+    };
+  });
+
   dialog.onkeydown = event => {
     event.stopPropagation();
-    if (event.altKey || event.ctrlKey || event.metaKey || !/^[1-6]$/.test(event.key)) return;
+    if (panels[0].hidden || event.altKey || event.ctrlKey || event.metaKey || !/^[1-6]$/.test(event.key)) return;
     event.preventDefault();
     if (!event.repeat) play(Number(event.key));
   };
@@ -199,20 +249,14 @@ export function campGuitar(audio) {
       dialog.close();
   };
   dialog.onclose = () => {
-    clearTimeout(timer);
-    fingers.clear();
-    flashes.forEach((id, el) => {
-      clearTimeout(id);
-      el.classList.remove('plucked','wrong');
-    });
-    flashes.clear();
+    releaseStrings();
+    studio?.stop();
     tune = [];
-    instrument?.close();
-    instrument = null;
   };
   return { dialog, open() {
     if (!dialog.open) {
       free();
+      switchTab(0);
       dialog.showModal();
     }
     return true;

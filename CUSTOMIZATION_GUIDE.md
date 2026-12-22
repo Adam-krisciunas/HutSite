@@ -195,6 +195,17 @@ Select the guitar beside the map boulder, press **G**, or open **Menu → Radio 
 
 To change the six challenges, edit `tunes` in [campGuitar.js](src/ui/campGuitar.js). Each row is a sequence of string buttons, numbered 1 for low E through 6 for high E. The guitar and radio share the [plucked string sound](src/interaction/acoustic.js). The [3D guitar](src/scene/campGear.js) sits in the clearing at the coordinates in [props.js](src/scene/props.js).
 
+### Make a loop in Studio
+
+Open the guitar and choose **Studio**. Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
+
+- Each row is a string, from low E at the top to high E at the bottom. Each column lasts half a beat. Tap a square to add or remove a note, or drag across several. Stack notes in one column for a chord.
+- Choose **Open** or a fret from 1 to 12. Tap the pitch at the left to hear it. The fret only affects new notes. To change an existing note, tap it off and back on.
+- Use **+** to add up to four bars total. **Clear bar** becomes **Remove bar** on an empty extra bar. **Undo** reverses the last edit, including a whole drag.
+- Adjust **Tempo** while the loop plays. The browser remembers one pattern and its tempo on this device. **Save WAV** downloads one pass at the selected tempo, ready to repeat in an audio editor.
+
+To change the starting pattern, edit `starter()` in [guitarScore.js](src/interaction/guitarScore.js). For example, `bar[0][0] = 0` plays the low E string open on the first beat. Use `null` for a rest. Existing saved patterns take precedence.
+
 ### Guitar station
 
 Select **Guts’ Theme** on the radio to hear the browser play a guitar arrangement of Susumu Hirasawa’s music. The link below the station mutes camp and opens Max Backman’s recording on Spotify.

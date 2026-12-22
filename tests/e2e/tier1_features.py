@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -1665,6 +1666,42 @@ def test_t1_f19_12_guitar_by_touch(ctx: TestContext) -> None:
         assert state["station"] == "guts" and state["audioEnabled"]
 
 
+def test_t1_f19_13_guitar_studio(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        page.keyboard.press("g")
+        page.tap("#studio-tab")
+        studio = page.locator("#studio-panel")
+        assert studio.evaluate("el => el.scrollWidth <= el.clientWidth")
+        studio.locator("[data-clear]").tap()
+        assert studio.locator("[data-export]").is_disabled()
+        studio.locator("select").select_option("2")
+        studio.locator('[data-cell="0"]').tap()
+        studio.locator('[data-cell="8"]').tap()
+        assert studio.locator('[data-cell][aria-pressed="true"]').all_text_contents() == ["F♯2", "B2"]
+        studio.locator("[data-add]").tap()
+        assert studio.locator('[data-bar="1"]').is_visible()
+        studio.locator("[data-undo]").tap()
+        assert studio.locator('[data-bar="1"]').count() == 0
+        studio.locator("[data-loop]").tap()
+        studio.locator("span.current").wait_for()
+        assert studio.locator("[data-export]").is_enabled()
+        page.tap("#strings-tab")
+        assert studio.locator(".current").count() == 0
+        page.tap("#studio-tab")
+        assert studio.locator('[data-cell="0"]').inner_text() == "F♯2"
+        assert studio.locator("[data-loop]").get_attribute("aria-pressed") == "false"
+        bpm = int(studio.locator("output").inner_text())
+        with page.expect_download() as download:
+            studio.locator("[data-export]").tap()
+        with wave.open(str(download.value.path()), "rb") as wav:
+            assert wav.getnchannels() == 2 and wav.getsampwidth() == 2
+            assert wav.getnframes() == round(240 * wav.getframerate() / bpm)
+            assert any(wav.readframes(4096)), "The plotted chord was silent"
+
+
 def test_t1_f19_10_hike_photo(ctx: TestContext) -> None:
     calls = []
 
@@ -2156,6 +2193,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_10", 1, ("F19",), "Keep a hike photo local across reloads", test_t1_f19_10_hike_photo, "fresh"),
         TestCase("T1_F19_11", 1, ("F19",), "Match a guitar tune and strum all six strings", test_t1_f19_11_play_guitar, "fresh"),
         TestCase("T1_F19_12", 1, ("F19",), "Play back a custom tune by touch and retain the radio station", test_t1_f19_12_guitar_by_touch, "fresh"),
+        TestCase("T1_F19_13", 1, ("F19",), "Plot guitar chords by touch, undo a bar and stop on tab change", test_t1_f19_13_guitar_studio, "fresh"),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20

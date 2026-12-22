@@ -75,3 +75,19 @@ export function createPlucker(ctx, bus) {
     return { source, gain: env.gain };
   };
 }
+
+// Stop a ringing string when it is picked again, even at a different fret.
+// Both the live instrument and offline export use this same articulation.
+export function createStrings(ctx, bus) {
+  const pluck = createPlucker(ctx, bus);
+  const voices = new Map();
+  return (pitch, time = ctx.currentTime, string = pitch) => {
+    const previous = voices.get(string);
+    if (previous) {
+      previous.gain.cancelScheduledValues(time);
+      previous.gain.setTargetAtTime(0, time, .009);
+      previous.source.stop(time + .05);
+    }
+    voices.set(string, pluck(time, pitch, 2.7, .135));
+  };
+}
