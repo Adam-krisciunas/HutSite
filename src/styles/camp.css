@@ -134,3 +134,9 @@
 }
 .trail-photo [hidden] { display: none; }
 .fallback-actions #camp-radio { position: static; }
+
+.receiver .fronts [data-season] { padding-inline:3px; flex:auto; }
+.receiver .fronts[aria-label="Season"] { margin-bottom:14px; }
+@media(max-width:365px) {
+  .receiver .fronts [data-season] { font-size:12px; padding-inline:1px; }
+}

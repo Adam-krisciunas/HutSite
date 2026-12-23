@@ -1,3 +1,4 @@
+import { seasons } from '../scene/seasons.js';
 import { conditions } from '../scene/weather.js';
 
 const stations = [
@@ -7,7 +8,7 @@ const stations = [
   ['guts','Guts’ Theme','Guitar · 104.7','81%'],
 ];
 
-export function campControls(weather, audio, hud, manager, focusProp) {
+export function campControls(weather, audio, hud, manager, focusProp, season) {
   const dialog = document.createElement('dialog');
   dialog.className = 'receiver';
   dialog.setAttribute('aria-label', weather ? 'Camp radio and weather' : 'Camp radio');
@@ -26,6 +27,8 @@ export function campControls(weather, audio, hud, manager, focusProp) {
       <label>Music <input type="range" min="0" max="100" value="45" aria-label="Music volume"></label>
     </div>
     <section ${weather ? '' : 'hidden'}>
+      <h3>Season <small data-season-name></small></h3>
+      <div class="fronts" role="group" aria-label="Season">${choices('season', seasons)}</div>
       <h3>Weather <small data-current></small></h3>
       <div class="fronts" role="group" aria-label="Weather">${choices('weather', conditions)}</div>
       <div class="receiver-row"><h3>Aurora</h3><div class="fronts" role="group" aria-label="Aurora">${choices('lights',['Auto','On','Off'])}</div></div>
@@ -41,11 +44,12 @@ export function campControls(weather, audio, hud, manager, focusProp) {
     hud.setAudioEnabled(audio.enabled);
     el('[data-power]').textContent = audio.enabled ? 'Mute' : 'Listen';
     el('[data-current]').textContent = weather?.current ?? '';
+    el('[data-season-name]').textContent = season?.mode === 'Auto' ? weather.season : '';
     el('[data-hint]').textContent = manager.daylight ? 'The northern lights appear after dark.' :
       'Look north over Baldy. Auto brings the lights out on occasional clear nights.';
     dialog.style.setProperty('--needle', stations.find(s => s[0] === audio.station)[3]);
     el('.station-credit').hidden = audio.station !== 'guts';
-    for (const [name, selected] of [['weather',weather?.mode],['lights',weather?.aurora],['station',audio.station]]) {
+    for (const [name, selected] of [['season',season?.mode],['weather',weather?.mode],['lights',weather?.aurora],['station',audio.station]]) {
       for (const button of dialog.querySelectorAll('[data-'+name+']'))
         button.setAttribute('aria-pressed', String(button.dataset[name] === selected));
     }
@@ -81,6 +85,7 @@ export function campControls(weather, audio, hud, manager, focusProp) {
       focusProp('shelf' in d ? 'bookshelf' : 'guitar');
       return;
     }
+    if (d.season) season.select(d.season);
     if (d.weather) {
       weather.mode = d.weather;
       if (d.weather !== 'Auto') weather.current = d.weather;

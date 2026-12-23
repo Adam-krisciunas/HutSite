@@ -401,7 +401,9 @@ export class SceneManager {
       shadowsEnabled = this.daylight || (!this.isSoftwareRenderer && this._autoScaleDpr >= 1.1);
     }
 
-    this.renderer.setPixelRatio(Math.max(0.75, Math.min(2, targetDpr)));
+    // Setting the same ratio still reallocates the canvas backing store.
+    const ratio = Math.max(0.75, Math.min(2, targetDpr));
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     if (this.renderer.shadowMap.enabled !== shadowsEnabled) {
       this.renderer.shadowMap.enabled = shadowsEnabled;
       this.renderer.shadowMap.needsUpdate = true;
