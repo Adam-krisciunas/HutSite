@@ -1,3 +1,4 @@
+import { initialSeason, seasonFor } from './scene/seasons.js';
 import { Weather } from './scene/weather.js';
 import { campControls } from './ui/campControls.js';
 import { campGuitar } from './ui/campGuitar.js';
@@ -176,6 +177,9 @@ async function bootstrapNightCamp() {
   let elapsedRef = 0;
   let daylight = false;
   let weather, controls;
+  let savedSeason;
+  try { savedSeason = localStorage.getItem('hutsite.season'); } catch { /* Session only */ }
+  let seasonMode = initialSeason(location.search, savedSeason);
 
   const discoveredSet = new Set();
   const totalWoodsSecrets = Array.isArray(content.secrets?.woodsSecrets)
@@ -227,7 +231,7 @@ async function bootstrapNightCamp() {
       setDaylight(!daylight);
       // A shared daylight link selects the initial view only.
       const url = new URL(location.href);
-      if (url.searchParams.get('time') === 'day') {
+      if (url.searchParams.has('time')) {
         url.searchParams.delete('time');
         history.replaceState(history.state, '', url);
       }
@@ -723,7 +727,8 @@ async function bootstrapNightCamp() {
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
     textures = createCampTextures();
-    environment = new CampEnvironment(sceneManager.scene, textures, content.secrets?.woodsSecrets);
+    const season = seasonFor(seasonMode);
+    environment = new CampEnvironment(sceneManager.scene, textures, content.secrets?.woodsSecrets, season);
     campfire = new CampfireSystem(sceneManager.scene, textures, renderOpts);
     props = new CampProps(sceneManager.scene, textures, renderOpts);
     uvSystem = new UvSystem(sceneManager.scene, sceneManager.camera, renderOpts);
@@ -749,8 +754,30 @@ async function bootstrapNightCamp() {
       hud.showToast(`UV Discovery: ${secret.name}`);
     });
 
-    weather = new Weather(sceneManager.scene);
-    controls = campControls(weather, audio, hud, sceneManager, focusProp);
+    weather = new Weather(sceneManager.scene, season);
+    const refreshSeason = () => {
+      const next = seasonFor(seasonMode);
+      if (next === weather.season) return;
+      weather.season = next;
+      environment.setSeason(next);
+      sceneManager.renderer.shadowMap.needsUpdate = true;
+      sceneManager.markActive();
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && seasonMode === 'Auto') refreshSeason();
+    });
+    controls = campControls(weather, audio, hud, sceneManager, focusProp, {
+      get mode() { return seasonMode; },
+      select(mode) {
+        seasonMode = mode;
+        refreshSeason();
+        try { localStorage.setItem('hutsite.season', mode); } catch { /* Session only */ }
+        const url = new URL(location.href);
+        if (mode === 'Auto') url.searchParams.delete('season');
+        else url.searchParams.set('season', mode.toLowerCase());
+        history.replaceState(history.state, '', url);
+      },
+    });
     input = new InputController({
       canvas: sceneManager.canvas,
       camera: sceneManager.camera,
@@ -847,7 +874,8 @@ async function bootstrapNightCamp() {
 
     let startInDaylight = false;
     try { startInDaylight = localStorage.getItem('hutsite.daylight') === 'true'; } catch { /* Default to night */ }
-    if (new URLSearchParams(location.search).get('time') === 'day' || startInDaylight) setDaylight(true);
+    const time = new URLSearchParams(location.search).get('time');
+    if (time === 'day' || (time !== 'night' && startInDaylight)) setDaylight(true);
     else hud.setDaylight(false);
     tickScene(0.016, 0);
     sceneManager.renderOnce();
@@ -930,6 +958,8 @@ async function bootstrapNightCamp() {
         activeWritingSlug,
         fireState: campfire ? campfire.getState() : fireStateFallback,
         daylight,
+        season: weather?.season ?? null,
+        seasonMode,
         weather: weather?.current ?? 'Clear',
         aurora: weather?.curtain ?? 0,
         station: audio.station,

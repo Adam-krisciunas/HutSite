@@ -1,3 +1,4 @@
+import { SeasonalDetails } from './seasonalDetails.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createCampTextures } from './textures.js';
@@ -91,7 +92,7 @@ function buildPineCanopy() {
 }
 
 export class CampEnvironment {
-  constructor(scene, textures = null, secrets = []) {
+  constructor(scene, textures = null, secrets = [], season = 'Summer') {
     this.scene = scene;
     this._ownsTextures = !textures;
     this.textures = textures || createCampTextures();
@@ -106,6 +107,7 @@ export class CampEnvironment {
     this._motePoints = null;
     this._moteCount = 56;
 
+    this._snowCover = { value: 0 };
     this._buildGround();
     this._buildForestPines(secrets);
     this._buildMountainRidge();
@@ -117,6 +119,8 @@ export class CampEnvironment {
     this._buildFernTufts(secrets);
     this._buildGrass();
     this._buildMotes();
+    this.details = this._track(new SeasonalDetails(this.group, getTerrainHeight, createRng(4931)));
+    this.setSeason(season);
   }
 
   _track(obj) {
@@ -178,6 +182,27 @@ export class CampEnvironment {
       vertexColors: true,
     });
 
+    // Mix before vertex colours so the shadows beneath gear survive snow.
+    // Use world positions so the melt line stays put when texture tiling changes.
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.snowCover = this._snowCover;
+      shader.vertexShader = 'varying vec2 groundXZ;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n groundXZ = position.xz;'
+      );
+      shader.fragmentShader = 'uniform float snowCover; varying vec2 groundXZ;\n' + shader.fragmentShader.replace(
+        '#include <map_fragment>', `#include <map_fragment>
+        if (snowCover > .001) {
+          float grain = clamp(dot(diffuseColor.rgb,vec3(1.5,2.,.8)),0.,1.);
+          float drift = sin(groundXZ.x*3.1+sin(groundXZ.y*2.3))*.14 + grain*.64;
+          float ripple = sin(groundXZ.x*8.+sin(groundXZ.y*11.))*sin(groundXZ.y*7.);
+          float edge = length(groundXZ)+drift + .063*ripple;
+          float melt = smoothstep(1.55,2.55,edge);
+          float cover = smoothstep(.46,.85,snowCover + drift*.55);
+          vec3 ice = vec3(.63,.76,.91)*(.76+.42*grain+.04*ripple);
+          diffuseColor.rgb = mix(diffuseColor.rgb, ice, melt*cover);
+        }`
+      );
+    };
     const ground = new THREE.Mesh(geom, mat);
     ground.name = 'clearing-ground';
     ground.receiveShadow = true;
@@ -187,17 +212,39 @@ export class CampEnvironment {
     this._track(mat);
   }
 
+  setSeason(season) {
+    this.season = season;
+    this.details.setSeason(season);
+    this._snowCover.value = season === 'Winter' ? .71 : 0;
+    this.setDaylight(this.daylight ?? false);
+  }
+
   setDaylight(day) {
-    this._motePoints.visible = !day;
+    this.daylight = day;
+    const winter = this.season === 'Winter', autumn = this.season === 'Autumn';
+    const summer = this.season === 'Summer';
+    this._motePoints.visible = !day && !winter;
+    const motes = this._motePoints.geometry.attributes.color;
+    motes.array.set(this._moteColors);
+    motes.needsUpdate = true;
+    this._motePoints.material.size = summer ? .176 : .075;
+    this._motePoints.material.color.setHex(summer ? 0xffee64 : 0xffffff);
     this.textures.groundMap.repeat.setScalar(day ? 18 : 10);
-    this.group.getObjectByName('clearing-grasses').material.color.setHex(day ? 0xa1ae79 : 0xffffff);
+    const grass = this.group.getObjectByName('clearing-grasses');
+    grass.visible = !winter;
+    grass.material.color.setHex(autumn ? 0xffad52 : day ? 0xb7cd82 : 0xffffff);
+    this.group.getObjectByName('clearing-fern-tufts').visible = !winter;
     for (const name of ['forest-pine-canopy', 'forest-pine-trunks', 'clearing-mossy-rocks']) {
       this.group.getObjectByName(name).castShadow = day;
     }
     const needles = this.group.getObjectByName('forest-pine-canopy').material;
     needles.alphaTest = day ? 0.47 : 0.28;
     needles.color.setRGB(...(day ? [1.08, 1.04, 0.84] : [1, 1, 1]));
-    this.group.getObjectByName('clearing-ground').material.color.setRGB(...(day ? [1.78, 1.94, 1.63] : [1, 1, 1]));
+    const ground = this.group.getObjectByName('clearing-ground').material.color;
+    ground.setRGB(...(day ? [1.78, 1.94, 1.63] : [1, 1, 1]));
+    if (autumn) ground.multiply(new THREE.Color(1.7,.79,.54));
+    if (winter && day) ground.setRGB(.73,.82,.97);
+    if (this.season === 'Spring') ground.multiply(new THREE.Color(.92,1.32,1.04));
 
     // Extend the far treeline around the clearing where daytime haze
     // would otherwise expose the edge of the terrain.
@@ -228,6 +275,16 @@ export class CampEnvironment {
             base.setHex(0x83a6b8).multiplyScalar(0.81 + tone.g * 11);
           }
           color.setXYZ(i, base.r, base.g, base.b);
+        }
+      }
+      if (name === 'baldy-mountain-peak' && (winter || this.season === 'Spring')) {
+        const snow = new THREE.Color(day ? 0xd4e3fb : 0x7896bd);
+        const line = winter ? 8 : 19;
+        const tint = new THREE.Color();
+        for (let i=0; i<color.count; i++) {
+          const h = position.getY(i) + 2*Math.sin(position.getX(i)*1.9);
+          tint.fromBufferAttribute(color,i).lerp(snow, .41*THREE.MathUtils.smoothstep(h,line,line+8));
+          color.setXYZ(i,tint.r,tint.g,tint.b);
         }
       }
       color.needsUpdate = true;
@@ -412,6 +469,12 @@ export class CampEnvironment {
     this.breeze = { value: 0 };
     this.breezeClock = { value: 0 };
     canopyMat.onBeforeCompile = shader => {
+      shader.uniforms.snowCover = this._snowCover;
+      shader.fragmentShader = 'uniform float snowCover;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>', `#include <color_fragment>
+        float frost = smoothstep(.12,.89,snowCover) * smoothstep(.032,.22,diffuseColor.g);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.51,.64,.79),frost*.85);`
+      );
       shader.uniforms.breeze = this.breeze;
       shader.uniforms.clock = this.breezeClock;
       shader.vertexShader = 'uniform float breeze, clock;\n' + shader.vertexShader.replace(
@@ -672,6 +735,17 @@ export class CampEnvironment {
       color: 0xdde7d9,
     });
 
+    rockMat.onBeforeCompile = shader => {
+      shader.uniforms.snowCover = this._snowCover;
+      shader.vertexShader = 'varying float top;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n top = normal.y + position.y;'
+      );
+      shader.fragmentShader = 'uniform float snowCover; varying float top;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>', `#include <color_fragment>
+        float cap = smoothstep(.46,.68,top + snowCover*.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.64,.75,.82),cap*snowCover);`
+      );
+    };
     const count = 28;
     const rocks = new THREE.InstancedMesh(rockGeom, rockMat, count);
     rocks.name = 'clearing-mossy-rocks';
@@ -870,6 +944,7 @@ export class CampEnvironment {
     points.name = 'clearing-motes';
     this.group.add(points);
 
+    this._moteColors = colors.slice();
     this._moteBase = base;
     this._moteSeeds = seeds;
     this._motePoints = points;
@@ -877,14 +952,18 @@ export class CampEnvironment {
     this._track(mat);
   }
 
-  update(_dt, elapsed, quality = 'auto', weather) {
+  update(dt, elapsed, quality = 'auto', weather) {
     const { wind = 0, rain = 0, snow = 0, mist = 0 } = weather ?? {};
     this._distanceHaze.value = .66 * rain + .75 * snow + .89 * mist;
+    this.details.update(elapsed, wind, quality === 'eco');
+    if (this.season === 'Winter') {
+      this._snowCover.value = THREE.MathUtils.clamp(this._snowCover.value + dt*(.027*snow-.018*rain), .6, 1);
+    }
     this.breeze.value = wind;
     this.breezeClock.value = elapsed;
     if (!this._motePoints?.visible) return;
 
-    this._motePoints.material.opacity = .59 * (1 - .94 * (rain + snow) - .45 * mist);
+    this._motePoints.material.opacity = (this.season === 'Summer' ? 1 : .52) * (1 - .94 * (rain + snow) - .45 * mist);
     const geom = this._motePoints.geometry;
     const pos = geom.attributes.position;
     const activeCount = quality === 'eco' ? Math.floor(this._moteCount * 0.5) : this._moteCount;
@@ -899,7 +978,11 @@ export class CampEnvironment {
       const speed = this._moteSeeds[i * 3 + 1];
       const amp = this._moteSeeds[i * 3 + 2];
 
-      const t = elapsed * speed + phase;
+      const t = (wind ? elapsed : 0) * speed + phase;
+      if (this.season === 'Summer') {
+        const pulse = wind ? .12 + .98*(.5+.5*Math.sin(6*t))**3 : .83;
+        geom.attributes.color.setXYZ(i,pulse,pulse,.38*pulse);
+      }
       pos.setXYZ(
         i,
         bx + Math.sin(t) * amp,
@@ -909,6 +992,7 @@ export class CampEnvironment {
     }
 
     pos.needsUpdate = true;
+    if (this.season === 'Summer') geom.attributes.color.needsUpdate = true;
   }
 
   dispose() {

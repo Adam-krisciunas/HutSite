@@ -32,10 +32,16 @@ export const weatherShader = /* glsl */`
 `;
 
 export const conditions = ['Auto', 'Clear', 'Rain', 'Mist', 'Snow'];
-const fronts = ['Clear','Mist','Rain','Mist','Clear','Snow','Clear','Clear'];
+const fronts = {
+  Spring: ['Clear','Mist','Rain','Mist','Clear','Rain','Clear','Clear'],
+  Summer: ['Clear','Mist','Rain','Clear','Clear','Clear','Rain','Clear'],
+  Autumn: ['Clear','Mist','Rain','Mist','Clear','Clear','Mist','Clear'],
+  Winter: ['Clear','Mist','Snow','Clear','Snow','Mist','Clear','Clear'],
+};
 
 export class Weather {
-  constructor(scene) {
+  constructor(scene, season = 'Spring') {
+    this.season = season;
     this.mode = 'Auto';
     this.current = 'Clear';
     this.aurora = 'Auto';
@@ -44,7 +50,7 @@ export class Weather {
     this.wind = 0;
     this.flash = 0;
     this.nextFlash = 18;
-    this.seed = Math.floor(Math.random()*fronts.length);
+    this.seed = Math.floor(Math.random()*fronts[season].length);
     // One batch per precipitation type. The GPU wraps particles across a
     // camera-centred volume so panning doesn't drag the weather with it.
     this.rainMesh = makePrecipitation(false);
@@ -56,8 +62,9 @@ export class Weather {
     if (!reduced) this.clock += dt;
     const t = this.clock;
     const index = Math.floor(t / 70);
+    const cycle = fronts[this.season];
     this.current = this.mode === 'Auto'
-      ? (index ? fronts[(this.seed + index) % fronts.length] : 'Clear') : this.mode;
+      ? (index ? cycle[(this.seed + index) % cycle.length] : 'Clear') : this.mode;
     const k = reduced ? 1 : 1 - Math.exp(-dt * 1.55);
     const approach = (prev, on) => prev + (Number(on) - prev) * k;
     this.rain = approach(this.rain, this.current === 'Rain');

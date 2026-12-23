@@ -1773,6 +1773,31 @@ def test_t1_f19_8_camp_pug(ctx: TestContext) -> None:
         assert len(requests) == 1
 
 
+def test_t1_f19_14_seasons(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        page.tap("#menu-toggle")
+        page.tap("#camp-radio")
+        assert get_state(page)["seasonMode"] == "Auto"
+        assert page.locator(".receiver").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.tap("[data-weather=Rain]")
+        for season in ("Autumn", "Winter", "Spring", "Summer"):
+            button = page.locator(f"[data-season={season}]")
+            button.tap()
+            state = get_state(page)
+            assert state["season"] == season and state["weather"] == "Rain"
+            assert button.get_attribute("aria-pressed") == "true"
+            assert f"season={season.lower()}" in page.url
+        page.tap("[data-season=Auto]")
+        assert "season=" not in page.url
+        assert get_state(page)["seasonMode"] == "Auto"
+        page.tap(".receiver [data-close]")
+        page.tap("#btn-daylight")
+        assert get_state(page)["daylight"] and get_state(page)["seasonMode"] == "Auto"
+
+
 def test_t1_f19_7_daylight(ctx: TestContext) -> None:
     with ctx.fresh_context(
         viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
@@ -2210,6 +2235,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_12", 1, ("F19",), "Play back a custom tune by touch and retain the radio station", test_t1_f19_12_guitar_by_touch, "fresh"),
         TestCase("T1_F19_13", 1, ("F19",), "Plot guitar chords by touch, undo a bar and stop on tab change", test_t1_f19_13_guitar_studio, "fresh"),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
+        TestCase("T1_F19_14", 1, ("F19",), "Change seasons on touch without resetting manual weather", test_t1_f19_14_seasons, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
         # F20
         TestCase("T1_F20_1", 1, ("F20",), "All 6 dist/content JSONs return HTTP 200 & valid schema", test_t1_f20_1_all_content_jsons_http_200_and_valid_schema, "static"),

@@ -183,8 +183,17 @@ Visitor notes live separately. Vite dev and preview share a local file under `.v
 | What to try | Where to change the defaults |
 | --- | --- |
 | **Radio & weather** → choose a station and select **Listen** if muted | [campControls.js](src/ui/campControls.js) holds station names. [audio.js](src/interaction/audio.js) mixes the campsite sounds. [radio.js](src/interaction/radio.js) schedules the music. |
+| **Radio & weather → Season** | [seasons.js](src/scene/seasons.js) maps months to seasons. [seasonalDetails.js](src/scene/seasonalDetails.js) places the aspens, flowers and leaves. [environment.js](src/scene/environment.js) handles snow, the mountain and fireflies. |
 | Choose Clear, Rain, Mist or Snow. Set **Aurora → On** and look north after dark. | [weather.js](src/scene/weather.js) controls simulated weather and northern lights. `fronts` sets the automatic sequence. |
 | **Star chart → My location now**, or enter coordinates and a UTC time | [astronomy.js](src/scene/astronomy.js) holds `DEFAULT_OBSERVATION`. The initial sky uses a fixed winter observation at Baldy. Update the time for a current snapshot. |
+
+### Seasons
+
+**Auto** follows the local calendar, with spring starting in March, summer in June, autumn in September and winter in December. A manual selection stays in the current browser. Choose **Auto** to follow the calendar again.
+
+A shared link can override the saved season and light on arrival. Try `?season=spring&time=day`, `?season=summer&time=night`, `?season=autumn&time=day` or `?season=winter&time=night`. Opening the link leaves saved preferences intact. The sky chart keeps its own observing date.
+
+Weather is a separate control. Automatic snowfall is limited to winter. Manual snow works year-round. In winter, snow builds up on the clearing, rocks and pines during snowfall, and rain thins it. Reduced motion keeps falling leaves and blinking fireflies still.
 
 ### Play the acoustic guitar
 
