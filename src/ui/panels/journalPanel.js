@@ -1,4 +1,4 @@
-import { renderBookshelf } from './bookshelf.js';
+import { bindBookshelf, renderBookshelf } from './bookshelf.js';
 import { loadWritingBody } from '../../content/contentLoader.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
 import { renderLogbookPage } from './logbookPage.js';
@@ -364,6 +364,7 @@ export function renderJournalPanel(
         title: 'Camp Bookshelf',
       });
       container.innerHTML = buildShell(page, renderBookshelfHtml());
+      bindBookshelf(container);
       bindShellControls();
       container.scrollTop = 0;
       return;

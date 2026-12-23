@@ -47,7 +47,7 @@ coverImage: "./images/baldy-camp.jpg"
 
 ## 2. Add a book
 
-Open `public/content/resume.json` and find `bookshelf`. Keep entries in the order you want them displayed. A book only needs a title and author.
+Open `public/content/resume.json` and find `bookshelf`. The shelf numbers entries in file order. Give each volume its own title and author. To check an entry, open `#journal/bookshelf` and search by title or author. Accents are optional. **With essays** shows only books linked to published writing.
 
 ```json
 {
