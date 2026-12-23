@@ -7,9 +7,6 @@ const DEFAULT_FOV = 52;
 const MIN_FOV = 34;
 const MAX_FOV = 56;
 
-const MIN_ZOOM_OFFSET = -2.1;
-const MAX_ZOOM_OFFSET = 2.0;
-
 const HOME_POS = new THREE.Vector3(0, 2.25, 6.75);
 const HOME_PITCH_DEG = -6.2;
 const LOOK_DISTANCE = 6.9;
@@ -87,8 +84,6 @@ export class CameraRig {
 
     this._fov = DEFAULT_FOV;
     this._targetFov = DEFAULT_FOV;
-    this._zoomOffset = 0;
-    this._targetZoomOffset = 0;
 
     this._idleNdcX = 0;
     this._idleNdcY = 0;
@@ -100,7 +95,6 @@ export class CameraRig {
 
     this._tmpDir = new THREE.Vector3();
     this._tmpLook = new THREE.Vector3();
-    this._tmpDesiredPos = new THREE.Vector3();
 
     this._applyFreeCameraImmediate();
   }
@@ -112,16 +106,8 @@ export class CameraRig {
     return this.camera.aspect < 0.85 ? 350 : 0;
   }
 
-  _computeFreePos(zoomOffset, out) {
-    return out.set(
-      this._homePos.x,
-      this._homePos.y + zoomOffset * 0.16,
-      this._homePos.z + zoomOffset
-    );
-  }
-
   _applyFreeCameraImmediate() {
-    this._computeFreePos(this._zoomOffset, this._currentPos);
+    this._currentPos.copy(this._homePos);
     anglesToDirection(this._yawDeg, this._pitchDeg, this._tmpDir);
     this._currentTarget.copy(this._currentPos).addScaledVector(this._tmpDir, LOOK_DISTANCE);
 
@@ -162,12 +148,7 @@ export class CameraRig {
 
   zoomBy(delta) {
     if (!Number.isFinite(delta)) return;
-    const dollyStep = clamp(delta * 0.0022, -0.55, 0.55);
-    this._targetZoomOffset = clamp(
-      this._targetZoomOffset + dollyStep,
-      MIN_ZOOM_OFFSET,
-      MAX_ZOOM_OFFSET
-    );
+    // Change only the lens so near and distant objects stay aligned at every heading.
     const fovStep = clamp(delta * 0.015, -3.0, 3.0);
     this._targetFov = clamp(this._targetFov + fovStep, MIN_FOV, MAX_FOV);
   }
@@ -227,7 +208,6 @@ export class CameraRig {
     this._parallaxYaw = 0;
     this._parallaxPitch = 0;
     this._targetFov = DEFAULT_FOV;
-    this._targetZoomOffset = 0;
 
     if (isReducedMotionPreferred()) {
       this._tween = null;
@@ -240,7 +220,6 @@ export class CameraRig {
       this._targetYawDeg = this._yawDeg;
       this._targetPitchDeg = this._pitchDeg;
       this._fov = DEFAULT_FOV;
-      this._zoomOffset = 0;
       this.camera.fov = this._fov;
       this.camera.updateProjectionMatrix();
       this.camera.position.copy(this._currentPos);
@@ -278,7 +257,6 @@ export class CameraRig {
     this._targetYawDeg = this.homeYaw;
     this._targetPitchDeg = HOME_PITCH_DEG;
     this._targetFov = DEFAULT_FOV;
-    this._targetZoomOffset = 0;
     this.focusedPropId = null;
 
     if (immediate || isReducedMotionPreferred()) {
@@ -287,7 +265,6 @@ export class CameraRig {
       this._yawDeg = this.homeYaw;
       this._pitchDeg = HOME_PITCH_DEG;
       this._fov = DEFAULT_FOV;
-      this._zoomOffset = 0;
       this._applyFreeCameraImmediate();
       return;
     }
@@ -300,13 +277,13 @@ export class CameraRig {
       distFromHome < 0.08 &&
       yawDiff < 2.0 &&
       pitchDiff < 2.0 &&
-      Math.abs(this._zoomOffset) < 0.05
+      Math.abs(this._fov - DEFAULT_FOV) < 0.01
     ) {
       this._tween = null;
       this.mode = 'free';
       this._yawDeg = this.homeYaw;
       this._pitchDeg = HOME_PITCH_DEG;
-      this._zoomOffset = 0;
+      this._fov = DEFAULT_FOV;
       this._applyFreeCameraImmediate();
       return;
     }
@@ -360,8 +337,6 @@ export class CameraRig {
           this._targetPitchDeg = HOME_PITCH_DEG;
           this._fov = DEFAULT_FOV;
           this._targetFov = DEFAULT_FOV;
-          this._zoomOffset = 0;
-          this._targetZoomOffset = 0;
         } else {
           this.mode = 'focused';
           this._targetYawDeg = this._yawDeg;
@@ -397,10 +372,8 @@ export class CameraRig {
     const damp = reduced ? 1 : 1 - Math.exp(-12 * safeDt);
     const posDamp = reduced ? 1 : 1 - Math.exp(-10 * safeDt);
 
-    // Smoothly apply dolly zoom offset around home vantage
-    this._zoomOffset = THREE.MathUtils.lerp(this._zoomOffset, this._targetZoomOffset, damp);
-    this._computeFreePos(this._zoomOffset, this._tmpDesiredPos);
-    this._currentPos.lerp(this._tmpDesiredPos, posDamp);
+    // Ease back to the fixed viewpoint if a drag interrupted a prop close-up.
+    this._currentPos.lerp(this._homePos, posDamp);
 
     const yawDelta = shortestYawDelta(this._yawDeg, this._targetYawDeg);
     this._yawDeg = normalizeYawDeg(this._yawDeg + yawDelta * damp);

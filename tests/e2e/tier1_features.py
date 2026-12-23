@@ -245,29 +245,20 @@ def test_t1_f03_2_vertical_mouse_drag_changes_pitch(ctx: TestContext) -> None:
     assert st["activePanel"] in (None, "")
 
 
-def test_t1_f03_3_wheel_zoom_moves_camera_safely(ctx: TestContext) -> None:
+def test_t1_f03_3_wheel_zoom_keeps_viewpoint(ctx: TestContext) -> None:
     page = ctx.page
-    pos0 = list(get_state(page)["camera"]["position"])
     page.mouse.move(640, 360)
-    for _ in range(3):
-        page.mouse.wheel(0, -350)
-        wait_frames(page, 2)
-    time.sleep(0.2)
-    st1 = get_state(page)
-    assert_finite_camera(st1)
-    pos1 = list(st1["camera"]["position"])
-
-    for _ in range(5):
-        page.mouse.wheel(0, 350)
-        wait_frames(page, 2)
-    time.sleep(0.2)
-    st2 = get_state(page)
-    assert_finite_camera(st2)
-    pos2 = list(st2["camera"]["position"])
-
-    assert vec3_dist(pos0, pos1) > 0.05 or vec3_dist(pos1, pos2) > 0.05, (
-        f"Wheel zoom did not move camera position: {pos0} -> {pos1} -> {pos2}"
-    )
+    page.evaluate("() => window.__NIGHT_CAMP__.setCameraAngles(90, 0)")
+    start = assert_finite_camera(get_state(page))
+    page.mouse.wheel(0, -350)
+    wait_until(lambda: get_state(page)["camera"]["fov"] < start["fov"] - 2, message="zoom in")
+    closer = assert_finite_camera(get_state(page))
+    page.mouse.wheel(0, 350)
+    wait_until(lambda: get_state(page)["camera"]["fov"] > start["fov"] - 0.5, message="zoom out")
+    wider = assert_finite_camera(get_state(page))
+    for cam in (closer, wider):
+        assert cam["position"] == start["position"]
+        assert cam["yawDeg"] == start["yawDeg"] and cam["pitchDeg"] == start["pitchDeg"]
 
 
 def test_t1_f03_4_nav_home_resets_camera_view(ctx: TestContext) -> None:
@@ -2127,7 +2118,7 @@ def get_tests() -> list[TestCase]:
         # F3
         TestCase("T1_F03_1", 1, ("F3",), "Horizontal desktop mouse drag changes yawDeg", test_t1_f03_1_horizontal_mouse_drag_changes_yaw, "desktop"),
         TestCase("T1_F03_2", 1, ("F3",), "Vertical desktop mouse drag changes pitchDeg", test_t1_f03_2_vertical_mouse_drag_changes_pitch, "desktop"),
-        TestCase("T1_F03_3", 1, ("F3",), "Mouse wheel zoom adjusts camera distance safely", test_t1_f03_3_wheel_zoom_moves_camera_safely, "desktop"),
+        TestCase("T1_F03_3", 1, ("F3",), "Mouse wheel zoom changes field of view in place", test_t1_f03_3_wheel_zoom_keeps_viewpoint, "desktop"),
         TestCase("T1_F03_4", 1, ("F3",), "#nav-home resets camera back to default view", test_t1_f03_4_nav_home_resets_camera_view, "desktop"),
         TestCase("T1_F03_5", 1, ("F3",), "setCameraAngles deterministically updates camera", test_t1_f03_5_set_camera_angles_deterministic, "desktop"),
         # F4
