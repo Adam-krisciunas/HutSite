@@ -684,6 +684,21 @@ def test_t1_f08_5_category_filter_and_bookshelf(ctx: TestContext) -> None:
             else:
                 assert not row.locator("a").count()
 
+        search = shelf.get_by_role("searchbox")
+        search.fill("no such title on this shelf")
+        assert not shelf.locator(".bookshelf-item:visible").count()
+        assert shelf.locator("output").inner_text() == "No matches"
+        search.press("Escape")
+        assert shelf.locator(".bookshelf-item:visible").count() == len(bookshelf)
+        search.fill(bookshelf[0]["title"].upper())
+        assert rows.first.is_visible()
+        search.fill("")
+        with_essays = sum(book.get("writing") in slugs for book in bookshelf)
+        if with_essays:
+            shelf.get_by_label("With essays").check()
+            assert shelf.locator(".bookshelf-item:visible").count() == with_essays
+            assert shelf.locator(".bookshelf-item:visible a").count() == with_essays
+
 
 # ===========================================================================
 # F9 — 3D d20 in Leather Dice Tray / Pouch

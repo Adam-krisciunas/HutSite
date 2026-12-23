@@ -1,4 +1,4 @@
-import { renderBookshelf } from './bookshelf.js';
+import { bindBookshelf, renderBookshelf } from './bookshelf.js';
 import { loadWritingBody } from '../../content/contentLoader.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
 
@@ -103,6 +103,7 @@ export async function renderWritingsPanel(
     `;
 
     attachImageFallbacks(container);
+    bindBookshelf(container);
 
     container.querySelectorAll('[data-writing-category]').forEach((btn) => {
       btn.addEventListener('click', () => {
