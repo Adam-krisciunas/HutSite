@@ -971,6 +971,7 @@ async function bootstrapNightCamp() {
         camera: {
           yawDeg: cam.yawDeg,
           pitchDeg: cam.pitchDeg,
+          fov: cam.fov,
           position: cam.position,
           target: cam.target,
         },

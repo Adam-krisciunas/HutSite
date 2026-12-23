@@ -50,7 +50,6 @@ from contracts import (
     set_document_hidden,
     sweep_uv_away_and_verify_fade,
     toggle_map_uv_trail,
-    vec3_dist,
     wait_panel_closed,
     wait_panel_open,
     wait_raf,
@@ -270,20 +269,13 @@ def test_t2_f03_4_pitch_clamps_at_upper_bound_plus_72(ctx: TestContext) -> None:
 def test_t2_f03_5_excessive_wheel_zoom_clamps_safely(ctx: TestContext) -> None:
     page = ctx.page
     page.mouse.move(640, 360)
-    for _ in range(15):
-        page.mouse.wheel(0, -400)
-    wait_frames(page, 4)
-    cam_in = assert_finite_camera(get_state(page))
-    dist_in = vec3_dist(cam_in["position"], [0.0, 0.0, 0.0])
-
-    for _ in range(20):
-        page.mouse.wheel(0, 400)
-    wait_frames(page, 4)
-    cam_out = assert_finite_camera(get_state(page))
-    dist_out = vec3_dist(cam_out["position"], [0.0, 0.0, 0.0])
-
-    assert 0.5 <= dist_in <= 14.0, f"Zoom-in clipped out of safe clearing radius: dist_in={dist_in:.2f}"
-    assert 0.5 <= dist_out <= 14.0, f"Zoom-out clipped out of safe clearing radius: dist_out={dist_out:.2f}"
+    eye = get_state(page)["camera"]["position"]
+    for delta, limit in ((-400, 34), (400, 56)):
+        for _ in range(15):
+            page.mouse.wheel(0, delta)
+        wait_until(lambda: get_state(page)["camera"]["fov"] == limit, message=f"zoom limit {limit}")
+        cam = assert_finite_camera(get_state(page))
+        assert cam["position"] == eye
     assert_non_blank(capture_canvas_png(page), min_std_lum=2.0, label="T2_F03_5")
 
 
@@ -1811,7 +1803,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T2_F03_2", 2, ("F3",), "Pointer drag >=40px on prop pans camera without opening modal", test_t2_f03_2_drag_over_40px_on_prop_does_not_open_modal, "desktop"),
         TestCase("T2_F03_3", 2, ("F3",), "Vertical pitch clamps safely at lower bound (~ -14°)", test_t2_f03_3_pitch_clamps_at_lower_bound_minus_14, "desktop"),
         TestCase("T2_F03_4", 2, ("F3",), "Vertical pitch clamps safely at upper bound (~ +72°)", test_t2_f03_4_pitch_clamps_at_upper_bound_plus_72, "desktop"),
-        TestCase("T2_F03_5", 2, ("F3",), "Excessive wheel zoom clamps inside safe clearing bounds", test_t2_f03_5_excessive_wheel_zoom_clamps_safely, "desktop"),
+        TestCase("T2_F03_5", 2, ("F3",), "Repeated wheel zoom stops at field of view limits", test_t2_f03_5_excessive_wheel_zoom_clamps_safely, "desktop"),
         # F4
         TestCase("T2_F04_1", 2, ("F4",), "Narrow 375x667 viewport has zero horizontal overflow", test_t2_f04_1_narrow_375x667_zero_horizontal_overflow, "fresh"),
         TestCase("T2_F04_2", 2, ("F4",), "Landscape 844x390 resize preserves canvas & HUD access", test_t2_f04_2_landscape_844x390_resize_intact, "fresh"),
