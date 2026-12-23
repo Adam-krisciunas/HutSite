@@ -1,12 +1,13 @@
 import { conditions } from '../scene/weather.js';
 
 const stations = [
-  ['camp','Open air','Wind and campfire'],
-  ['strings','Switchbacks','Plucked strings · 90.3'],
-  ['drift','High country','Ambient keys · 97.7'],
+  ['camp','Open air','Wind and campfire','6%'],
+  ['strings','Switchbacks','Plucked strings · 90.3','16%'],
+  ['drift','High country','Ambient keys · 97.7','49%'],
+  ['guts','Guts’ Theme','Guitar · 104.7','81%'],
 ];
 
-export function campControls(weather, audio, hud, manager, openShelf) {
+export function campControls(weather, audio, hud, manager, focusProp) {
   const dialog = document.createElement('dialog');
   dialog.className = 'receiver';
   dialog.setAttribute('aria-label', weather ? 'Camp radio and weather' : 'Camp radio');
@@ -17,6 +18,10 @@ export function campControls(weather, audio, hud, manager, openShelf) {
     <div class="radio-dial" aria-hidden="true"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
     <div class="station-list">${stations.map(([id,title,desc]) =>
       `<button data-station="${id}"><b>${title}</b><small>${desc}</small></button>`).join('')}</div>
+    <div class="station-credit" hidden>
+      <span>Music by Susumu Hirasawa</span>
+      <a href="https://open.spotify.com/track/2MLIPfTOCmV0dkEHGz1C8A" target="_blank" rel="noopener noreferrer" aria-label="Listen to Max Backman’s recording on Spotify (new tab)">Max Backman’s recording on Spotify</a>
+    </div>
     <div class="receiver-row"><button data-power></button>
       <label>Music <input type="range" min="0" max="100" value="45" aria-label="Music volume"></label>
     </div>
@@ -26,7 +31,10 @@ export function campControls(weather, audio, hud, manager, openShelf) {
       <div class="receiver-row"><h3>Aurora</h3><div class="fronts" role="group" aria-label="Aurora">${choices('lights',['Auto','On','Off'])}</div></div>
       <p data-hint></p>
     </section>
-    <button data-shelf>Open the bookshelf <span>→</span></button>`;
+    <div class="receiver-links">
+      <button data-guitar>Play guitar</button>
+      <button data-shelf>Open the bookshelf</button>
+    </div>`;
   document.body.append(dialog);
   const el = selector => dialog.querySelector(selector);
   function sync() {
@@ -35,7 +43,8 @@ export function campControls(weather, audio, hud, manager, openShelf) {
     el('[data-current]').textContent = weather?.current ?? '';
     el('[data-hint]').textContent = manager.daylight ? 'The northern lights appear after dark.' :
       'Look north over Baldy. Auto brings the lights out on occasional clear nights.';
-    dialog.style.setProperty('--needle', ['6%','16%','49%'][stations.findIndex(s=>s[0]===audio.station)]);
+    dialog.style.setProperty('--needle', stations.find(s => s[0] === audio.station)[3]);
+    el('.station-credit').hidden = audio.station !== 'guts';
     for (const [name, selected] of [['weather',weather?.mode],['lights',weather?.aurora],['station',audio.station]]) {
       for (const button of dialog.querySelectorAll('[data-'+name+']'))
         button.setAttribute('aria-pressed', String(button.dataset[name] === selected));
@@ -52,6 +61,10 @@ export function campControls(weather, audio, hud, manager, openShelf) {
     dialog.showModal();
   };
   document.querySelector('#camp-radio').onclick = open;
+  el('.station-credit a').onclick = () => {
+    audio.setEnabled(false);
+    sync();
+  };
   dialog.addEventListener('keydown', e => e.stopPropagation());
   dialog.addEventListener('click', e => {
     if (e.target === dialog) {
@@ -63,9 +76,9 @@ export function campControls(weather, audio, hud, manager, openShelf) {
     if (!button) return;
     const d = button.dataset;
     if ('close' in d) return dialog.close();
-    if ('shelf' in d) {
+    if ('shelf' in d || 'guitar' in d) {
       dialog.close();
-      openShelf();
+      focusProp('shelf' in d ? 'bookshelf' : 'guitar');
       return;
     }
     if (d.weather) {

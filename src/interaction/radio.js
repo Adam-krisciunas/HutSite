@@ -1,3 +1,5 @@
+import { createGuitar, eighth } from './gutsTheme.js';
+
 // A slow eight-bar sequence. Schedule against the audio clock so rendering
 // a frame late never changes the tempo. No stream or external music assets.
 const chords = [
@@ -26,7 +28,8 @@ export class Receiver {
     const bus = this.bus = ctx.createGain();
     bus.connect(this.output);
     const drift = station === 'drift';
-    const step = drift ? .92 : .56;
+    const guitar = station === 'guts' ? createGuitar(ctx, bus) : null;
+    const step = guitar ? eighth : drift ? .92 : .56;
     let next = ctx.currentTime + .05;
     let beat = 0;
     const note = (pitch, level, duration, attack) => {
@@ -40,20 +43,23 @@ export class Receiver {
       osc.start(next);
       osc.stop(next + duration + .05);
     };
+    const play = guitar ?? ((beat) => {
+      const chord = chords[Math.floor(beat/8) % chords.length];
+      const i = beat%8;
+      if (drift) {
+        if (i === 0) for (const p of chord.slice(0,4)) note(p, .062, 11, 2.7);
+        if (i === 3 || i === 6) note(chord[i === 3 ? 4 : 5]+12, .03, 5, .7);
+      } else {
+        const tone = chord[[0, 2, 3, 4, 1, 3, 5, 2][i]];
+        note(tone, i%4 ? .115 : .16, 3.3, .018);
+        note(tone+12.02, .026, 1.35, .012);
+        if (beat%16 === 10) note(chord[5]+12, .038, 3.6, .07);
+      }
+    });
     const queue = () => {
       next = Math.max(next, ctx.currentTime);
       while (next < ctx.currentTime + .9) {
-        const chord = chords[Math.floor(beat/8) % chords.length];
-        const i = beat%8;
-        if (drift) {
-          if (i === 0) for (const p of chord.slice(0,4)) note(p, .062, 11, 2.7);
-          if (i === 3 || i === 6) note(chord[i === 3 ? 4 : 5]+12, .03, 5, .7);
-        } else {
-          const tone = chord[[0, 2, 3, 4, 1, 3, 5, 2][i]];
-          note(tone, i%4 ? .115 : .16, 3.3, .018);
-          note(tone+12.02, .026, 1.35, .012);
-          if (beat%16 === 10) note(chord[5]+12, .038, 3.6, .07);
-        }
+        play(beat, next);
         next += step;
         beat++;
       }

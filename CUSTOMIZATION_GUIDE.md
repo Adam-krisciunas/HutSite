@@ -182,9 +182,35 @@ Visitor notes live separately. Vite dev and preview share a local file under `.v
 
 | What to try | Where to change the defaults |
 | --- | --- |
-| **Radio & weather** → choose a station and select **Listen** if muted | [campControls.js](src/ui/campControls.js) holds station names. [audio.js](src/interaction/audio.js) generates the sounds. |
+| **Radio & weather** → choose a station and select **Listen** if muted | [campControls.js](src/ui/campControls.js) holds station names. [audio.js](src/interaction/audio.js) mixes the campsite sounds. [radio.js](src/interaction/radio.js) schedules the music. |
 | Choose Clear, Rain, Mist or Snow. Set **Aurora → On** and look north after dark. | [weather.js](src/scene/weather.js) controls simulated weather and northern lights. `fronts` sets the automatic sequence. |
 | **Star chart → My location now**, or enter coordinates and a UTC time | [astronomy.js](src/scene/astronomy.js) holds `DEFAULT_OBSERVATION`. The initial sky uses a fixed winter observation at Baldy. Update the time for a current snapshot. |
+
+### Play the acoustic guitar
+
+Select the guitar beside the map boulder, press **G**, or open **Menu → Radio & weather → Play guitar**. Pluck the strings with keys **1–6**, tap them or swipe across them. Playing lowers any music until you close the guitar.
+
+- **Match a tune** plays a short pattern. Repeat the notes in order at your own pace. Use **Replay** to hear it again. A missed note lets you retry that step.
+- **Make a tune** remembers 2–8 string choices. Tap **Match mine** to hear them at a steady tempo. Playback starts automatically at eight notes. The pattern stays in memory until you leave the exercise. No microphone is involved.
+
+To change the six challenges, edit `tunes` in [campGuitar.js](src/ui/campGuitar.js). Each row is a sequence of string buttons, numbered 1 for low E through 6 for high E. The guitar and radio share the [plucked string sound](src/interaction/acoustic.js). The [3D guitar](src/scene/campGear.js) sits in the clearing at the coordinates in [props.js](src/scene/props.js).
+
+### Make a loop in Studio
+
+Open the guitar and choose **Studio**. Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
+
+- Each row is a string, from low E at the top to high E at the bottom. Each column lasts half a beat. Tap a square to add or remove a note, or drag across several. Stack notes in one column for a chord.
+- Choose **Open** or a fret from 1 to 12. Tap the pitch at the left to hear it. The fret only affects new notes. To change an existing note, tap it off and back on.
+- Use **+** to add up to four bars total. **Clear bar** becomes **Remove bar** on an empty extra bar. **Undo** reverses the last edit, including a whole drag.
+- Adjust **Tempo** while the loop plays. The browser remembers one pattern and its tempo on this device. **Save WAV** downloads one pass at the selected tempo, ready to repeat in an audio editor.
+
+To change the starting pattern, edit `starter()` in [guitarScore.js](src/interaction/guitarScore.js). For example, `bar[0][0] = 0` plays the low E string open on the first beat. Use `null` for a rest. Existing saved patterns take precedence.
+
+### Guitar station
+
+Select **Guts’ Theme** on the radio to hear the browser play a guitar arrangement of Susumu Hirasawa’s music. The link below the station mutes camp and opens Max Backman’s recording on Spotify.
+
+In [gutsTheme.js](src/interaction/gutsTheme.js), the first row of `picking` starts with `40, 47, 59, 61`. These are note numbers for low E, B, the next B and C♯. Each slot lasts half a beat. Zero leaves space for the strings to ring. The synthesizer creates one short vibration for each pitch and repeats it a little softer each time. Change a number by 12 to move a note by one octave. Retune the station to hear the opening again.
 
 ### Constellations and wildlife
 

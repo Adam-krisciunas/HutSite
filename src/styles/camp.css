@@ -58,6 +58,11 @@
 .receiver b { font-weight:550; }
 .receiver button:hover { background:#ffffff0d; }
 .receiver button[aria-pressed=true] { color:var(--brass); background:#d6bf7320; border-color:#d6bf7345; }
+.station-credit:not([hidden]) {
+  display:grid; gap:3px;
+  margin:5px 11px 0; color:#bbcdca; font-size:12px;
+}
+.station-credit a { color:var(--brass); text-decoration:underline; text-underline-offset:3px; width:fit-content; }
 .receiver-row { margin-top:12px; }
 .receiver [data-power] { background:var(--brass); color:#172427; min-width:84px; font-weight:600; }
 .receiver input { accent-color:var(--brass); width:min(28vw,120px); }
@@ -66,7 +71,8 @@
 .receiver h3 small { font:13px 'DM Sans',sans-serif; }
 .receiver .fronts { display:flex; gap:2px; margin:7px 0; }
 .receiver .fronts button { padding-inline:7px; flex:1; font-size:14px; }
-.receiver [data-shelf] { display:flex; width:100%; justify-content:space-between; align-items:center; color:var(--brass); margin-top:10px; }
+.receiver-links { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.receiver-links button { padding-inline:5px; color:var(--brass); font-size:14px; }
 @media(max-width:600px) {
   .receiver { margin:auto; padding:16px; }
   .receiver .fronts button { padding-inline:3px; font-size:13px; }

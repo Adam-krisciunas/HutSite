@@ -1,5 +1,6 @@
 import { Weather } from './scene/weather.js';
 import { campControls } from './ui/campControls.js';
+import { campGuitar } from './ui/campGuitar.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
@@ -7,6 +8,7 @@ import './styles/modals.css';
 import './styles/themes.css';
 import './styles/field-guide.css';
 import './styles/camp.css';
+import './styles/guitar.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -181,6 +183,7 @@ async function bootstrapNightCamp() {
     : 11;
 
   const audio = new CampAudio();
+  const guitar = campGuitar(audio);
   const sceneManager = new SceneManager(canvasEl, {
     onContextLost: () => {
       hud.setWhisper('WebGL context paused — waiting to restore the clearing…', 'ember');
@@ -641,6 +644,7 @@ async function bootstrapNightCamp() {
     if (typeof propId !== 'string') return false;
     const key = propId.toLowerCase();
 
+    if (key === 'guitar') return guitar.open();
     if (key === 'radio' && controls) {
       controls.open();
       return true;
@@ -746,7 +750,7 @@ async function bootstrapNightCamp() {
     });
 
     weather = new Weather(sceneManager.scene);
-    controls = campControls(weather, audio, hud, sceneManager, () => focusProp('bookshelf'));
+    controls = campControls(weather, audio, hud, sceneManager, focusProp);
     input = new InputController({
       canvas: sceneManager.canvas,
       camera: sceneManager.camera,
@@ -763,7 +767,7 @@ async function bootstrapNightCamp() {
         }
         return list;
       },
-      isModalOpen: () => modal.isOpen() || controls.dialog.open,
+      isModalOpen: () => modal.isOpen() || controls.dialog.open || guitar.dialog.open,
       getActivePanel: () => activePanel,
       isUvActive: () => Boolean(uvSystem && uvSystem.isActive()),
       onHoverChange: (info) => {
@@ -868,7 +872,7 @@ async function bootstrapNightCamp() {
       }
     });
   } else {
-    controls = campControls(null, audio, hud, sceneManager, () => focusProp('bookshelf'));
+    controls = campControls(null, audio, hud, sceneManager, focusProp);
     const radio = document.querySelector('#camp-radio');
     radio.textContent = 'Camp radio';
     document.querySelector('.fallback-actions').append(radio);
@@ -1010,7 +1014,7 @@ async function bootstrapNightCamp() {
         return { x: 0, y: 0, visible: false };
       }
       const key = String(propId || '').toLowerCase();
-      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire', 'pug', 'radio', 'bookshelf']);
+      const validProps = new Set(['tent', 'journal', 'flashlight', 'dice', 'map', 'campfire', 'pug', 'radio', 'bookshelf', 'guitar']);
       if (!validProps.has(key) || (daylight && key === 'flashlight')) {
         return { x: 0, y: 0, visible: false };
       }

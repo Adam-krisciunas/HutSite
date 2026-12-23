@@ -168,7 +168,7 @@ export class HudController {
     this.btnUv.hidden = day;
     this.mobileDock.querySelector('[data-dock-action="uv"]').hidden = day;
     document.getElementById('sky-labels').hidden = day;
-    this.canvas.setAttribute('aria-label', `Interactive 3D ${day ? 'daytime' : 'night'} campfire clearing. Drag to look around and click props to inspect. Press P to meet the camp pug.`);
+    this.canvas.setAttribute('aria-label', `Interactive 3D ${day ? 'daytime' : 'night'} campfire clearing. Drag to look around and click props to inspect. Press P to meet the camp pug or G to play guitar.`);
   }
 
   setUvActive(active, isTouch = false) {
