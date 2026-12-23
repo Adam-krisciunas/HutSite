@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Raycaster, Scene, Vector3 } from 'three';
+import { PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three';
 import { EasterEggsSystem } from '../src/scene/easterEggs.js';
 import { CampEnvironment } from '../src/scene/environment.js';
 import { initialSeason, seasonFor, seasons } from '../src/scene/seasons.js';
@@ -88,4 +88,41 @@ test('new seasonal vegetation leaves the woodland discoveries in view from camp'
   }
   camp.dispose();
   system.dispose();
+});
+
+test('a narrow camera skips offscreen plants and restores them after a turn or season change', () => {
+  const camp = new CampEnvironment(new Scene(), null, [], 'Spring');
+  const camera = new PerspectiveCamera(52, 390/844, .1, 100);
+  camera.position.set(0, 2.25, 6.75);
+  camera.zoom = .56;
+  camera.updateProjectionMatrix();
+  const {crowns, flowers} = camp.details;
+  const fullCount = crowns.count;
+  function look(z) {
+    camera.lookAt(0, 1, z);
+    camera.updateMatrixWorld();
+    camp.update(.016, 0, 'auto', {wind:0}, camera);
+    return [crowns, flowers].map(mesh => ({
+      transforms: mesh.instanceMatrix.array.slice(0, mesh.count*16),
+      colors: mesh.instanceColor.array.slice(0, mesh.count*3),
+    }));
+  }
+  const front = look(0);
+  assert.ok(crowns.count > 0 && crowns.count < fullCount/2);
+  assert.ok(flowers.count > 0);
+  const version = crowns.instanceMatrix.version;
+  look(0);
+  assert.equal(crowns.instanceMatrix.version, version);
+  const back = look(15);
+  assert.ok(crowns.count > 0);
+  assert.notDeepEqual(back[0].transforms, front[0].transforms);
+  assert.deepEqual(look(0), front);
+  camp.setSeason('Winter');
+  look(0);
+  assert.equal(crowns.visible, false);
+  camp.setSeason('Summer');
+  assert.notDeepEqual(look(0)[0].colors, front[0].colors);
+  camp.setSeason('Spring');
+  assert.deepEqual(look(0), front);
+  camp.dispose();
 });

@@ -1,3 +1,4 @@
+import { VisibleInstances } from './visibleInstances.js';
 import * as THREE from 'three';
 
 // A single instanced draw for each kind of detail. The same trees, flower
@@ -141,6 +142,7 @@ export class SeasonalDetails {
       }
     }
     this.flowerCount = count;
+    this.flowers.count = count;
     this.litter = batch('fallen-leaves',triangles([
       0,0,-.092, -.046,.006,.01, 0,.013,.083, 0,0,-.092, 0,.013,.083, .046,.009,.01,
     ]),720);
@@ -161,11 +163,16 @@ export class SeasonalDetails {
       return [Math.cos(a)*r,Math.sin(a)*r,random()*6,random()*.4+.43];
     });
     this.leaf = obj;
+    this.view = new THREE.Matrix4();
+    this.previousView = new THREE.Matrix4();
+    this.frustum = new THREE.Frustum();
+    this.staticBatches = [stems, this.litter, this.crowns, this.flowers].map(mesh => new VisibleInstances(mesh));
   }
 
   setSeason(season) {
     this.litter.visible = season === 'Autumn';
     this.drift.visible = false;
+    this.crowns.count = this.crowns.instanceMatrix.count;
     this.crowns.visible = season !== 'Winter';
     this.flowers.visible = !!blooms[season];
     this.flowers.count = season === 'Summer' ? Math.floor(this.flowerCount*.58) : this.flowerCount;
@@ -177,10 +184,21 @@ export class SeasonalDetails {
         mesh.setColorAt(i,color.setHex(tint).multiplyScalar(.82+.23*Math.sin(i*13.4)));
       }
       mesh.instanceColor.needsUpdate = true;
+      this.staticBatches.find(batch => batch.mesh === mesh).refresh();
     }
+    this.viewDirty = true;
   }
 
-  update(time, wind, eco) {
+  update(time, wind, eco, camera) {
+    if (camera) {
+      this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (this.viewDirty || !this.previousView.equals(this.view)) {
+        this.frustum.setFromProjectionMatrix(this.view);
+        for (const batch of this.staticBatches) batch.update(this.frustum);
+        this.previousView.copy(this.view);
+        this.viewDirty = false;
+      }
+    }
     this.drift.visible = this.litter.visible && wind > 0;
     if (!this.drift.visible) return;
     const mesh = this.drift, obj = this.leaf;

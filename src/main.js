@@ -726,7 +726,8 @@ async function bootstrapNightCamp() {
   // Build 3D scene if WebGL is available, otherwise show accessible 2D overview fallback
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
-    textures = createCampTextures();
+    const compact = window.matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 768;
+    textures = createCampTextures({ compact });
     const season = seasonFor(seasonMode);
     environment = new CampEnvironment(sceneManager.scene, textures, content.secrets?.woodsSecrets, season);
     campfire = new CampfireSystem(sceneManager.scene, textures, renderOpts);
@@ -857,7 +858,7 @@ async function bootstrapNightCamp() {
       hud.setHeading(cameraRig.yaw);
       weather.update(dt, reduced, daylight, sky, sceneManager);
       audio.updateWeather(weather);
-      environment.update(dt, elapsed, sceneManager.getQuality(), weather);
+      environment.update(dt, elapsed, sceneManager.getQuality(), weather, camera);
       campfire.update(dt, elapsed, weather.wind);
       sceneManager.updateFireAtmosphere(campfire.getState(), dt);
       props.update(dt, elapsed, reduced);

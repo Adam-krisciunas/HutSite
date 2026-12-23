@@ -15,13 +15,14 @@ function createRng(seed) {
   };
 }
 
-function makeCanvas(width, height) {
+function makeCanvas(width, height, scale = 1) {
   if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      if (scale !== 1) ctx.scale(scale, scale);
       return { canvas, ctx, isDom: true };
     }
   }
@@ -65,18 +66,14 @@ function finalizeTexture(canvasObj, options = {}) {
 function buildGroundTextures() {
   const size = 512;
   const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
   const rng = createRng(104729);
 
-  if (col.isDom && bump.isDom) {
+  if (col.isDom) {
     const ctx = col.ctx;
-    const bctx = bump.ctx;
 
     // Base rich dark pine-forest loam
     ctx.fillStyle = '#585039';
     ctx.fillRect(0, 0, size, size);
-    bctx.fillStyle = '#606060';
-    bctx.fillRect(0, 0, size, size);
 
     // Broad organic moss and dirt mottling (tiled across edges)
     for (let i = 0; i < 160; i++) {
@@ -100,22 +97,12 @@ function buildGroundTextures() {
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
           ctx.fill();
-
-          const bVal = isMoss ? 155 : 90;
-          const bGrad = bctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
-          bGrad.addColorStop(0, `rgba(${bVal}, ${bVal}, ${bVal}, 0.25)`);
-          bGrad.addColorStop(1, `rgba(${bVal}, ${bVal}, ${bVal}, 0)`);
-          bctx.fillStyle = bGrad;
-          bctx.beginPath();
-          bctx.arc(cx, cy, r, 0, Math.PI * 2);
-          bctx.fill();
         }
       }
     }
 
     // Scattered fallen pine needles
     ctx.lineCap = 'round';
-    bctx.lineCap = 'round';
     for (let i = 0; i < 950; i++) {
       const x = rng() * size;
       const y = rng() * size;
@@ -133,12 +120,7 @@ function buildGroundTextures() {
       ctx.lineTo(x + dx, y + dy);
       ctx.stroke();
 
-      bctx.strokeStyle = `rgba(195, 195, 195, ${0.25 + rng() * 0.3})`;
-      bctx.lineWidth = 1.0;
-      bctx.beginPath();
-      bctx.moveTo(x, y);
-      bctx.lineTo(x + dx, y + dy);
-      bctx.stroke();
+      rng(); // Preserve the original needle pattern.
     }
 
     // Small humus grit & forest pebbles
@@ -151,11 +133,6 @@ function buildGroundTextures() {
       ctx.beginPath();
       ctx.arc(x, y, rad, 0, Math.PI * 2);
       ctx.fill();
-
-      bctx.fillStyle = 'rgba(220, 220, 220, 0.45)';
-      bctx.beginPath();
-      bctx.arc(x, y, rad, 0, Math.PI * 2);
-      bctx.fill();
     }
   }
 
@@ -166,23 +143,16 @@ function buildGroundTextures() {
       wrap: THREE.RepeatWrapping,
       fallbackColor: [30, 38, 28, 255],
     }),
-    groundBump: finalizeTexture(bump, {
-      repeatX: 10,
-      repeatY: 10,
-      wrap: THREE.RepeatWrapping,
-      colorSpace: THREE.NoColorSpace,
-      fallbackColor: [128, 128, 128, 255],
-    }),
   };
 }
 
 /**
  * Cedar bark: longitudinal fibrous ridges, deep crevices, occasional mossy streaks.
  */
-function buildBarkTextures() {
+function buildBarkTextures(scale) {
   const size = 512;
-  const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
+  const col = makeCanvas(size, size, scale);
+  const bump = makeCanvas(size, size, scale);
   const rng = createRng(203941);
 
   if (col.isDom && bump.isDom) {
@@ -259,10 +229,10 @@ function buildBarkTextures() {
 /**
  * Cut cedar wood grain (stump top & log ends): concentric growth rings & radial checks.
  */
-function buildWoodRingTextures() {
+function buildWoodRingTextures(scale) {
   const size = 512;
-  const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
+  const col = makeCanvas(size, size, scale);
+  const bump = makeCanvas(size, size, scale);
   const rng = createRng(331817);
 
   if (col.isDom && bump.isDom) {
@@ -345,10 +315,10 @@ function buildWoodRingTextures() {
 /**
  * Weathered canvas tent cloth: warm olive-khaki heavy duck weave with seam lines.
  */
-function buildCanvasTextures() {
+function buildCanvasTextures(scale) {
   const size = 512;
-  const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
+  const col = makeCanvas(size, size, scale);
+  const bump = makeCanvas(size, size, scale);
   const rng = createRng(418273);
 
   if (col.isDom && bump.isDom) {
@@ -431,10 +401,10 @@ function buildCanvasTextures() {
 /**
  * Stitched dark-brown oiled leather (journal cover, dice tray, pouch accents).
  */
-function buildLeatherTextures() {
+function buildLeatherTextures(scale) {
   const size = 512;
-  const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
+  const col = makeCanvas(size, size, scale);
+  const bump = makeCanvas(size, size, scale);
   const rng = createRng(529103);
 
   if (col.isDom && bump.isDom) {
@@ -514,10 +484,10 @@ function buildLeatherTextures() {
 /**
  * Aged cream parchment journal pages.
  */
-function buildParchmentTextures() {
+function buildParchmentTextures(scale) {
   const size = 512;
-  const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
+  const col = makeCanvas(size, size, scale);
+  const bump = makeCanvas(size, size, scale);
   const rng = createRng(613421);
 
   if (col.isDom && bump.isDom) {
@@ -567,12 +537,12 @@ function buildParchmentTextures() {
 /**
  * Topographical contour parchment map + subtle crease bump + matching UV-ink secret trail overlay.
  */
-function buildTopoMapTextures() {
+function buildTopoMapTextures(scale) {
   const w = 1024;
   const h = 768;
-  const col = makeCanvas(w, h);
-  const bump = makeCanvas(w, h);
-  const uv = makeCanvas(w, h);
+  const col = makeCanvas(w, h, scale);
+  const bump = makeCanvas(w, h, scale);
+  const uv = makeCanvas(w, h, scale);
   const rng = createRng(742087);
 
   if (col.isDom && bump.isDom && uv.isDom) {
@@ -872,10 +842,10 @@ function buildUvMarkTexture() {
 /**
  * River stone / mossy granite boulder texture.
  */
-function buildStoneTextures() {
+function buildStoneTextures(scale) {
   const size = 512;
-  const col = makeCanvas(size, size);
-  const bump = makeCanvas(size, size);
+  const col = makeCanvas(size, size, scale);
+  const bump = makeCanvas(size, size, scale);
   const rng = createRng(824911);
 
   if (col.isDom && bump.isDom) {
@@ -1136,7 +1106,7 @@ function drawD20Cell(ctx, bctx, num, x0, y0, cellW, cellH, rng) {
  * Builds the 5x4 D20 atlas texture (single draw call for all 20 faces) plus
  * individual numbered face textures (1..20) for direct inspection or UI reuse.
  */
-function buildD20Textures() {
+function buildD20Textures(scale) {
   const cols = 5;
   const rows = 4;
   const cellW = 204;
@@ -1144,8 +1114,8 @@ function buildD20Textures() {
   const atlasW = cols * cellW;
   const atlasH = rows * cellH;
 
-  const atlasCol = makeCanvas(atlasW, atlasH);
-  const atlasBump = makeCanvas(atlasW, atlasH);
+  const atlasCol = makeCanvas(atlasW, atlasH, scale);
+  const atlasBump = makeCanvas(atlasW, atlasH, scale);
   const rng = createRng(991733);
 
   const d20FaceTextures = [];
@@ -1265,27 +1235,29 @@ function buildTrayFelt() {
   return finalizeTexture(surface, { fallbackColor: [30, 67, 57, 255] });
 }
 
-export function createCampTextures() {
+export function createCampTextures({ compact = false } = {}) {
+  // Draw in design coordinates so small screens can use a quarter of the
+  // backing pixels. Preserve fine alpha cutouts and the close-up ground map.
+  const scale = compact ? .5 : 1;
   const firSpray = buildFoliageTexture(false);
   const fernLeaf = buildFoliageTexture(true);
   const ground = buildGroundTextures();
-  const bark = buildBarkTextures();
-  const woodRing = buildWoodRingTextures();
-  const canvasCloth = buildCanvasTextures();
-  const leather = buildLeatherTextures();
-  const parchment = buildParchmentTextures();
-  const topo = buildTopoMapTextures();
-  const stone = buildStoneTextures();
+  const bark = buildBarkTextures(scale);
+  const woodRing = buildWoodRingTextures(scale);
+  const canvasCloth = buildCanvasTextures(scale);
+  const leather = buildLeatherTextures(scale);
+  const parchment = buildParchmentTextures(scale);
+  const topo = buildTopoMapTextures(scale);
+  const stone = buildStoneTextures(scale);
   const uvMarkInk = buildUvMarkTexture();
   const glowSprite = buildGlowSprite();
   const compassDialMap = buildCompassDialTexture();
-  const d20 = buildD20Textures();
+  const d20 = buildD20Textures(scale);
   const trayFelt = buildTrayFelt();
 
   const allTextures = [
     firSpray, fernLeaf, trayFelt,
     ground.groundMap,
-    ground.groundBump,
     bark.barkMap,
     bark.barkBump,
     woodRing.woodRingMap,

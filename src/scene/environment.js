@@ -952,10 +952,10 @@ export class CampEnvironment {
     this._track(mat);
   }
 
-  update(dt, elapsed, quality = 'auto', weather) {
+  update(dt, elapsed, quality = 'auto', weather, camera) {
     const { wind = 0, rain = 0, snow = 0, mist = 0 } = weather ?? {};
     this._distanceHaze.value = .66 * rain + .75 * snow + .89 * mist;
-    this.details.update(elapsed, wind, quality === 'eco');
+    this.details.update(elapsed, wind, quality === 'eco', camera);
     if (this.season === 'Winter') {
       this._snowCover.value = THREE.MathUtils.clamp(this._snowCover.value + dt*(.027*snow-.018*rain), .6, 1);
     }
