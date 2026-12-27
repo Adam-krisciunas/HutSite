@@ -1694,6 +1694,14 @@ def test_t1_f19_13_guitar_studio(ctx: TestContext) -> None:
         studio.locator("[data-loop]").tap()
         studio.locator("span.current").wait_for()
         assert studio.locator("[data-export]").is_enabled()
+        voice = page.get_by_role("combobox", name="Studio instrument")
+        assert voice.input_value() == "guitar"
+        for sound, pitch in (("bass", "F♯1"), ("box", "F♯3"), ("marimba", "F♯2"), ("piano", "F♯2")):
+            voice.select_option(sound)
+            assert studio.locator('[data-cell="0"]').inner_text() == pitch
+            assert studio.locator("[data-loop]").get_attribute("aria-pressed") == "true"
+        assert studio.locator("[data-cell][aria-pressed=true]").count() == 2
+        assert studio.get_by_role("combobox", name="Shift in semitones").input_value() == "2"
         page.tap("#strings-tab")
         assert studio.locator(".current").count() == 0
         page.tap("#studio-tab")
@@ -1702,6 +1710,7 @@ def test_t1_f19_13_guitar_studio(ctx: TestContext) -> None:
         bpm = int(studio.locator("output").inner_text())
         with page.expect_download() as download:
             studio.locator("[data-export]").tap()
+        assert download.value.suggested_filename == "camp-electric-piano.wav"
         with wave.open(str(download.value.path()), "rb") as wav:
             assert wav.getnchannels() == 2 and wav.getsampwidth() == 2
             assert wav.getnframes() == round(240 * wav.getframerate() / bpm)

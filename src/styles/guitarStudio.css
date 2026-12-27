@@ -131,3 +131,11 @@
   #studio-panel .studio-transport,.studio-tools { gap:4px; }
   #studio-panel .studio-bottom button { min-height:30px; }
 }
+
+.guitar [data-voice] {
+  appearance:auto; color:#ffe4bf; background:#122929; cursor:pointer;
+  font:500 clamp(19px,4vw,23px)/1.2 Newsreader,Georgia,serif;
+  max-width:calc(100% - 54px); min-width:0; min-height:42px;
+  border:1px solid #f4c28870; border-radius:12px; padding:6px 10px 3px;
+}
+.guitar [data-voice] option { font:16px 'DM Sans',sans-serif; }

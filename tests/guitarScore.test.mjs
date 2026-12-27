@@ -20,6 +20,17 @@ test('saved patterns have complete, independent columns and playable frets', () 
   }
 });
 
+test('old patterns and all Studio instruments load, unknown selections are rejected', () => {
+  const score = starter();
+  assert.ok(validScore(score));
+  for (const voice of ['guitar', 'piano', 'marimba', 'bass', 'box']) {
+    assert.ok(validScore({...score, voice}));
+  }
+  for (const voice of ['other', 'constructor', '__proto__', null, ['box']]) {
+    assert.equal(validScore({...score, voice}), false);
+  }
+});
+
 test('a chord sounds open and fretted strings together, skipping rests', () => {
   const notes = [];
   playColumn([0, 2, null, null, 1, 12], 1.25, (...note) => notes.push(note));

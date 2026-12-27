@@ -206,12 +206,14 @@ To change the six challenges, edit `tunes` in [campGuitar.js](src/ui/campGuitar.
 
 ### Make a loop in Studio
 
-Open the guitar and choose **Studio**. Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
+Open the guitar and choose **Studio**. Use the instrument menu at the top left to switch the whole loop between acoustic guitar, electric piano, marimba, plucked bass and music box. You can switch while playing. Bass sounds one octave lower and music box one octave higher. The grid shows the pitches you hear.
+
+Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
 
 - Each row is a string, from low E at the top to high E at the bottom. Each column lasts half a beat. Tap a square to add or remove a note, or drag across several. Stack notes in one column for a chord.
-- Choose **Open** or a fret from 1 to 12. Tap the pitch at the left to hear it. The fret only affects new notes. To change an existing note, tap it off and back on.
+- Choose **Open** or a fret from 1 to 12. Tap the pitch at the left to hear it. On other instruments, **Shift** raises the pitch by the selected number of semitones. This only affects new notes. To change an existing note, tap it off and back on.
 - Use **+** to add up to four bars total. **Clear bar** becomes **Remove bar** on an empty extra bar. **Undo** reverses the last edit, including a whole drag.
-- Adjust **Tempo** while the loop plays. The browser remembers one pattern and its tempo on this device. **Save WAV** downloads one pass at the selected tempo, ready to repeat in an audio editor.
+- Adjust **Tempo** while the loop plays. The browser remembers one pattern, its instrument and its tempo on this device. **Save WAV** downloads one pass at the selected tempo, ready to repeat in an audio editor.
 
 To change the starting pattern, edit `starter()` in [guitarScore.js](src/interaction/guitarScore.js). For example, `bar[0][0] = 0` plays the low E string open on the first beat. Use `null` for a rest. Existing saved patterns take precedence.
 

@@ -19,6 +19,7 @@ export function campGuitar(audio) {
   dialog.innerHTML = `
     <header>
       <h2 id="guitar-title">Acoustic guitar</h2>
+      <select data-voice aria-label="Studio instrument" hidden></select>
       <div role="tablist" aria-label="Guitar mode">
         <button role="tab" id="strings-tab" aria-controls="strings-panel" aria-selected="true">Play</button>
         <button role="tab" id="studio-tab" aria-controls="studio-panel" aria-selected="false" tabindex="-1">Studio</button>
@@ -48,6 +49,8 @@ export function campGuitar(audio) {
 
   const tabs = [...dialog.querySelectorAll('[role=tab]')];
   const panels = [...dialog.querySelectorAll('[role=tabpanel]')];
+  const voice = dialog.querySelector('[data-voice]');
+  const title = dialog.querySelector('h2');
   let studio;
   const board = dialog.querySelector('.soundboard');
   const strings = [...board.querySelectorAll('button')];
@@ -213,7 +216,7 @@ export function campGuitar(audio) {
     if (!panels[index].hidden) return;
     if (index === 1) {
       releaseStrings();
-      studio ??= guitarStudio(panels[1], audio);
+      studio ??= guitarStudio(panels[1], audio, voice);
     } else {
       studio.stop();
       if (mode === 'listen') listen();
@@ -223,6 +226,9 @@ export function campGuitar(audio) {
       tab.tabIndex = i === index ? 0 : -1;
       panels[i].hidden = i !== index;
     });
+    title.hidden = index === 1;
+    voice.hidden = index === 0;
+    title.textContent = index ? 'Camp studio' : 'Acoustic guitar';
     dialog.classList.toggle('in-studio', index === 1);
     tabs[index].focus({ preventScroll:true });
   }

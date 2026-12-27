@@ -1,4 +1,4 @@
-import { createStrings } from './acoustic.js';
+import { createPlayer, voices } from './studioVoices.js';
 
 export const tuning = [40, 45, 50, 55, 59, 64];
 export const steps = 8;
@@ -27,7 +27,8 @@ export function starter() {
 
 export function validScore(score) {
   const { bpm, bars } = score ?? {};
-  return Number.isInteger(bpm) && bpm >= 50 && bpm <= 160 &&
+  return (score?.voice === undefined || (typeof score.voice === 'string' && Object.hasOwn(voices, score.voice))) &&
+    Number.isInteger(bpm) && bpm >= 50 && bpm <= 160 &&
     Array.isArray(bars) && bars.length > 0 && bars.length <= maxBars &&
     bars.every(bar => Array.isArray(bar) && bar.length === steps &&
       bar.every(column => Array.isArray(column) && column.length === tuning.length &&
@@ -76,7 +77,7 @@ export async function renderTake(score) {
   const frames = Math.round(columns.length * interval * rate);
   const lead = 5 * rate;
   const ctx = new OfflineAudioContext(2, lead + frames, rate);
-  const pick = createStrings(ctx, ctx.destination);
+  const pick = createPlayer(ctx, ctx.destination, score);
   for (let i = -Math.floor(lead * columns.length / frames); i < columns.length; i++) {
     const index = ((i % columns.length) + columns.length) % columns.length;
     const frame = lead + Math.round(i * frames / columns.length);

@@ -1,4 +1,4 @@
-import { createStrings } from './acoustic.js';
+import { createPlayer } from './studioVoices.js';
 import { Receiver } from './radio.js';
 /**
  * Procedural Web Audio Campfire & Pine Wind Soundscape + Foley.
@@ -221,13 +221,13 @@ export class CampAudio {
 
   // A deliberate pluck works even with the campsite muted. Keep it on a
   // separate bus so closing the guitar restores the listener's exact mix.
-  openGuitar() {
+  openGuitar(score) {
     if (!this._initContext()) return null;
     const ctx = this._ctx;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const bus = ctx.createGain();
     bus.connect(ctx.destination);
-    const pick = createStrings(ctx, bus);
+    const pick = createPlayer(ctx, bus, score);
     this.receiver.setVolume(this.volume * .08);
     return {
       get now() { return ctx.currentTime; },
