@@ -18,6 +18,10 @@
   padding:12px 9px 9px; background:linear-gradient(#6a4431,#2a1a15 20%,#473026);
   box-shadow:0 8px 18px #030d114d,inset 0 2px #b89b674f;
 }
+.piano-sky {
+  display:block; width:100%; height:clamp(72px,13dvh,108px); border-radius:4px 4px 0 0;
+  margin-bottom:4px; pointer-events:none;
+}
 .piano-keys {
   height:clamp(175px,31dvh,240px); position:relative; display:flex; background:#130f0d;
   touch-action:none; user-select:none; -webkit-user-select:none; border-top:4px solid #933e31;
@@ -65,7 +69,14 @@
     margin:0 6px 0 auto; order:0; width:auto;
   }
   .guitar.in-piano [role=tab],.guitar.in-studio [role=tab] { padding-inline:8px; }
-  #piano-panel { padding:2px 12px 3px; }
+  #piano-panel { position:relative; padding:2px 12px 3px; }
+  .piano-readout { position:absolute; top:9px; left:188px; right:113px; justify-content:center; }
+  .piano-readout [data-notes] { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .piano-hint { display:none; }
   .piano-case { margin-block:6px; padding-block:7px; }
-  .piano-keys { height:clamp(120px,100dvh - 155px,230px); }
+  .piano-sky { height:clamp(44px,16dvh,76px); }
+  .piano-keys { height:clamp(120px,84dvh - 136px,230px); }
+}
+@media (max-height:365px) and (orientation:landscape) {
+  .piano-sky { height:44px; }
 }

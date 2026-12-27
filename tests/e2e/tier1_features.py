@@ -1727,14 +1727,21 @@ def test_t1_f19_15_grand_piano(ctx: TestContext) -> None:
         keys = page.locator(".piano-keys")
         pedal = page.locator("[data-pedal]")
         assert keys.locator("button").count() == 13
+        sky = page.locator(".piano-sky")
+        page.wait_for_function("document.querySelector('.piano-sky').width > 0")
+        resting = sky.evaluate("canvas => canvas.toDataURL()")
         for key in "qet":
             page.keyboard.down(key)
         assert keys.locator(".pressed").count() == 3
         assert page.locator("[data-notes]").inner_text() == "C4 · E4 · G4"
+        lit = sky.evaluate("canvas => canvas.toDataURL()")
+        assert lit != resting, "The piano sky should respond to the chord"
         page.keyboard.down("Space")
+        assert sky.evaluate("canvas => canvas.toDataURL()") == lit, "Reduced motion should keep the sky still"
         for key in "qet":
             page.keyboard.up(key)
         assert keys.locator(".pressed").count() == 0
+        assert sky.evaluate("canvas => canvas.toDataURL()") == resting
         assert pedal.get_attribute("aria-pressed") == "true"
         page.keyboard.up("Space")
         assert pedal.get_attribute("aria-pressed") == "false"

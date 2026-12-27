@@ -1,3 +1,4 @@
+import { pianoSky } from './pianoSky.js';
 import { noteName } from '../interaction/guitarScore.js';
 
 const shortcutId = e => /^(Key[A-Z]|Digit[0-9])$/.test(e.code) ? e.code.slice(-1) : e.key.toUpperCase();
@@ -14,12 +15,14 @@ export function piano(panel, audio) {
       <button data-pedal aria-pressed="false" title="Hold Space to sustain">Sustain</button>
     </div>
     <div class="piano-case">
+      <canvas class="piano-sky" width="0" height="0" aria-hidden="true"></canvas>
       <div class="piano-keys" role="group" aria-label="Piano keys"></div>
     </div>
     <div class="piano-readout">
       <span data-notes aria-live="polite"></span>
       <span class="piano-hint">Hold Space to sustain</span>
     </div>`;
+  const sky = pianoSky(panel.querySelector('.piano-sky'));
   const board = panel.querySelector('.piano-keys');
   const range = panel.querySelector('[data-range]');
   const pedal = panel.querySelector('[data-pedal]');
@@ -28,7 +31,7 @@ export function piano(panel, audio) {
   const notes = panel.querySelector('[data-notes]');
   const narrow = matchMedia('(max-width: 530px)');
   const held = new Map(), ringing = new Map(), bindings = new Map();
-  let instrument, latched = false, space = false, middle = 60;
+  let instrument, whites, latched = false, space = false, middle = 60;
 
   function updateNotes() {
     notes.textContent = [...new Set(held.values())].map(key => key.getAttribute('aria-label')).join('  ·  ');
@@ -40,6 +43,7 @@ export function piano(panel, audio) {
     held.delete(id);
     if ([...held.values()].includes(key)) return;
     key.classList.remove('pressed');
+    sky?.release(key);
     if (!latched && !space) {
       ringing.get(key)?.();
       ringing.delete(key);
@@ -60,6 +64,7 @@ export function piano(panel, audio) {
     held.set(id, key);
     key.classList.add('pressed');
     ringing.set(key, instrument.play(pitch, undefined, pitch, velocity));
+    sky?.strike(key, Number(key.dataset.center) / whites);
     updateNotes();
   }
 
@@ -76,6 +81,7 @@ export function piano(panel, audio) {
   }
 
   function reset() {
+    sky?.reset();
     latched = space = false;
     for (const id of held.keys()) lift(id);
     sustain();
@@ -93,7 +99,7 @@ export function piano(panel, audio) {
     higher.disabled = last === 108;
     range.textContent = noteName(first) + ' – ' + noteName(last);
     board.replaceChildren();
-    let whites = 0;
+    whites = 0;
     for (let pitch = first; pitch <= last; pitch++) {
       const key = document.createElement('button');
       const label = noteName(pitch);
@@ -102,6 +108,7 @@ export function piano(panel, audio) {
       key.dataset.pitch = pitch;
       key.setAttribute('aria-label', label);
       key.className = black ? 'ebony' : 'ivory';
+      key.dataset.center = black ? whites : whites + .5;
       if (black) key.style.setProperty('--edge', whites);
       else whites++;
       if (shortcut) {
