@@ -831,6 +831,9 @@ def test_t2_f10_3_map_hash_deep_link_on_fresh_load(ctx: TestContext) -> None:
     projects = load_dist_json(ctx.dist_dir, "content/projects.json")
     with ctx.fresh_context(url_hash="#map") as (page, _tracker):
         wait_panel_open(page, expected_panel="map", timeout=5.0)
+        page.locator("[data-us-atlas-stage]").wait_for()
+        page.locator("[data-map-view=topo]").click()
+        page.locator("[data-topo-stage]").wait_for()
         assert projects["mapTitle"].lower() in page.locator(DOM["panel_body"]).inner_text().lower()
 
 
@@ -841,8 +844,9 @@ def test_t2_f10_4_map_mobile_390x844_zero_overflow(ctx: TestContext) -> None:
         if page.locator(DOM["nav_map"]).is_visible():
             page.locator(DOM["nav_map"]).click()
         else:
-            click_mobile_dock_target(page, ["map"])
+            page.locator("[data-dock-action=map]").tap()
         wait_panel_open(page, expected_panel="map", timeout=4.5)
+        page.locator("[data-map-view=topo]").tap()
         click_map_pin(page, pin)
         ov = page.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
         assert ov["sw"] <= ov["iw"] + 1, f"Topo Map overflowed mobile 390px viewport: {ov}"
@@ -1358,8 +1362,11 @@ def test_t2_f18_3_webglcontextlost_handled_gracefully(ctx: TestContext) -> None:
             }"""
         )
         time.sleep(0.3)
-        page.locator(DOM["nav_writings"]).click()
+        page.locator(DOM["nav_journal"]).click()
+        wait_panel_open(page, expected_panel="journal", timeout=4.5)
+        page.locator(".journal-toc-row").first.click()
         wait_panel_open(page, expected_panel="writings", timeout=4.5)
+        page.locator(".writing-article").wait_for()
 
 
 def test_t2_f18_4_quality_persists_across_panels(ctx: TestContext) -> None:

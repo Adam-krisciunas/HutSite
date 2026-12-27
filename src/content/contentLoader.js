@@ -78,7 +78,7 @@ async function fetchJsonWithFallback(url, fallbackValue, validator) {
   }
 
   try {
-    const res = await fetch(url, { cache: 'no-cache' });
+    const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout?.(8000) });
     if (!res.ok) {
       return cloneData(fallbackValue);
     }
@@ -99,12 +99,19 @@ async function fetchJsonWithFallback(url, fallbackValue, validator) {
 }
 
 /**
- * Fetch all site JSON content files in parallel with per-section fallback to FALLBACK_DATA.
+ * Use the deployed snapshot or fetch live JSON in development and for custom base URLs.
  * @param {string} [baseUrl]
  * @returns {Promise<{ site: object, resume: object, projects: object, hikes: object, dice: object, secrets: object, writingsIndex: object }>}
  */
 export async function loadSiteContent(baseUrl = './content') {
   const base = String(baseUrl || './content').replace(/\/+$/, '');
+
+  // Deployments already include this exact snapshot. Keep live JSON loading
+  // for development and callers that specify a separate content directory.
+  if (import.meta.env.PROD && base === './content') {
+    const { site, resume, projects, hikes, dice, secrets, writingsIndex } = FALLBACK_DATA;
+    return cloneData({ site, resume, projects, hikes, dice, secrets, writingsIndex });
+  }
 
   const [site, resume, projects, hikes, dice, secrets, writingsIndex] = await Promise.all([
     fetchJsonWithFallback(
@@ -172,7 +179,7 @@ export async function loadWritingBody(slug, baseUrl = './content') {
 
   if (typeof fetch === 'function') {
     try {
-      const res = await fetch(`${base}/writings/${slug}.md`, { cache: 'no-cache' });
+      const res = await fetch(`${base}/writings/${slug}.md`, { cache: 'no-cache', signal: AbortSignal.timeout?.(8000) });
       if (res.ok) {
         const contentType = (res.headers?.get?.('content-type') || '').toLowerCase();
         const text = await res.text();

@@ -10,6 +10,13 @@
       "/api/*"
     ]
   },
+  "ratelimits": [
+    {
+      "name": "WRITE_LIMITER",
+      "namespace_id": "7291046",
+      "simple": { "limit": 12, "period": 60 }
+    }
+  ],
   "previews": {
     "kv_namespaces": [
       {

@@ -176,3 +176,69 @@ test('Cloudflare Worker entrypoint routes /api/logbook and delegates other paths
   assert.equal(assetCalled, true);
   assert.equal(await assetRes.text(), 'asset:/index.html');
 });
+
+test('logbook validates the origin, content type and fields before touching storage', async () => {
+  const env = { LOGBOOK_KV: createMemoryKv(), LOGBOOK_ADMIN_KEY: 'test-key' };
+  const write = (headers, body = {name: 'Jane', message: 'Hello'}) =>
+    worker.fetch(new Request('https://camp.test/api/logbook', {
+      method: 'POST', body: JSON.stringify(body),
+      headers: {'Content-Type':'application/json', ...headers},
+    }), env);
+  assert.equal((await write({Origin: 'https://preview.camp.test'})).status, 403);
+  assert.equal((await write({'Sec-Fetch-Site':'cross-site'})).status, 403);
+  assert.equal((await write({'Content-Type':'text/plain'})).status, 415);
+  assert.equal((await write({}, {name: ['Jane'], message: 'Hello'})).status, 400);
+  assert.equal((await write({}, {name: 'Jane', message: '🌲'.repeat(2100)})).status, 413);
+  const denied = await worker.fetch(new Request('https://camp.test/api/logbook?id=1', {
+    method: 'DELETE', headers: {Origin:'https://other.test', 'X-Admin-Key':'test-key'},
+  }), env);
+  assert.equal(denied.status, 403);
+  assert.equal(await env.LOGBOOK_KV.get('logbook:entries'), null);
+  const accepted = await write({Origin:'https://camp.test', 'Content-Type':'application/json; charset=UTF-8'});
+  assert.equal(accepted.status, 201);
+  assert.equal(accepted.headers.get('X-Content-Type-Options'), 'nosniff');
+});
+
+test('streamed notes without a declared size are cancelled as soon as the byte limit is exceeded', async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(controller) { controller.enqueue(new Uint8Array(4097)); },
+    cancel() { cancelled = true; },
+  });
+  const request = new Request('https://camp.test/api/logbook', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body, duplex:'half',
+  });
+  const res = await worker.fetch(request, {LOGBOOK_KV: createMemoryKv()});
+  assert.equal(res.status, 413);
+  assert.ok(cancelled);
+});
+
+test('edge throttling precedes storage and uses separate keys for signings and owner changes', async () => {
+  const keys = [];
+  const env = {
+    LOGBOOK_KV: createMemoryKv(),
+    WRITE_LIMITER: { limit({key}) { keys.push(key); return {success:false}; } },
+  };
+  for (const [method, path] of [['POST','logbook'], ['PUT','trail-photo?id=baldy']]) {
+    const request = new Request('https://camp.test/api/' + path, {method, headers:{'CF-Connecting-IP':'192.0.2.8'}});
+    const res = await worker.fetch(request, env);
+    assert.equal(res.status, 429);
+    assert.equal(res.headers.get('Retry-After'), '60');
+  }
+  const read = await worker.fetch(new Request('https://camp.test/api/logbook'), env);
+  assert.equal(read.status, 200);
+  assert.deepEqual((await read.json()).entries, []);
+  assert.deepEqual(keys, ['camp.test:sign:192.0.2.8', 'camp.test:owner:192.0.2.8']);
+});
+
+test('an offline logbook submission reports a failed save if the browser denies storage', async t => {
+  const {signLogbook} = await import('../src/content/logbookClient.js');
+  globalThis.window = {
+    location: {protocol: 'file:'},
+    get localStorage() { throw new Error('Storage denied'); },
+  };
+  t.after(() => { delete globalThis.window; });
+  const result = await signLogbook({name: 'Jane', message: 'Hello'});
+  assert.equal(result.ok, false);
+  assert.match(result.error, /storage/);
+});

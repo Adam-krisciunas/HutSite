@@ -43,3 +43,19 @@ test('public photos are scoped to one hike and only the owner can replace or rem
   assert.equal((await request(env, 'DELETE', secret)).status, 204);
   assert.equal((await request(env)).status, 204);
 });
+
+test('photo publishing rejects foreign origins and handles storage outages without leaking error details', async () => {
+  let writes = 0;
+  const env = { TRAIL_PHOTO_KEY: secret, LOGBOOK_KV: {
+    get() { throw Error('private storage details'); },
+    put() { writes++; },
+  }};
+  const res = await worker.fetch(new Request('https://camp.test/api/trail-photo?id=trail', {
+    method:'PUT', body:image, headers:{Origin:'https://other.test', 'Content-Type':'image/jpeg', 'X-Admin-Key':secret},
+  }), env);
+  assert.equal(res.status, 403);
+  assert.equal(writes, 0);
+  const unavailable = await request(env);
+  assert.equal(unavailable.status, 503);
+  assert.equal(await unavailable.text(), '');
+});

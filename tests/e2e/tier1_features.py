@@ -1797,7 +1797,7 @@ def test_t1_f19_7_daylight(ctx: TestContext) -> None:
         assert not get_state(page)["daylight"]
         page.locator("#menu-toggle").tap()
         page.evaluate("window.__NIGHT_CAMP__.setFullUv(true)")
-        page.wait_for_function("window.__NIGHT_CAMP__.getState().discoveredIds.length > 0")
+        wait_until(lambda: get_state(page)["discoveredIds"], message="UV discoveries")
         before = get_state(page)
         assert before["fullUvMode"]
         page.evaluate("window.__NIGHT_CAMP__.triggerShootingStar()")
@@ -1812,6 +1812,7 @@ def test_t1_f19_7_daylight(ctx: TestContext) -> None:
         assert not page.evaluate("window.__NIGHT_CAMP__.setFullUv(true)")
         assert not get_state(page)["uvActive"]
         page.evaluate("window.__NIGHT_CAMP__.openPanel('map', 'topo')")
+        page.locator("[data-topo-stage]").wait_for()
         assert page.locator("[data-map-uv-toggle], .map-pin--uv").count() == 0
         page.locator("#panel-close").tap()
         page.keyboard.press("l")

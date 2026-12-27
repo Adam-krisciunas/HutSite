@@ -272,9 +272,14 @@ The [live site](https://hutsite.agkrisciunas.workers.dev/) runs on the **hutsite
 | Production | Top-level `kv_namespaces` | `b13e` |
 | Branch previews | `previews.kv_namespaces` | `b818` |
 
+The production build includes a snapshot of the site, résumé, projects, hikes, dice, secrets and writing index. Edit `public/content/` and rebuild to update it. The local dev server still reads those JSON files directly. The trail atlas loads the first time you open the map. Keep the entire `dist/assets/` directory with the matching build.
+
+[The browser policy](public/_headers) permits local scripts and the WebAssembly model decoder. Host new images, fonts and models in this repository. Only files with build-generated names belong under `/assets/`, where the cache lifetime is one year.
+
 Keep the binding name `LOGBOOK_KV`. Both features use it, with separate keys for `logbook:entries` and `photo:<hike-id>`. A namespace ID identifies storage. It cannot authorize photo uploads.
 
 - **Build settings** use `main`, `npm run build` and `npx wrangler deploy` for production. The [Worker](worker/index.js) handles API requests and serves the built site from `dist/`.
+- **Write limits** use the `WRITE_LIMITER` binding. Cloudflare allows 12 attempts per minute per IP and hostname at each edge location, with separate counts for logbook submissions and owner actions. This is a burst limit. The shared logbook also applies a 15-second cooldown per IP. Reads do not consume either budget.
 - **Photo publishing** needs a Worker secret named `TRAIL_PHOTO_KEY`. Under **Settings → Variables and Secrets**, add it as a **Secret** and deploy. Use a random value saved in a password manager. Keep secrets out of Git, browser code and `VITE_` variables. Removing this secret disables edits but leaves existing public photos readable.
 - **Preview publishing** uses a separate key. Sign in to Wrangler and confirm the preview name in Cloudflare. Replace `PREVIEW_NAME` in `npx wrangler@4 preview secret put TRAIL_PHOTO_KEY --worker-name hutsite --name PREVIEW_NAME` and type the preview key at the prompt. This creates a preview deployment.
 - **Logbook moderation** uses a separate optional `LOGBOOK_ADMIN_KEY`. The [logbook handler](functions/api/logbook.js) checks the `X-Admin-Key` header on `DELETE /api/logbook?id=<entry-id>`. Check the environment and entry ID before removing a note.

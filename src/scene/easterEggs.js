@@ -1214,6 +1214,9 @@ export class EasterEggsSystem {
     const time = Number.isFinite(elapsed) ? elapsed : uniforms?.uTime?.value ?? 0.0;
 
     const uvActive = uniforms?.uUvActive?.value ?? 0.0;
+    // Finish fading previously revealed animals before suspending per-animal work.
+    if (uvActive <= .02 && this._uvSettled) return;
+    this._uvSettled = uvActive <= .02;
     const uvOrigin = uniforms?.uUvOrigin?.value;
     const uvDir = uniforms?.uUvDir?.value;
     const cosOuter = uniforms?.uUvCosOuter?.value ?? Math.cos(THREE.MathUtils.degToRad(22));
@@ -1279,6 +1282,7 @@ export class EasterEggsSystem {
         nextReveal = 1.0;
       }
 
+      if (nextReveal > 0) this._uvSettled = false;
       entry.reveal = nextReveal;
       entry.hitbox.userData.revealed = nextReveal > 0.35;
 
