@@ -1727,8 +1727,8 @@ def test_t1_f19_15_grand_piano(ctx: TestContext) -> None:
         keys = page.locator(".piano-keys")
         pedal = page.locator("[data-pedal]")
         assert keys.locator("button").count() == 13
-        sky = page.locator(".piano-sky")
-        page.wait_for_function("document.querySelector('.piano-sky').width > 0")
+        sky = page.locator('.piano-sky:not([width="0"])')
+        sky.wait_for()
         resting = sky.evaluate("canvas => canvas.toDataURL()")
         for key in "qet":
             page.keyboard.down(key)
