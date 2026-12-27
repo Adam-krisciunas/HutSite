@@ -28,9 +28,13 @@ async function prepare(file) {
   const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
-  const ctx = canvas.getContext('2d', { alpha: false });
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  image.close();
+  try {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw Error('Unable to resize this photo.');
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  } finally {
+    image.close();
+  }
   // Re-encode just the pixels. GPS coordinates and other EXIF stay out of KV.
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .83));
   if (!blob || blob.size > 2 * 1024 ** 2) throw Error('Try a smaller photo.');
@@ -96,7 +100,7 @@ export function mountTrailPhoto(slot, hike) {
     render('Enable browser storage to save photos.');
   });
 
-  fetch(path, options).then(async response => {
+  fetch(path, { ...options, signal: AbortSignal.timeout?.(12000) }).then(async response => {
     if (!response.ok || !slot.isConnected) return;
     if (response.headers.get('Content-Type') === 'image/jpeg') shared = await response.blob();
     available = response.headers.get('X-Trail-Publishing') === 'on';
@@ -131,7 +135,7 @@ export function mountTrailPhoto(slot, hike) {
     lock(true);
     try {
       const request = fetch(path, {
-        ...options, method: remove ? 'DELETE' : 'PUT',
+        ...options, signal: AbortSignal.timeout?.(30000), method: remove ? 'DELETE' : 'PUT',
         headers: { 'X-Admin-Key': key.value }, body: remove ? null : local,
       });
       key.value = '';

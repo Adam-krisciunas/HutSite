@@ -115,7 +115,9 @@ export class SceneManager {
     this._createdCanvas = false;
 
     this.quality = VALID_QUALITIES.has(options.quality) ? options.quality : 'auto';
-    this._autoScaleDpr = 1.5;
+    this.compact = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches &&
+      Math.min(window.innerWidth, window.innerHeight) <= 768;
+    this._autoScaleDpr = this.compact ? 1.25 : 1.5;
     this._running = false;
     this._contextLost = false;
     this._rafId = null;
@@ -126,6 +128,8 @@ export class SceneManager {
     this._fpsAccum = 0;
     this._fpsFrames = 0;
     this._slowFrames = 0;
+    this._nextTickMs = 0;
+    this._tickInterval = 0;
     this._shadowFrameCounter = 0;
     this._lastDrawCalls = 0;
     this._lastTriangles = 0;
@@ -398,7 +402,8 @@ export class SceneManager {
     } else {
       // 'auto' mode: crisp up to 1.5x on hardware GPUs (never > 2x), thermal-safe 1.0x on software renderers
       targetDpr = Math.min(rawDpr, this._autoScaleDpr, 2);
-      shadowsEnabled = this.daylight || (!this.isSoftwareRenderer && this._autoScaleDpr >= 1.1);
+      // Day shadows are cached. A point light at night needs six shadow passes.
+      shadowsEnabled = this.daylight || (!this.compact && !this.isSoftwareRenderer && this._autoScaleDpr >= 1.1);
     }
 
     // Setting the same ratio still reallocates the canvas backing store.
@@ -416,7 +421,7 @@ export class SceneManager {
     }
     this.quality = mode;
     if (mode === 'auto') {
-      this._autoScaleDpr = this.isSoftwareRenderer ? 0.75 : 1.5;
+      this._autoScaleDpr = this.isSoftwareRenderer ? 0.75 : this.compact ? 1.25 : 1.5;
       this._slowFrames = 0;
     }
     this._applyQualitySettings();
@@ -440,7 +445,8 @@ export class SceneManager {
     this.camera.updateProjectionMatrix();
 
     if (this.renderer) {
-      this.renderer.setSize(safeW, safeH, false);
+      const size = this.renderer.getSize(new THREE.Vector2());
+      if (size.x !== safeW || size.y !== safeH) this.renderer.setSize(safeW, safeH, false);
     }
   }
 
@@ -464,6 +470,20 @@ export class SceneManager {
         return;
       }
 
+      if (this.compact && this.quality !== 'high' && !this.isSoftwareRenderer) {
+        // Cap idle animation and Eco at 30 Hz. Wake immediately on touch,
+        // and carry timing overshoot across frames on 60/90/120 Hz displays.
+        const idle = nowMs - this._lastActivityMs > 1200;
+        const interval = 1000 / (idle || this.quality === 'eco' ? 30 : 60);
+        if (this._tickInterval !== interval) {
+          this._tickInterval = interval;
+          this._nextTickMs = nowMs;
+        }
+        if (nowMs + 1 < this._nextTickMs) return;
+        this._nextTickMs = nowMs > this._nextTickMs + interval
+          ? nowMs + interval : this._nextTickMs + interval;
+      }
+
       if (!this._lastFrameMs) {
         this._lastFrameMs = nowMs;
       }
@@ -480,8 +500,10 @@ export class SceneManager {
         if (this.quality === 'auto') {
           if (this._fps < 26) {
             this._slowFrames += 1;
-            if (this._slowFrames >= 3 && this._autoScaleDpr > 1.0) {
-              this._autoScaleDpr = 1.0;
+            const floor = this.compact ? .8 : 1;
+            if (this._slowFrames >= 3 && this._autoScaleDpr > floor) {
+              this._autoScaleDpr = this._autoScaleDpr > 1 ? 1 : floor;
+              this._slowFrames = 0;
               this._applyQualitySettings();
             }
           } else {

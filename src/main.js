@@ -32,7 +32,6 @@ import { HudController } from './ui/HudController.js';
 import { ModalController } from './ui/ModalController.js';
 import { renderJournalPanel } from './ui/panels/journalPanel.js';
 import { renderPersonalPanel } from './ui/panels/personalPanel.js';
-import { renderMapPanel } from './ui/panels/mapPanel.js';
 import { loadDailyRoll, renderDicePanel, saveDailyRoll } from './ui/panels/dicePanel.js';
 
 const QUALITY_ORDER = ['auto', 'high', 'eco'];
@@ -408,19 +407,32 @@ async function bootstrapNightCamp() {
       });
       const initialView = slug === 'topo' ? 'topo' : 'atlas';
       if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
-      renderMapPanel(body, {
-        projects: content.projects,
-        hikes: content.hikes,
-        initialView,
-        uvAvailable: !daylight,
-        initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
-        onViewChange: (view) => setUrlHash(view === 'topo' ? '#map/topo' : '#map'),
-        onNavigateHash: (hash) => {
-          const route = parseRouteFromHash(hash);
-          if (route) {
-            openPanel(route.panelId, route.slug, { updateHash: true });
-          }
-        },
+      // Fetch the atlas only when requested. A late import must never
+      // overwrite another panel or reopen a map that has been closed.
+      body.textContent = 'Loading map…';
+      import('./ui/panels/mapPanel.js').then(({ renderMapPanel }) => {
+        if (isStale()) return;
+        renderMapPanel(body, {
+          projects: content.projects,
+          hikes: content.hikes,
+          initialView,
+          uvAvailable: !daylight,
+          initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
+          onViewChange: (view) => setUrlHash(view === 'topo' ? '#map/topo' : '#map'),
+          onNavigateHash: (hash) => {
+            const route = parseRouteFromHash(hash);
+            if (route) {
+              openPanel(route.panelId, route.slug, { updateHash: true });
+            }
+          },
+        });
+      }).catch(() => {
+        if (isStale()) return;
+        const reload = document.createElement('button');
+        reload.className = 'btn-ghost';
+        reload.textContent = 'Reload map';
+        reload.onclick = () => location.reload();
+        body.replaceChildren('Map unavailable. ', reload);
       });
       return true;
     }
@@ -726,8 +738,7 @@ async function bootstrapNightCamp() {
   // Build 3D scene if WebGL is available, otherwise show accessible 2D overview fallback
   if (webglAvailable) {
     const renderOpts = { softwareRenderer: sceneManager.isSoftwareRenderer };
-    const compact = window.matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 768;
-    textures = createCampTextures({ compact });
+    textures = createCampTextures({ compact: sceneManager.compact });
     const season = seasonFor(seasonMode);
     environment = new CampEnvironment(sceneManager.scene, textures, content.secrets?.woodsSecrets, season);
     campfire = new CampfireSystem(sceneManager.scene, textures, renderOpts);

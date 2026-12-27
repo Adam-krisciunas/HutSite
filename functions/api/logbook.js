@@ -1,3 +1,5 @@
+import { isCrossOrigin, readLimited } from '../lib/requests.js';
+
 const KV_ENTRIES_KEY = 'logbook:entries';
 const MAX_ENTRIES = 200;
 const RATE_LIMIT_MS = 15_000;
@@ -8,6 +10,7 @@ const MAX_MESSAGE_LEN = 280;
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
 };
 
 function jsonResponse(payload, status = 200) {
@@ -95,9 +98,20 @@ export async function onRequestPost(context) {
     );
   }
 
+  const { request } = context;
+  if (isCrossOrigin(request)) return jsonResponse({ ok: false, error: 'Origin denied.' }, 403);
+  if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return jsonResponse({ ok: false, error: 'Expected JSON.' }, 415);
+  }
   let body;
   try {
-    body = await context.request.json();
+    const bytes = await readLimited(request, 8192);
+    if (!bytes) return jsonResponse({ ok: false, error: 'Note too large.' }, 413);
+    body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (!body || Array.isArray(body) || typeof body !== 'object' ||
+        ['name', 'from', 'message', 'website'].some(key => key in body && typeof body[key] !== 'string')) {
+      return jsonResponse({ ok: false, error: 'Invalid note fields.' }, 400);
+    }
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400);
   }
@@ -121,7 +135,6 @@ export async function onRequestPost(context) {
   // Friendly per-IP write cooldown (Cloudflare KV requires expirationTtl >= 60)
   const ip =
     context.request.headers.get('cf-connecting-ip') ||
-    context.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown';
   const rateKey = `rl:${ip}`;
 
@@ -146,7 +159,9 @@ export async function onRequestPost(context) {
 
     const nextEntries = [entry, ...existing].slice(0, MAX_ENTRIES);
     await kv.put(KV_ENTRIES_KEY, JSON.stringify(nextEntries));
-    await kv.put(rateKey, String(Date.now()), { expirationTtl: 60 });
+    // The note is already persisted. A cooldown failure must not prompt a duplicate retry.
+    try { await kv.put(rateKey, String(Date.now()), { expirationTtl: 60 }); }
+    catch { console.warn('Logbook cooldown unavailable'); }
 
     return jsonResponse(
       {
@@ -176,6 +191,7 @@ export async function onRequestDelete(context) {
     return jsonResponse({ ok: false, error: 'Moderation key is not configured.' }, 403);
   }
 
+  if (isCrossOrigin(context.request)) return jsonResponse({ ok: false, error: 'Origin denied.' }, 403);
   const provided = context.request.headers.get('x-admin-key') || '';
   if (!provided || !constantTimeEquals(provided, adminKey)) {
     return jsonResponse({ ok: false, error: 'Unauthorized.' }, 401);

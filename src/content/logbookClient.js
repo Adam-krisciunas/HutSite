@@ -64,12 +64,13 @@ function readLocalEntries() {
 
 function writeLocalEntries(entries) {
   try {
-    window.localStorage?.setItem(
+    window.localStorage.setItem(
       LOCAL_STORAGE_KEY,
       JSON.stringify(entries.slice(0, MAX_LOCAL_ENTRIES))
     );
+    return true;
   } catch {
-    // Ignore storage quota or private-mode failures
+    return false;
   }
 }
 
@@ -111,7 +112,7 @@ async function loadSeedEntries() {
     return cachedSeedEntries;
   }
   try {
-    const res = await fetch('./content/logbook.json', { cache: 'no-store' });
+    const res = await fetch('./content/logbook.json', { cache: 'no-store', signal: AbortSignal.timeout?.(5000) });
     if (!res.ok) throw new Error('Seed logbook missing');
     const data = await res.json();
     const list = Array.isArray(data?.entries)
@@ -156,6 +157,7 @@ export async function fetchLogbook() {
     try {
       const res = await fetch(getApiUrl(), {
         method: 'GET',
+        signal: AbortSignal.timeout?.(8000),
         headers: { Accept: 'application/json' },
         cache: 'no-store',
       });
@@ -210,6 +212,8 @@ export async function signLogbook({ name, from = '', message, website = '' }) {
     try {
       const res = await fetch(getApiUrl(), {
         method: 'POST',
+        signal: AbortSignal.timeout?.(12000),
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -243,7 +247,7 @@ export async function signLogbook({ name, from = '', message, website = '' }) {
       }
 
       // Surface validation / rate-limit errors directly to the visitor
-      if ((res.status === 400 || res.status === 429) && data?.error) {
+      if (res.status >= 400 && res.status !== 503 && typeof data?.error === 'string') {
         return { ok: false, error: data.error };
       }
 
@@ -262,7 +266,9 @@ export async function signLogbook({ name, from = '', message, website = '' }) {
     createdAt: new Date().toISOString(),
   };
   const nextLocal = [entry, ...readLocalEntries()].slice(0, MAX_LOCAL_ENTRIES);
-  writeLocalEntries(nextLocal);
+  if (!writeLocalEntries(nextLocal)) {
+    return { ok: false, error: 'Could not save this note. Check your connection or browser storage.' };
+  }
 
   return {
     ok: true,

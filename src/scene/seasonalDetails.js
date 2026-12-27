@@ -163,9 +163,6 @@ export class SeasonalDetails {
       return [Math.cos(a)*r,Math.sin(a)*r,random()*6,random()*.4+.43];
     });
     this.leaf = obj;
-    this.view = new THREE.Matrix4();
-    this.previousView = new THREE.Matrix4();
-    this.frustum = new THREE.Frustum();
     this.staticBatches = [stems, this.litter, this.crowns, this.flowers].map(mesh => new VisibleInstances(mesh));
   }
 
@@ -186,19 +183,9 @@ export class SeasonalDetails {
       mesh.instanceColor.needsUpdate = true;
       this.staticBatches.find(batch => batch.mesh === mesh).refresh();
     }
-    this.viewDirty = true;
   }
 
-  update(time, wind, eco, camera) {
-    if (camera) {
-      this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      if (this.viewDirty || !this.previousView.equals(this.view)) {
-        this.frustum.setFromProjectionMatrix(this.view);
-        for (const batch of this.staticBatches) batch.update(this.frustum);
-        this.previousView.copy(this.view);
-        this.viewDirty = false;
-      }
-    }
+  update(time, wind, eco) {
     this.drift.visible = this.litter.visible && wind > 0;
     if (!this.drift.visible) return;
     const mesh = this.drift, obj = this.leaf;

@@ -1,3 +1,4 @@
+import { VisibleInstances } from './visibleInstances.js';
 import { SeasonalDetails } from './seasonalDetails.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -120,6 +121,15 @@ export class CampEnvironment {
     this._buildGrass();
     this._buildMotes();
     this.details = this._track(new SeasonalDetails(this.group, getTerrainHeight, createRng(4931)));
+    this.view = new THREE.Matrix4();
+    this.previousView = new THREE.Matrix4();
+    this.frustum = new THREE.Frustum();
+    this.staticBatches = [
+      ...this.details.staticBatches,
+      ...['forest-pine-trunks', 'forest-pine-canopy', 'clearing-fern-tufts',
+        'clearing-mossy-rocks', 'clearing-grasses'].map(name =>
+        new VisibleInstances(this.group.getObjectByName(name), name === 'forest-pine-canopy' ? .6 : 0)),
+    ];
     this.setSeason(season);
   }
 
@@ -221,6 +231,7 @@ export class CampEnvironment {
 
   setDaylight(day) {
     this.daylight = day;
+    this.viewDirty = true;
     const winter = this.season === 'Winter', autumn = this.season === 'Autumn';
     const summer = this.season === 'Summer';
     this._motePoints.visible = !day && !winter;
@@ -955,7 +966,17 @@ export class CampEnvironment {
   update(dt, elapsed, quality = 'auto', weather, camera) {
     const { wind = 0, rain = 0, snow = 0, mist = 0 } = weather ?? {};
     this._distanceHaze.value = .66 * rain + .75 * snow + .89 * mist;
-    this.details.update(elapsed, wind, quality === 'eco', camera);
+    // Repack static geometry only on camera, palette or shadow changes.
+    if (camera) {
+      this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (this.viewDirty || !this.previousView.equals(this.view)) {
+        this.frustum.setFromProjectionMatrix(this.view);
+        for (const batch of this.staticBatches) batch.update(this.frustum);
+        this.previousView.copy(this.view);
+        this.viewDirty = false;
+      }
+    }
+    this.details.update(elapsed, wind, quality === 'eco');
     if (this.season === 'Winter') {
       this._snowCover.value = THREE.MathUtils.clamp(this._snowCover.value + dt*(.027*snow-.018*rain), .6, 1);
     }

@@ -126,3 +126,31 @@ test('a narrow camera skips offscreen plants and restores them after a turn or s
   assert.deepEqual(look(0), front);
   camp.dispose();
 });
+
+test('night culling preserves the complete forest for daytime shadows and restores it after sunset', () => {
+  const camp = new CampEnvironment(new Scene(), null, [], 'Spring');
+  const camera = new PerspectiveCamera(52, 390/844, .1, 100);
+  camera.position.set(0, 2.25, 6.75);
+  camera.lookAt(0, 1, 0);
+  camera.updateMatrixWorld();
+  const mesh = name => camp.group.getObjectByName(name);
+  const pine = mesh('forest-pine-canopy');
+  const grass = mesh('clearing-grasses');
+  const original = pine.instanceMatrix.array.slice();
+  const colors = pine.instanceColor.array.slice();
+  const fullGrass = grass.count;
+  const tick = () => camp.update(.016, 0, 'auto', {wind:0}, camera);
+  tick();
+  const nightCount = pine.count;
+  assert.ok(nightCount > 0 && nightCount < pine.instanceMatrix.count);
+  assert.ok(grass.count < fullGrass);
+  camp.setDaylight(true);
+  tick();
+  assert.equal(pine.count, pine.instanceMatrix.count);
+  assert.deepEqual(pine.instanceMatrix.array, original);
+  assert.deepEqual(pine.instanceColor.array, colors);
+  camp.setDaylight(false);
+  tick();
+  assert.equal(pine.count, nightCount);
+  camp.dispose();
+});
