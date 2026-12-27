@@ -10,6 +10,7 @@ import './styles/themes.css';
 import './styles/field-guide.css';
 import './styles/camp.css';
 import './styles/guitar.css';
+import './styles/piano.css';
 import './styles/print.css';
 
 import * as THREE from 'three';

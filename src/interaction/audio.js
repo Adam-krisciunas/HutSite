@@ -231,9 +231,9 @@ export class CampAudio {
     this.receiver.setVolume(this.volume * .08);
     return {
       get now() { return ctx.currentTime; },
-      play(pitch, time, string) {
+      play(pitch, time, string, velocity) {
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        pick(pitch, time, string);
+        return pick(pitch, time, string, velocity);
       },
       close: () => {
         this.receiver.setVolume(this.volume);

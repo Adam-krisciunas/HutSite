@@ -1,5 +1,8 @@
 import { createPlayer, voices } from './studioVoices.js';
 
+const pitches = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+export const noteName = pitch => pitches[pitch % 12] + (Math.floor(pitch / 12) - 1);
+
 export const tuning = [40, 45, 50, 55, 59, 64];
 export const steps = 8;
 export const maxBars = 4;
@@ -75,7 +78,7 @@ export async function renderTake(score) {
   const interval = secondsPerStep(score.bpm);
   const columns = score.bars.flat();
   const frames = Math.round(columns.length * interval * rate);
-  const lead = 5 * rate;
+  const lead = (score.voice === 'grand' ? 7.1 : 5) * rate;
   const ctx = new OfflineAudioContext(2, lead + frames, rate);
   const pick = createPlayer(ctx, ctx.destination, score);
   for (let i = -Math.floor(lead * columns.length / frames); i < columns.length; i++) {

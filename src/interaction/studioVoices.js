@@ -1,9 +1,11 @@
+import { createGrand } from './grandPiano.js';
 import { createStrings } from './acoustic.js';
 
 // Each partial is [frequency ratio, peak level, decay in seconds].
 // The short, bright partials give way to a softer fundamental.
 export const voices = {
   guitar: { label: 'Acoustic guitar', shift: 0 },
+  grand: { label: 'Grand piano', shift: 0 },
   piano: { label: 'Electric piano', shift: 0, attack: .009,
     partials: [[1,.067,2.9], [1.004,.028,2.6], [2,.027,1.3], [7.01,.018,.31]] },
   marimba: { label: 'Marimba', shift: 0, attack: .002,
@@ -15,11 +17,11 @@ export const voices = {
 };
 
 // Read the selection at each scheduled note so a change keeps the beat.
-// Older scores and the guitar's Play tab use acoustic strings.
+// Older scores and the Guitar tab use acoustic strings.
 export function createPlayer(ctx, bus, score) {
-  let strings;
+  let strings, grand;
   const rows = new Map();
-  return (pitch, time = ctx.currentTime, row = pitch) => {
+  return (pitch, time = ctx.currentTime, row = pitch, velocity) => {
     const voice = voices[score?.voice] ?? voices.guitar;
     const last = rows.get(row);
     if (last && last.end > time) {
@@ -27,6 +29,10 @@ export function createPlayer(ctx, bus, score) {
       for (const {osc, end} of last.tones) if (end > time + .035) osc.stop(time + .035);
     }
     rows.delete(row);
+    if (voice === voices.grand) {
+      grand ??= createGrand(ctx, bus);
+      return grand(pitch, time, velocity);
+    }
     if (!voice.partials) {
       strings ??= createStrings(ctx, bus);
       return strings(pitch, time, row);

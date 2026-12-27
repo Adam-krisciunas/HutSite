@@ -204,9 +204,15 @@ Select the guitar beside the map boulder, press **G**, or open **Menu → Radio 
 
 To change the six challenges, edit `tunes` in [campGuitar.js](src/ui/campGuitar.js). Each row is a sequence of string buttons, numbered 1 for low E through 6 for high E. The guitar and radio share the [plucked string sound](src/interaction/acoustic.js). The [3D guitar](src/scene/campGear.js) sits in the clearing at the coordinates in [props.js](src/scene/props.js).
 
+### Play the grand piano
+
+Press **G** and choose **Piano**. Play the keys with a mouse, several fingers or the computer keys shown on screen. Strike near the front edge of a key for a louder note. Hold **Space** or tap **Sustain** to let notes ring after you lift your fingers.
+
+Use **−** and **+** to shift by an octave across the 88 keys from A0 to C8. Turn a phone sideways to see two octaves. Live playing leaves your saved loop untouched. To export a piano loop, choose **Grand piano** in Studio and place notes on the grid.
+
 ### Make a loop in Studio
 
-Open the guitar and choose **Studio**. Use the instrument menu at the top left to switch the whole loop between acoustic guitar, electric piano, marimba, plucked bass and music box. You can switch while playing. Bass sounds one octave lower and music box one octave higher. The grid shows the pitches you hear.
+Open the guitar and choose **Studio**. Use the instrument menu at the top left to switch the whole loop between acoustic guitar, grand piano, electric piano, marimba, plucked bass and music box. You can switch while playing. Bass sounds one octave lower and music box one octave higher. The grid shows the pitches you hear.
 
 Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
 

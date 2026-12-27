@@ -23,7 +23,7 @@ test('saved patterns have complete, independent columns and playable frets', () 
 test('old patterns and all Studio instruments load, unknown selections are rejected', () => {
   const score = starter();
   assert.ok(validScore(score));
-  for (const voice of ['guitar', 'piano', 'marimba', 'bass', 'box']) {
+  for (const voice of ['guitar', 'grand', 'piano', 'marimba', 'bass', 'box']) {
     assert.ok(validScore({...score, voice}));
   }
   for (const voice of ['other', 'constructor', '__proto__', null, ['box']]) {

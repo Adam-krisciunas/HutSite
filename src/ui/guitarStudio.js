@@ -1,11 +1,9 @@
 import { voices } from '../interaction/studioVoices.js';
-import { tuning, steps, maxBars, maxFret, emptyBar, starter, validScore,
+import { noteName, tuning, steps, maxBars, maxFret, emptyBar, starter, validScore,
   startLoop, renderTake } from '../interaction/guitarScore.js';
 import '../styles/guitarStudio.css';
 
 const storageKey = 'hutsite.guitar.studio.v1';
-const pitches = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-const name = pitch => pitches[pitch % 12] + (Math.floor(pitch / 12) - 1);
 const icon = d => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 
 export function guitarStudio(panel, audio, voice) {
@@ -18,7 +16,7 @@ export function guitarStudio(panel, audio, voice) {
   score.voice ??= 'guitar';
   for (const [id, sound] of Object.entries(voices)) voice.add(new Option(sound.label, id));
   voice.value = score.voice;
-  const pitchName = (row, offset) => name(tuning[row] + offset + voices[score.voice].shift);
+  const pitchName = (row, offset) => noteName(tuning[row] + offset + voices[score.voice].shift);
   let bar = 0, instrument, cancelLoop, exporting = false, gesture;
   const history = [];
   panel.innerHTML = `

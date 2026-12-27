@@ -4,7 +4,7 @@
   padding:3px; background:#081b1ca6; border:1px solid #c5dfcf29; border-radius:28px;
 }
 .guitar [role=tab] {
-  color:#c9d9d6; font-size:14px; font-weight:550; padding:7px 17px; border-radius:20px;
+  color:#c9d9d6; font-size:14px; font-weight:550; padding:7px 11px; border-radius:20px;
 }
 .guitar [role=tab][aria-selected=true] { background:#f3c990; color:#172721; }
 #studio-panel {
@@ -110,7 +110,7 @@
   .guitar:not(.in-studio) header { flex-wrap:wrap; gap:5px; }
   .guitar:not(.in-studio) h2 { max-width:92px; }
   .guitar [role=tablist] { order:3; margin:0; width:100%; }
-  .guitar [role=tab] { flex:1; padding:4px; }
+  .guitar [role=tab] { flex:1; padding:4px 3px; font-size:13px; }
   .guitar.in-studio[open] { display:block; }
   .guitar.in-studio header { flex-wrap:nowrap; }
   .guitar.in-studio [role=tablist] { order:0; width:180px; margin:0 8px 0 auto; }
