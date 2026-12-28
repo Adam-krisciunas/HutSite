@@ -1694,6 +1694,14 @@ def test_t1_f19_13_guitar_studio(ctx: TestContext) -> None:
         studio.locator("[data-loop]").tap()
         studio.locator("span.current").wait_for()
         assert studio.locator("[data-export]").is_enabled()
+        voice = page.get_by_role("combobox", name="Studio instrument")
+        assert voice.input_value() == "guitar"
+        for sound, pitch in (("bass", "F♯1"), ("box", "F♯3"), ("marimba", "F♯2"), ("piano", "F♯2")):
+            voice.select_option(sound)
+            assert studio.locator('[data-cell="0"]').inner_text() == pitch
+            assert studio.locator("[data-loop]").get_attribute("aria-pressed") == "true"
+        assert studio.locator("[data-cell][aria-pressed=true]").count() == 2
+        assert studio.get_by_role("combobox", name="Shift in semitones").input_value() == "2"
         page.tap("#strings-tab")
         assert studio.locator(".current").count() == 0
         page.tap("#studio-tab")
@@ -1702,10 +1710,56 @@ def test_t1_f19_13_guitar_studio(ctx: TestContext) -> None:
         bpm = int(studio.locator("output").inner_text())
         with page.expect_download() as download:
             studio.locator("[data-export]").tap()
+        assert download.value.suggested_filename == "camp-electric-piano.wav"
         with wave.open(str(download.value.path()), "rb") as wav:
             assert wav.getnchannels() == 2 and wav.getsampwidth() == 2
             assert wav.getnframes() == round(240 * wav.getframerate() / bpm)
             assert any(wav.readframes(4096)), "The plotted chord was silent"
+
+
+def test_t1_f19_15_grand_piano(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce",
+    ) as (page, _tracker):
+        page.keyboard.press("g")
+        page.tap("#piano-tab")
+        keys = page.locator(".piano-keys")
+        pedal = page.locator("[data-pedal]")
+        assert keys.locator("button").count() == 13
+        sky = page.locator('.piano-sky:not([width="0"])')
+        sky.wait_for()
+        resting = sky.evaluate("canvas => canvas.toDataURL()")
+        for key in "qet":
+            page.keyboard.down(key)
+        assert keys.locator(".pressed").count() == 3
+        assert page.locator("[data-notes]").inner_text() == "C4 · E4 · G4"
+        lit = sky.evaluate("canvas => canvas.toDataURL()")
+        assert lit != resting, "The piano sky should respond to the chord"
+        page.keyboard.down("Space")
+        assert sky.evaluate("canvas => canvas.toDataURL()") == lit, "Reduced motion should keep the sky still"
+        for key in "qet":
+            page.keyboard.up(key)
+        assert keys.locator(".pressed").count() == 0
+        assert sky.evaluate("canvas => canvas.toDataURL()") == resting
+        assert pedal.get_attribute("aria-pressed") == "true"
+        page.keyboard.up("Space")
+        assert pedal.get_attribute("aria-pressed") == "false"
+        page.tap("[data-lower]")
+        assert keys.locator('[data-pitch="48"]').is_visible()
+        pedal.tap()
+        keys.locator('[data-pitch="49"]').tap()
+        page.tap("#studio-tab")
+        assert pedal.get_attribute("aria-pressed") == "false"
+        page.locator("[data-voice]").select_option("grand")
+        studio = page.locator("#studio-panel")
+        studio.locator("[data-clear]").tap()
+        studio.locator('[data-cell="16"]').tap()
+        with page.expect_download() as download:
+            studio.locator("[data-export]").tap()
+        assert download.value.suggested_filename == "camp-grand-piano.wav"
+        with wave.open(str(download.value.path()), "rb") as wav:
+            assert any(wav.readframes(4096)), "The exported piano note was silent"
 
 
 def test_t1_f19_10_hike_photo(ctx: TestContext) -> None:
@@ -2226,6 +2280,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_11", 1, ("F19",), "Match a guitar tune and strum all six strings", test_t1_f19_11_play_guitar, "fresh"),
         TestCase("T1_F19_12", 1, ("F19",), "Play back a custom tune by touch and retain the radio station", test_t1_f19_12_guitar_by_touch, "fresh"),
         TestCase("T1_F19_13", 1, ("F19",), "Plot guitar chords by touch, undo a bar and stop on tab change", test_t1_f19_13_guitar_studio, "fresh"),
+        TestCase("T1_F19_15", 1, ("F19",), "Play grand piano chords, sustain and export a Studio loop", test_t1_f19_15_grand_piano, "fresh"),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_14", 1, ("F19",), "Change seasons on touch without resetting manual weather", test_t1_f19_14_seasons, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),

@@ -1,3 +1,4 @@
+import { piano } from './piano.js';
 import { tuning } from '../interaction/guitarScore.js';
 import { guitarStudio } from './guitarStudio.js';
 
@@ -19,11 +20,13 @@ export function campGuitar(audio) {
   dialog.innerHTML = `
     <header>
       <h2 id="guitar-title">Acoustic guitar</h2>
-      <div role="tablist" aria-label="Guitar mode">
-        <button role="tab" id="strings-tab" aria-controls="strings-panel" aria-selected="true">Play</button>
+      <select data-voice aria-label="Studio instrument" hidden></select>
+      <div role="tablist" aria-label="Instrument mode">
+        <button role="tab" id="strings-tab" aria-controls="strings-panel" aria-selected="true">Guitar</button>
+        <button role="tab" id="piano-tab" aria-controls="piano-panel" aria-selected="false" tabindex="-1">Piano</button>
         <button role="tab" id="studio-tab" aria-controls="studio-panel" aria-selected="false" tabindex="-1">Studio</button>
       </div>
-      <button data-close aria-label="Put guitar down" autofocus>×</button>
+      <button data-close aria-label="Close instruments" autofocus>×</button>
     </header>
     <div id="strings-panel" role="tabpanel" aria-labelledby="strings-tab">
     <div class="guitar-top">
@@ -43,12 +46,15 @@ export function campGuitar(audio) {
     <p data-prompt role="status"></p>
     <footer></footer>
     </div>
+    <div id="piano-panel" role="tabpanel" aria-labelledby="piano-tab" hidden></div>
     <div id="studio-panel" role="tabpanel" aria-labelledby="studio-tab" hidden></div>`;
   document.body.append(dialog);
 
   const tabs = [...dialog.querySelectorAll('[role=tab]')];
   const panels = [...dialog.querySelectorAll('[role=tabpanel]')];
-  let studio;
+  const voice = dialog.querySelector('[data-voice]');
+  const title = dialog.querySelector('h2');
+  let studio, keys;
   const board = dialog.querySelector('.soundboard');
   const strings = [...board.querySelectorAll('button')];
   const phase = dialog.querySelector('[data-phase]');
@@ -211,19 +217,22 @@ export function campGuitar(audio) {
 
   function switchTab(index) {
     if (!panels[index].hidden) return;
-    if (index === 1) {
-      releaseStrings();
-      studio ??= guitarStudio(panels[1], audio);
-    } else {
-      studio.stop();
-      if (mode === 'listen') listen();
-    }
+    if (!panels[0].hidden) releaseStrings();
+    if (!panels[1].hidden) keys.stop();
+    if (!panels[2].hidden) studio.stop();
+    if (index === 0 && mode === 'listen') listen();
+    if (index === 1) keys ??= piano(panels[1], audio);
+    if (index === 2) studio ??= guitarStudio(panels[2], audio, voice);
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
       panels[i].hidden = i !== index;
     });
-    dialog.classList.toggle('in-studio', index === 1);
+    title.hidden = index === 2;
+    voice.hidden = index !== 2;
+    title.textContent = ['Acoustic guitar', 'Grand piano', 'Camp studio'][index];
+    dialog.classList.toggle('in-studio', index === 2);
+    dialog.classList.toggle('in-piano', index === 1);
     tabs[index].focus({ preventScroll:true });
   }
   tabs.forEach((tab, i) => {
@@ -231,7 +240,8 @@ export function campGuitar(audio) {
     tab.onkeydown = e => {
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
       e.preventDefault();
-      switchTab(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : 1-i);
+      const next = i + (e.key === 'ArrowLeft' ? -1 : 1);
+      switchTab(e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : (next+tabs.length)%tabs.length);
     };
   });
 
@@ -251,6 +261,7 @@ export function campGuitar(audio) {
   dialog.onclose = () => {
     releaseStrings();
     studio?.stop();
+    keys?.stop();
     tune = [];
   };
   return { dialog, open() {

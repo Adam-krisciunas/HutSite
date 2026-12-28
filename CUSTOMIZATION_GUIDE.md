@@ -204,14 +204,22 @@ Select the guitar beside the map boulder, press **G**, or open **Menu → Radio 
 
 To change the six challenges, edit `tunes` in [campGuitar.js](src/ui/campGuitar.js). Each row is a sequence of string buttons, numbered 1 for low E through 6 for high E. The guitar and radio share the [plucked string sound](src/interaction/acoustic.js). The [3D guitar](src/scene/campGear.js) sits in the clearing at the coordinates in [props.js](src/scene/props.js).
 
+### Play the grand piano
+
+Press **G** and choose **Piano**. Play the keys with a mouse, several fingers or the computer keys shown on screen. Strike near the front edge of a key for a louder note. Hold **Space** or tap **Sustain** to let notes ring after you lift your fingers.
+
+Use **−** and **+** to shift by an octave across the 88 keys from A0 to C8. Turn a phone sideways to see two octaves. Live playing leaves your saved loop untouched. To export a piano loop, choose **Grand piano** in Studio and place notes on the grid.
+
 ### Make a loop in Studio
 
-Open the guitar and choose **Studio**. Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
+Open the guitar and choose **Studio**. Use the instrument menu at the top left to switch the whole loop between acoustic guitar, grand piano, electric piano, marimba, plucked bass and music box. You can switch while playing. Bass sounds one octave lower and music box one octave higher. The grid shows the pitches you hear.
+
+Press **Play loop** to hear the starter pattern or **Clear bar** to start blank.
 
 - Each row is a string, from low E at the top to high E at the bottom. Each column lasts half a beat. Tap a square to add or remove a note, or drag across several. Stack notes in one column for a chord.
-- Choose **Open** or a fret from 1 to 12. Tap the pitch at the left to hear it. The fret only affects new notes. To change an existing note, tap it off and back on.
+- Choose **Open** or a fret from 1 to 12. Tap the pitch at the left to hear it. On other instruments, **Shift** raises the pitch by the selected number of semitones. This only affects new notes. To change an existing note, tap it off and back on.
 - Use **+** to add up to four bars total. **Clear bar** becomes **Remove bar** on an empty extra bar. **Undo** reverses the last edit, including a whole drag.
-- Adjust **Tempo** while the loop plays. The browser remembers one pattern and its tempo on this device. **Save WAV** downloads one pass at the selected tempo, ready to repeat in an audio editor.
+- Adjust **Tempo** while the loop plays. The browser remembers one pattern, its instrument and its tempo on this device. **Save WAV** downloads one pass at the selected tempo, ready to repeat in an audio editor.
 
 To change the starting pattern, edit `starter()` in [guitarScore.js](src/interaction/guitarScore.js). For example, `bar[0][0] = 0` plays the low E string open on the first beat. Use `null` for a rest. Existing saved patterns take precedence.
 

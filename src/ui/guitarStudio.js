@@ -1,19 +1,22 @@
-import { tuning, steps, maxBars, maxFret, emptyBar, starter, validScore,
+import { voices } from '../interaction/studioVoices.js';
+import { noteName, tuning, steps, maxBars, maxFret, emptyBar, starter, validScore,
   startLoop, renderTake } from '../interaction/guitarScore.js';
 import '../styles/guitarStudio.css';
 
 const storageKey = 'hutsite.guitar.studio.v1';
-const pitches = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-const name = pitch => pitches[pitch % 12] + (Math.floor(pitch / 12) - 1);
 const icon = d => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 
-export function guitarStudio(panel, audio) {
+export function guitarStudio(panel, audio, voice) {
   let score;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (validScore(saved)) score = saved;
   } catch { /* Storage is optional. */ }
   score ??= starter();
+  score.voice ??= 'guitar';
+  for (const [id, sound] of Object.entries(voices)) voice.add(new Option(sound.label, id));
+  voice.value = score.voice;
+  const pitchName = (row, offset) => noteName(tuning[row] + offset + voices[score.voice].shift);
   let bar = 0, instrument, cancelLoop, exporting = false, gesture;
   const history = [];
   panel.innerHTML = `
@@ -24,14 +27,14 @@ export function guitarStudio(panel, audio) {
     </div>
     <div class="studio-tools">
       <div data-bars role="group" aria-label="Bars"></div>
-      <label>Fret <select aria-label="Fret">
-        ${Array.from({length:maxFret+1}, (_,i) => `<option value="${i}">${i || 'Open'}</option>`).join('')}
+      <label><span data-offset></span><select>
+        ${Array.from({length:maxFret+1}, (_,i) => `<option value="${i}"></option>`).join('')}
       </select></label>
     </div>
-    <div class="studio-roll" role="group" aria-label="Guitar notes">
+    <div class="studio-roll" role="group">
       <span></span>${Array.from({length:steps}, (_,i) => `<span>${i%2 ? '&amp;' : i/2+1}</span>`).join('')}
       ${tuning.map((pitch, row) => `
-        <button data-audition="${row}" title="Preview string ${row+1}"></button>
+        <button data-audition="${row}"></button>
         ${Array.from({length:steps}, (_,i) =>
           `<button class="${i % 2 ? '' : 'downbeat'}" data-cell="${row*steps+i}" tabindex="${row+i === 0 ? 0 : -1}"></button>`).join('')}`).join('')}
     </div>
@@ -87,10 +90,10 @@ export function guitarStudio(panel, audio) {
     const beat = i % steps;
     const note = score.bars[bar][beat][row];
     const cell = cells[i];
-    const pitch = name(tuning[row] + (note ?? Number(fret.value)));
+    const pitch = pitchName(row, note ?? Number(fret.value));
     cell.textContent = note === null ? '' : pitch;
     cell.setAttribute('aria-pressed', String(note !== null));
-    cell.setAttribute('aria-label', `String ${row+1}, step ${beat+1}, ${pitch}, fret ${note ?? fret.value}`);
+    cell.setAttribute('aria-label', `Row ${row+1}, step ${beat+1}, ${pitch}`);
   }
 
   function drawBar() {
@@ -102,8 +105,8 @@ export function guitarStudio(panel, audio) {
     }
     score.bars.forEach((_,i) => bars.children[i].setAttribute('aria-pressed', String(bar === i)));
     strings.forEach((key,i) => {
-      key.textContent = name(tuning[i] + Number(fret.value));
-      key.setAttribute('aria-label', `Preview string ${i+1}, ${key.textContent}`);
+      key.textContent = pitchName(i, Number(fret.value));
+      key.setAttribute('aria-label', `Preview ${key.textContent}`);
     });
     cells.forEach((_,i) => drawCell(i));
     controls();
@@ -128,7 +131,7 @@ export function guitarStudio(panel, audio) {
   }
 
   function ready() {
-    instrument ??= audio.openGuitar();
+    instrument ??= audio.openGuitar(score);
     if (!instrument) tip.textContent = 'Sound is unavailable in this browser.';
     return Boolean(instrument);
   }
@@ -143,6 +146,22 @@ export function guitarStudio(panel, audio) {
     score.bpm = Number(tempo.value);
     get('output').value = tempo.value;
     save();
+  };
+  function drawVoice() {
+    const guitar = score.voice === 'guitar';
+    get('[data-offset]').textContent = guitar ? 'Fret' : 'Shift';
+    fret.setAttribute('aria-label', guitar ? 'Fret' : 'Shift in semitones');
+    for (const option of fret.options) {
+      option.textContent = guitar ? Number(option.value) || 'Open' : '+' + option.value;
+    }
+    grid.setAttribute('aria-label', voices[score.voice].label + ' notes');
+    drawBar();
+  }
+  voice.onchange = () => {
+    score.voice = voice.value;
+    save();
+    drawVoice();
+    if (!cancelLoop) audition(2);
   };
   fret.onchange = drawBar;
   bars.onclick = e => {
@@ -236,12 +255,14 @@ export function guitarStudio(panel, audio) {
   download.onclick = async () => {
     exporting = true;
     controls();
-    tip.textContent = 'Rendering the guitar…';
+    const sound = score.voice;
+    tip.textContent = 'Rendering loop…';
     try {
       const file = await renderTake(score);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(file);
-      link.download = 'camp-guitar.wav';
+      link.download = sound === 'guitar' ? 'camp-guitar.wav'
+        : 'camp-' + voices[sound].label.toLowerCase().replaceAll(' ', '-') + '.wav';
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
       tip.textContent = help;
@@ -252,7 +273,7 @@ export function guitarStudio(panel, audio) {
       controls();
     }
   };
-  drawBar();
+  drawVoice();
   drawTransport();
   return { stop };
 }

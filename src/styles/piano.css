@@ -1,0 +1,82 @@
+.guitar.in-piano[open] { display:block; }
+#piano-panel { padding:20px var(--inset) 14px; }
+.piano-tools,.piano-tools > div,.piano-readout {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.piano-tools [data-range] {
+  text-align:center; min-width:74px; font:14px var(--font-mono); color:#ffdaa7;
+}
+.piano-tools button {
+  height:38px; min-width:38px; font-size:21px; border:1px solid #c5dfcf40; border-radius:50%;
+}
+.piano-tools [data-pedal] {
+  font:550 14px 'DM Sans',sans-serif; border-radius:24px; padding:0 16px; color:#afe4ce;
+}
+.piano-tools [data-pedal][aria-pressed=true] { color:#112720; background:#97dcc3; }
+.piano-case {
+  margin:15px -6px 10px; border-radius:12px; border:1px solid #705745;
+  padding:12px 9px 9px; background:linear-gradient(#6a4431,#2a1a15 20%,#473026);
+  box-shadow:0 8px 18px #030d114d,inset 0 2px #b89b674f;
+}
+.piano-sky {
+  display:block; width:100%; height:clamp(72px,13dvh,108px); border-radius:4px 4px 0 0;
+  margin-bottom:4px; pointer-events:none;
+}
+.piano-keys {
+  height:clamp(175px,31dvh,240px); position:relative; display:flex; background:#130f0d;
+  touch-action:none; user-select:none; -webkit-user-select:none; border-top:4px solid #933e31;
+  box-shadow:0 -2px 0 #190e0b;
+}
+.piano-keys button {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  padding:0 0 12px; gap:6px; border-radius:0 0 5px 5px; -webkit-tap-highlight-color:transparent;
+  font:600 11px var(--font-mono);
+}
+.piano-keys .ivory {
+  flex:1; min-width:0; color:#745842; margin-inline:.6px;
+  background:linear-gradient(#c4b49d,#f6ecd9 17%,#fff9e9 95%,#e3d4bd);
+  box-shadow:inset 0 -5px #b6a38b,inset 0 -7px #fffc, inset 0 3px 7px #321e1122;
+}
+.piano-keys .ebony {
+  position:absolute; top:0; left:calc(100% * var(--edge) / var(--whites));
+  transform:translateX(-50%); width:calc(65% / var(--whites)); height:61%; z-index:1;
+  color:#eddbbf; padding-bottom:15px; background:linear-gradient(90deg,#191715,#393731 16%,#24221f 82%,#090a09);
+  box-shadow:inset 0 -9px #11110f,inset 0 -11px #554f46,2px 4px 5px #170d0766;
+}
+.piano-keys .ivory.pressed {
+  background:linear-gradient(#e2aa5c,#ffdfa8); box-shadow:inset 0 -2px #c18d4c; padding-bottom:9px;
+}
+.piano-keys .ebony.pressed { background:#79522c; height:62%; box-shadow:inset 0 -7px #362518; }
+.piano-keys kbd { font:inherit; font-size:13px; }
+.piano-keys .ivory kbd { color:#251d17; }
+.piano-keys .ebony span { display:none; }
+.piano-readout { min-height:24px; color:#eac997; font:13px var(--font-mono); }
+.piano-hint { font:13px 'DM Sans',sans-serif; color:#c3d5cf; }
+@media(pointer:coarse) {
+  .piano-keys kbd,.piano-hint { display:none; }
+  .piano-keys .ebony span { display:inline; font-size:10px; }
+}
+@media (max-width:530px) {
+  #piano-panel { padding:16px 12px 10px; }
+  .piano-case { margin-inline:-4px; padding-inline:6px; }
+  .piano-tools { gap:4px; }
+  .piano-tools [data-pedal] { padding-inline:12px; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .guitar.in-piano header { flex-wrap:nowrap; }
+  .guitar.in-piano h2 { max-width:none; }
+  .guitar.in-piano [role=tablist],.guitar.in-studio [role=tablist] {
+    margin:0 6px 0 auto; order:0; width:auto;
+  }
+  .guitar.in-piano [role=tab],.guitar.in-studio [role=tab] { padding-inline:8px; }
+  #piano-panel { position:relative; padding:2px 12px 3px; }
+  .piano-readout { position:absolute; top:9px; left:188px; right:113px; justify-content:center; }
+  .piano-readout [data-notes] { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .piano-hint { display:none; }
+  .piano-case { margin-block:6px; padding-block:7px; }
+  .piano-sky { height:clamp(44px,16dvh,76px); }
+  .piano-keys { height:clamp(120px,84dvh - 136px,230px); }
+}
+@media (max-height:365px) and (orientation:landscape) {
+  .piano-sky { height:44px; }
+}
