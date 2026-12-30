@@ -17,6 +17,7 @@ export function initStarChart(onChange, lookToward) {
   if (!details) return;
   const form = details.querySelector('form');
   const { latitude, longitude, utc } = form.elements;
+  const compassPlace = document.getElementById('compass-place');
   const cityInput = details.querySelector('#chart-city');
   const cityList = details.querySelector('#chart-city-suggestions');
   const geoBtn = details.querySelector('#chart-geolocate');
@@ -81,8 +82,8 @@ export function initStarChart(onChange, lookToward) {
 
   let projection;
   let angles;
-  let trail;
-  let activePlaceLabel = findCityByCoords(DEFAULT_OBSERVATION.latitude, DEFAULT_OBSERVATION.longitude);
+  let activeSite;
+  let locationRequest = 0;
 
   function setStatus(msg = '') {
     if (!locationStatus) return;
@@ -111,12 +112,15 @@ export function initStarChart(onChange, lookToward) {
   function show(observation, explicitLabel = null) {
     projection = createProjection(observation);
     const { latitude: lat, longitude: lon } = observation;
-    if (lat !== trail?.latitude || lon !== trail?.longitude) trail = null;
-    const matched = explicitLabel || trail?.name || findCityByCoords(lat, lon);
-    activePlaceLabel = matched;
-    const place = matched
-      ? `${matched} (${formatCoords(lat, lon)})`
-      : formatCoords(lat, lon);
+    // A time-only change should keep the selected trail or geolocation label,
+    // even when a nearby city also matches the coordinates.
+    const sameSite = lat === activeSite?.lat && lon === activeSite?.lon;
+    const name = explicitLabel || (sameSite && activeSite.name) || findCityByCoords(lat, lon);
+    activeSite = { lat, lon, name };
+    const coords = formatCoords(lat, lon);
+    const place = name ? `${name} (${coords})` : coords;
+    compassPlace.textContent = name || coords;
+    if (cityInput) cityInput.value = name || '';
     details.querySelector('#chart-observation').textContent =
       `${place} · ${observation.utc.slice(0, 16).replace('T', ' ')} UTC`;
     updateMoon(observation);
@@ -137,6 +141,8 @@ export function initStarChart(onChange, lookToward) {
     longitude.value = Number(clampedLon.toFixed(2));
     const utcVal = `${utc.value}Z`;
     const observation = { latitude: clampedLat, longitude: clampedLon, utc: utcVal };
+    // An earlier location request may finish after the visitor chose another site.
+    locationRequest++;
     onChange(observation);
     show(observation, explicitLabel);
     // The updated coordinates and bearing are at the head of the chart.
@@ -177,14 +183,11 @@ export function initStarChart(onChange, lookToward) {
   latitude.value = DEFAULT_OBSERVATION.latitude;
   longitude.value = DEFAULT_OBSERVATION.longitude;
   utc.value = DEFAULT_OBSERVATION.utc.slice(0, 16);
-  if (cityInput && activePlaceLabel) {
-    cityInput.value = activePlaceLabel;
-  }
-  show(DEFAULT_OBSERVATION, activePlaceLabel);
+  show(DEFAULT_OBSERVATION);
 
   if (cityInput && cityList) {
     cityInput.addEventListener('focus', () => {
-      renderSuggestions(cityInput.value === activePlaceLabel ? '' : cityInput.value);
+      renderSuggestions(cityInput.value === activeSite.name ? '' : cityInput.value);
     });
 
     cityInput.addEventListener('input', () => {
@@ -198,7 +201,6 @@ export function initStarChart(onChange, lookToward) {
         if (matches.length > 0) {
           e.preventDefault();
           const chosen = matches[0];
-          cityInput.value = chosen.name;
           closeSuggestions();
           setStatus(`Sky adjusted to ${chosen.name}.`);
           applyObservation(chosen.lat, chosen.lon, chosen.name);
@@ -214,7 +216,6 @@ export function initStarChart(onChange, lookToward) {
       const lat = Number(btn.getAttribute('data-city-lat'));
       const lon = Number(btn.getAttribute('data-city-lon'));
       const name = btn.getAttribute('data-city-name') || '';
-      cityInput.value = name;
       closeSuggestions();
       setStatus(`Sky adjusted to ${name}.`);
       applyObservation(lat, lon, name);
@@ -227,21 +228,21 @@ export function initStarChart(onChange, lookToward) {
         setStatus('Browser geolocation unavailable — search a city or enter coordinates.');
         return;
       }
+      const request = ++locationRequest;
       setStatus('Locating…');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          if (request !== locationRequest) return;
           const lat = Number(pos.coords.latitude.toFixed(2));
           const lon = Number(pos.coords.longitude.toFixed(2));
           const nearest = findCityByCoords(lat, lon);
-          if (cityInput) {
-            cityInput.value = nearest || `${formatCoords(lat, lon)}`;
-          }
           closeSuggestions();
           setStatus(nearest ? `Sky adjusted to your location (${nearest}).` : 'Sky adjusted to your location.');
           useCurrentTime();
           applyObservation(lat, lon, nearest || 'Your location');
         },
         () => {
+          if (request !== locationRequest) return;
           setStatus('Location permission declined — search any city above instead.');
         },
         { timeout: 6000, maximumAge: 300000 }
@@ -258,7 +259,6 @@ export function initStarChart(onChange, lookToward) {
     const lat = latitude.valueAsNumber;
     const lon = longitude.valueAsNumber;
     applyObservation(lat, lon);
-    if (cityInput) cityInput.value = activePlaceLabel || '';
   });
 
   details.querySelector('#chart-now').addEventListener('click', () => {
@@ -308,10 +308,8 @@ export function initStarChart(onChange, lookToward) {
     openAtTrail({ lat, lon, area }) {
       const latitude = Number(lat.toFixed(2));
       const longitude = Number(lon.toFixed(2));
-      trail = { name: area, latitude, longitude };
       closeSuggestions();
       setStatus('');
-      if (cityInput) cityInput.value = area;
       utc.value = trailEvening(longitude).slice(0,16);
       details.open = true;
       applyObservation(latitude, longitude, area);

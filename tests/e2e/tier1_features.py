@@ -1891,6 +1891,7 @@ def test_t1_f19_16_field_camera(ctx: TestContext) -> None:
         assert page.evaluate("localStorage.getItem('hutsite.daylight')") == "true"
         assert "Zion National Park" in page.locator("#chart-observation").inner_text()
         page.tap("#chart-moon-night")
+        assert page.locator("#compass-place").text_content() == "Zion National Park"
         assert page.locator("#chart-moon-look").is_enabled()
         assert float(page.locator("[data-fraction]").inner_text().split("%")[0]) >= 99
         page.tap("#chart-moon-look")
@@ -1975,6 +1976,38 @@ def test_t1_f19_18_bookmark(ctx: TestContext) -> None:
         wait_until(lambda: abs(panel.evaluate("el => el.scrollTop") - y) < 5, message="Bookmark position")
         page.tap("[data-clear-place]")
         assert saved.inner_text() == "Save place"
+
+
+def test_t1_f19_19_compass_site(ctx: TestContext) -> None:
+    with ctx.fresh_context(viewport={"width": 970, "height": 680}, reduced_motion="reduce") as (page, _tracker):
+        label = page.locator(".camp-bearing .camp-place")
+        heading = page.locator("#heading").inner_text()
+        page.click("#star-chart summary")
+        assert label.is_visible() and label.inner_text() == "Baldy Mountain, NM"
+        assert "below horizon" in page.locator("#chart-moon [data-horizon]").inner_text()
+        assert page.locator("#chart-moon-look").is_disabled()
+
+        city = page.locator("#chart-city")
+        city.fill("Tokyo")
+        assert label.inner_text() == "Baldy Mountain, NM"
+        city.press("Enter")
+        assert label.inner_text() == "Tokyo, Japan"
+        page.click("#chart-moon-night")
+        assert label.inner_text() == "Tokyo, Japan"
+        assert page.locator("#heading").inner_text() == heading
+
+        page.fill('[name="latitude"]', "-12.34")
+        page.fill('[name="longitude"]', "25.67")
+        page.click('#chart-form button[type="submit"]')
+        assert label.inner_text() == "12.34°S 25.67°E"
+        assert page.locator("#chart-observation").inner_text().startswith(label.inner_text())
+
+        page.context.grant_permissions(["geolocation"])
+        page.context.set_geolocation({"latitude": 47.61, "longitude": -122.33})
+        page.click("#chart-geolocate")
+        wait_until(lambda: label.inner_text() == "Seattle, WA", message="Compass geolocation")
+        page.keyboard.press("Escape")
+        assert label.is_visible() and label.inner_text() == "Seattle, WA"
 
 
 def test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable(ctx: TestContext) -> None:
@@ -2384,6 +2417,7 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_16", 1, ("F19", "F12"), "Find a moonlit sky and export a photo at 3× by touch", test_t1_f19_16_field_camera, "fresh"),
         TestCase("T1_F19_17", 1, ("F19",), "Search by region and navigate back to a selected hike", test_t1_f19_17_trail_links, "fresh", expect_errors=True),
         TestCase("T1_F19_18", 1, ("F19",), "Save, reload, resume and clear a journal bookmark", test_t1_f19_18_bookmark, "fresh", expect_errors=True),
+        TestCase("T1_F19_19", 1, ("F19", "F12"), "Keep the compass in sync with the selected observing site", test_t1_f19_19_compass_site, "fresh"),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_14", 1, ("F19",), "Change seasons on touch without resetting manual weather", test_t1_f19_14_seasons, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),
