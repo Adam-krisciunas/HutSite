@@ -128,10 +128,16 @@
       </svg>
       <div><span class="camp-place">Baldy Mountain, NM</span><span id="heading">000° N</span></div>
     </div>
-    <button id="camp-radio" class="nav-pill" type="button" aria-haspopup="dialog">
-      <svg class="camp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 19 2M3 8h18v13H3zM6 12h12"/><circle cx="8" cy="16.5" r="2"/><path d="M14 16h4"/></svg>
-      Radio &amp; weather
-    </button>
+    <div class="camp-gear">
+      <button id="camp-camera" class="nav-pill" type="button" aria-haspopup="dialog" aria-keyshortcuts="C" title="Field camera (C)" hidden>
+        <svg class="camp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="4.2"/><path d="M18.5 9H19"/></svg>
+        Camera
+      </button>
+      <button id="camp-radio" class="nav-pill" type="button" aria-haspopup="dialog">
+        <svg class="camp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 19 2M3 8h18v13H3zM6 12h12"/><circle cx="8" cy="16.5" r="2"/><path d="M14 16h4"/></svg>
+        Radio &amp; weather
+      </button>
+    </div>
       <button id="btn-uv" class="nav-pill nav-ctrl" type="button" aria-pressed="false" title="Pick up or holster UV Flashlight (U)">
         <svg class="camp-icon icon-uv" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5H15L14 10 12 12V21H6V12L4 10ZM5 10H13M9 14V16M6 2H12"/></svg><span class="ctrl-label">UV flashlight</span>
         <kbd class="nav-kbd">U</kbd>

@@ -58,7 +58,11 @@ export class HudController {
   }
 
   _toggleMenu() {
-    const open = !document.body.classList.toggle('camp-quiet');
+    this.setMenuOpen(document.body.classList.contains('camp-quiet'));
+  }
+
+  setMenuOpen(open) {
+    document.body.classList.toggle('camp-quiet', !open);
     const action = open ? 'Hide camp menu' : 'Show camp menu';
     this.menuToggle.setAttribute('aria-expanded', String(open));
     this.menuToggle.setAttribute('aria-label', action);
@@ -168,7 +172,7 @@ export class HudController {
     this.btnUv.hidden = day;
     this.mobileDock.querySelector('[data-dock-action="uv"]').hidden = day;
     document.getElementById('sky-labels').hidden = day;
-    this.canvas.setAttribute('aria-label', `Interactive 3D ${day ? 'daytime' : 'night'} campfire clearing. Drag to look around and click props to inspect. Press P to meet the camp pug or G to play guitar.`);
+    this.canvas.setAttribute('aria-label', `Interactive 3D ${day ? 'daytime' : 'night'} campfire clearing. Drag to look around and click props to inspect. Press P to meet the camp pug, G for instruments or C for the camera.`);
   }
 
   setUvActive(active, isTouch = false) {
@@ -222,11 +226,16 @@ export class HudController {
     }
   }
 
-  showToast() {
-    if (this.toastEl) {
+  showToast(message) {
+    if (!this.toastEl) return;
+    clearTimeout(this._toastTimer);
+    this.toastEl.hidden = false;
+    this.toastEl.textContent = message;
+    this._toastTimer = setTimeout(() => {
       this.toastEl.hidden = true;
       this.toastEl.textContent = '';
-    }
+      this._toastTimer = null;
+    }, 6000);
   }
 
   updateHoverLabel(info) {

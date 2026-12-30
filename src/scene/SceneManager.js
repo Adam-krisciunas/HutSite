@@ -130,6 +130,7 @@ export class SceneManager {
     this._slowFrames = 0;
     this._nextTickMs = 0;
     this._tickInterval = 0;
+    this._lens = 1;
     this._shadowFrameCounter = 0;
     this._lastDrawCalls = 0;
     this._lastTriangles = 0;
@@ -433,6 +434,37 @@ export class SceneManager {
     return this.quality;
   }
 
+  // The field camera changes the lens, never the viewer's position or normal FOV.
+  setLens(magnification) {
+    this._lens = magnification;
+    this.resize();
+    this.markActive();
+  }
+
+  captureScene() {
+    const renderer = this.renderer;
+    if (!renderer || this._contextLost || this._disposed) throw new Error('Renderer unavailable');
+    const { x: width, y: height } = renderer.getSize(new THREE.Vector2());
+    const dpr = renderer.getPixelRatio();
+    // Bound the temporary drawing buffer even on a 4K display. Copy the
+    // pixels synchronously so ordinary frames don't need preserveDrawingBuffer.
+    const limit = this.isSoftwareRenderer ? 1280 : 1920;
+    const ratio = Math.min(limit / Math.max(width, height), Math.sqrt(1_920_000 / (width * height)));
+    const shot = document.createElement('canvas');
+    try {
+      if (ratio !== dpr) renderer.setDrawingBufferSize(width, height, ratio);
+      renderer.render(this.scene, this.camera);
+      shot.width = this.canvas.width;
+      shot.height = this.canvas.height;
+      shot.getContext('2d', { alpha: false }).drawImage(this.canvas, 0, 0);
+      if (renderer.getContext().isContextLost()) throw new Error('Context lost during capture');
+      return shot;
+    } finally {
+      if (ratio !== dpr) renderer.setDrawingBufferSize(width, height, dpr);
+      this.markActive();
+    }
+  }
+
   resize() {
     if (this._disposed) return;
     const { width, height } = getViewportSize(this.canvas, this.container);
@@ -441,7 +473,7 @@ export class SceneManager {
 
     this.camera.aspect = safeW / safeH;
     // Widen the portrait view without changing the physical position of props.
-    this.camera.zoom = THREE.MathUtils.clamp(this.camera.aspect / 0.95, 0.56, 1);
+    this.camera.zoom = this._lens * THREE.MathUtils.clamp(this.camera.aspect / 0.95, 0.56, 1);
     this.camera.updateProjectionMatrix();
 
     if (this.renderer) {
@@ -470,11 +502,14 @@ export class SceneManager {
         return;
       }
 
-      if (this.compact && this.quality !== 'high' && !this.isSoftwareRenderer) {
+      const obscured = this.options.isObscured?.();
+      if (obscured || (this.compact && this.quality !== 'high' && !this.isSoftwareRenderer)) {
         // Cap idle animation and Eco at 30 Hz. Wake immediately on touch,
         // and carry timing overshoot across frames on 60/90/120 Hz displays.
         const idle = nowMs - this._lastActivityMs > 1200;
-        const interval = 1000 / (idle || this.quality === 'eco' ? 30 : 60);
+        // Keep the fire alive behind the pages without competing with
+        // scrolling, the model inspector or the instrument's audio graph.
+        const interval = 1000 / (obscured ? 12 : idle || this.quality === 'eco' ? 30 : 60);
         if (this._tickInterval !== interval) {
           this._tickInterval = interval;
           this._nextTickMs = nowMs;
@@ -497,7 +532,7 @@ export class SceneManager {
       this._fpsFrames += 1;
       if (this._fpsAccum >= 0.5) {
         this._fps = Math.round(this._fpsFrames / Math.max(0.001, this._fpsAccum));
-        if (this.quality === 'auto') {
+        if (!obscured && this.quality === 'auto') {
           if (this._fps < 26) {
             this._slowFrames += 1;
             const floor = this.compact ? .8 : 1;
@@ -523,7 +558,7 @@ export class SceneManager {
       // active interactions crisp and idle background tabs lightweight.
       if (this.isSoftwareRenderer) {
         const sinceRender = nowMs - this._lastRenderMs;
-        const isIdle = nowMs - this._lastActivityMs > 900;
+        const isIdle = obscured || nowMs - this._lastActivityMs > 900;
         const minInterval = isIdle ? 1200 : (this._dirtyRender ? 75 : 160);
         if (sinceRender < minInterval) {
           return;

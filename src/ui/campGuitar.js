@@ -1,6 +1,8 @@
 import { piano } from './piano.js';
 import { tuning } from '../interaction/guitarScore.js';
 import { guitarStudio } from './guitarStudio.js';
+import '../styles/guitar.css';
+import '../styles/piano.css';
 
 // String numbers here follow the displayed rows, from the thickest down.
 const names = ['E', 'A', 'D', 'G', 'B', 'E'];

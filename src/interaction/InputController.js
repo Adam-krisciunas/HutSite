@@ -28,6 +28,7 @@ export class InputController {
     onRollD20,
     onCloseModal,
     onResetCamera,
+    onOpenCamera,
   }) {
     this.canvas = canvas;
     this.camera = camera;
@@ -44,6 +45,7 @@ export class InputController {
     this._onToggleUv = onToggleUv || (() => {});
     this._onRollD20 = onRollD20 || (() => {});
     this._onCloseModal = onCloseModal || (() => {});
+    this._onOpenCamera = onOpenCamera;
     this._onResetCamera = onResetCamera || (() => {});
 
     this._raycaster = new THREE.Raycaster();
@@ -310,7 +312,7 @@ export class InputController {
   }
 
   _handleKeyDown(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
 
     // Escape always handled with strict priority:
     // 1. Modal open -> close modal ONLY (never holster UV!)
@@ -371,6 +373,9 @@ export class InputController {
     if (code === 'KeyF') {
       e.preventDefault();
       this._onCycleFire();
+    } else if (code === 'KeyC') {
+      e.preventDefault();
+      this._onOpenCamera?.();
     } else if (code === 'KeyG') {
       e.preventDefault();
       this._onSelectProp('guitar');
@@ -392,6 +397,8 @@ export class InputController {
 
   _handleBlur() {
     this._keysHeld.clear();
+    this.clearHover();
+    if (this._isDragging) this.cameraRig?.setParallaxSuspended(this._isUvActive());
     this._activePointerId = null;
     this._isDragging = false;
     if (this.canvas) {

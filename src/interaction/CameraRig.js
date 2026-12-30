@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 const MIN_PITCH_DEG = -14;
-const MAX_PITCH_DEG = 72;
+// Keep the zenith in frame at 3× without crossing the up-vector singularity.
+const MAX_PITCH_DEG = 85;
 
 const DEFAULT_FOV = 52;
 const MIN_FOV = 34;

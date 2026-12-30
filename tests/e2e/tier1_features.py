@@ -1782,7 +1782,7 @@ def test_t1_f19_10_hike_photo(ctx: TestContext) -> None:
         page.reload()
         pin.dispatch_event("click")
         page.wait_for_selector(".trail-photo [data-remove]:visible")
-        page.wait_for_function("document.querySelector('.trail-photo img').src.startsWith('data:image/jpeg')")
+        page.locator('.trail-photo img[src^="data:image/jpeg"]').wait_for()
         page.click(".trail-photo [data-remove]")
         page.wait_for_selector(".trail-photo [data-remove]", state="hidden")
         assert calls and set(calls) == {"GET"}
@@ -1875,6 +1875,106 @@ def test_t1_f19_7_daylight(ctx: TestContext) -> None:
         assert night["discoveredIds"] == before["discoveredIds"]
         uv.tap()
         assert get_state(page)["uvActive"]
+
+
+def test_t1_f19_16_field_camera(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        expand_menu=False, reduced_motion="reduce", url_hash="#map/hike/zion-canyon",
+        init_scripts=["localStorage.setItem('hutsite.daylight', 'true')"],
+        routes=[("**/api/trail-photo*", lambda route: route.fulfill(status=204))],
+    ) as (page, _tracker):
+        assert get_state(page)["daylight"]
+        page.tap("[data-hike-sky]")
+        page.locator("#star-chart[open]").wait_for()
+        assert not get_state(page)["daylight"]
+        assert page.evaluate("localStorage.getItem('hutsite.daylight')") == "true"
+        assert "Zion National Park" in page.locator("#chart-observation").inner_text()
+        page.tap("#chart-moon-night")
+        assert page.locator("#chart-moon-look").is_enabled()
+        assert float(page.locator("[data-fraction]").inner_text().split("%")[0]) >= 99
+        page.tap("#chart-moon-look")
+        camera = get_state(page)["camera"]
+        assert camera["pitchDeg"] > 17
+        page.keyboard.press("c")
+        dialog = page.locator(".field-camera[open]")
+        dialog.wait_for()
+        assert page.locator("#top-nav").is_hidden()
+        assert page.locator("#camp-dock").is_hidden()
+        dialog.locator("[data-grid]").tap()
+        dialog.locator('[data-zoom="3"]').tap()
+        page.keyboard.press("c")
+        proof = dialog.locator(".camera-proof canvas")
+        proof.wait_for()
+        assert camera["position"] == get_state(page)["camera"]["position"]
+        framed = proof.evaluate("el => el.width")
+        dialog.locator("[data-frame]").tap()
+        assert 0 < proof.evaluate("el => el.width") < framed
+        with page.expect_download() as download:
+            dialog.locator("[data-save]").tap()
+        assert download.value.suggested_filename.endswith("-night.jpg")
+        jpg = download.value.path().read_bytes()
+        assert jpg.startswith(bytes.fromhex("ffd8")) and jpg.endswith(bytes.fromhex("ffd9"))
+        dialog.locator("[data-retake]").tap()
+        page.keyboard.press("Escape")
+        dialog.wait_for(state="hidden")
+        assert page.locator("#camp-camera").is_visible()
+        assert camera["position"] == get_state(page)["camera"]["position"]
+
+
+def test_t1_f19_17_trail_links(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        block_webgl=True, allow_console_errors=True, expand_menu=False,
+        reduced_motion="reduce", url_hash="#map",
+        routes=[("**/api/trail-photo*", lambda route: route.fulfill(status=204))],
+    ) as (page, _tracker):
+        field = page.locator("[data-atlas-search]")
+        field.fill("Sangre de Cristo")
+        field.press("ArrowDown")
+        assert page.locator(":focus").get_attribute("data-atlas-result") == "philmont-baldy"
+        page.keyboard.press("Enter")
+        active = page.locator('[data-selected-hike="philmont-baldy"]')
+        active.wait_for()
+        assert page.url.endswith("#map/hike/philmont-baldy")
+        active.locator("[data-atlas-back]").tap()
+        assert field.input_value() == "Sangre de Cristo"
+        field.press("Escape")
+        assert page.locator("[data-us-atlas-stage]").is_visible()
+        page.go_back()
+        active.wait_for()
+        page.reload()
+        active.wait_for()
+        page.go_back()
+        page.locator(".atlas-key").wait_for()
+        assert page.url.endswith("#map")
+
+
+def test_t1_f19_18_bookmark(ctx: TestContext) -> None:
+    with ctx.fresh_context(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+        block_webgl=True, allow_console_errors=True, expand_menu=False,
+        reduced_motion="reduce", url_hash="#journal",
+    ) as (page, _tracker):
+        page.tap('[data-journal-page="1"]')
+        saved = page.locator("[data-place]")
+        saved.wait_for()
+        panel = page.locator("#panel-body")
+        page.evaluate("document.fonts.ready")
+        panel.evaluate("el => el.scrollTop = (el.scrollHeight - el.clientHeight) * .45")
+        y = panel.evaluate("el => el.scrollTop")
+        assert y > 0
+        saved.tap()
+        assert saved.inner_text() == "Saved"
+        page.reload()
+        saved.wait_for()
+        assert saved.inner_text().startswith("Resume")
+        assert panel.evaluate("el => el.scrollTop") == 0
+        page.evaluate("document.fonts.ready")
+        saved.tap()
+        wait_until(lambda: abs(panel.evaluate("el => el.scrollTop") - y) < 5, message="Bookmark position")
+        page.tap("[data-clear-place]")
+        assert saved.inner_text() == "Save place"
 
 
 def test_t1_f19_5_webgl_disabled_fallback_keeps_all_content_reachable(ctx: TestContext) -> None:
@@ -2281,6 +2381,9 @@ def get_tests() -> list[TestCase]:
         TestCase("T1_F19_12", 1, ("F19",), "Play back a custom tune by touch and retain the radio station", test_t1_f19_12_guitar_by_touch, "fresh"),
         TestCase("T1_F19_13", 1, ("F19",), "Plot guitar chords by touch, undo a bar and stop on tab change", test_t1_f19_13_guitar_studio, "fresh"),
         TestCase("T1_F19_15", 1, ("F19",), "Play grand piano chords, sustain and export a Studio loop", test_t1_f19_15_grand_piano, "fresh"),
+        TestCase("T1_F19_16", 1, ("F19", "F12"), "Find a moonlit sky and export a photo at 3× by touch", test_t1_f19_16_field_camera, "fresh"),
+        TestCase("T1_F19_17", 1, ("F19",), "Search by region and navigate back to a selected hike", test_t1_f19_17_trail_links, "fresh", expect_errors=True),
+        TestCase("T1_F19_18", 1, ("F19",), "Save, reload, resume and clear a journal bookmark", test_t1_f19_18_bookmark, "fresh", expect_errors=True),
         TestCase("T1_F19_8", 1, ("F19",), "Inspect the camp pug by touch and keyboard in both lights", test_t1_f19_8_camp_pug, "fresh"),
         TestCase("T1_F19_14", 1, ("F19",), "Change seasons on touch without resetting manual weather", test_t1_f19_14_seasons, "fresh"),
         TestCase("T1_F19_7", 1, ("F19", "F12"), "Daylight hides UV and preserves night discoveries", test_t1_f19_7_daylight, "fresh"),

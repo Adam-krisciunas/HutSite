@@ -1,7 +1,6 @@
 import { initialSeason, seasonFor } from './scene/seasons.js';
 import { Weather } from './scene/weather.js';
 import { campControls } from './ui/campControls.js';
-import { campGuitar } from './ui/campGuitar.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/hud.css';
@@ -9,8 +8,6 @@ import './styles/modals.css';
 import './styles/themes.css';
 import './styles/field-guide.css';
 import './styles/camp.css';
-import './styles/guitar.css';
-import './styles/piano.css';
 import './styles/print.css';
 
 import * as THREE from 'three';
@@ -128,7 +125,8 @@ function parseRouteFromHash(rawHash) {
   }
   if (head === 'map') {
     const sub = parts[1] ? safeDecodeUriComponent(parts[1]).toLowerCase() : null;
-    return { panelId: 'map', slug: sub === 'topo' ? 'topo' : null };
+    const hike = sub === 'hike' && parts[2] ? safeDecodeUriComponent(parts[2]) : null;
+    return { panelId: 'map', slug: sub === 'topo' ? 'topo' : hike ? 'hike/' + hike : null };
   }
   if (head === 'resume' || head === 'personal' || head === 'dice') {
     return { panelId: head, slug: null };
@@ -176,7 +174,7 @@ async function bootstrapNightCamp() {
   let fireStateFallback = 'steady';
   let elapsedRef = 0;
   let daylight = false;
-  let weather, controls;
+  let weather, controls, fieldCamera, guitar;
   let savedSeason;
   try { savedSeason = localStorage.getItem('hutsite.season'); } catch { /* Session only */ }
   let seasonMode = initialSeason(location.search, savedSeason);
@@ -187,8 +185,9 @@ async function bootstrapNightCamp() {
     : 11;
 
   const audio = new CampAudio();
-  const guitar = campGuitar(audio);
   const sceneManager = new SceneManager(canvasEl, {
+    // The dice close-up and radio's live weather preview need the full scene.
+    isObscured: () => (activePanel && activePanel !== 'dice') || guitar?.dialog.open || fieldCamera?.reviewing,
     onContextLost: () => {
       hud.setWhisper('WebGL context paused — waiting to restore the clearing…', 'ember');
     },
@@ -296,6 +295,8 @@ async function bootstrapNightCamp() {
   function openPanel(panelId, slug = null, { updateHash = true } = {}) {
     if (!VALID_PANELS.has(panelId)) return false;
 
+    fieldCamera?.close();
+    if (guitar?.dialog.open) guitar.dialog.close();
     const renderToken = ++panelRenderToken;
     const isStale = () => renderToken !== panelRenderToken;
 
@@ -407,7 +408,10 @@ async function bootstrapNightCamp() {
         title: 'Trails & camp',
       });
       const initialView = slug === 'topo' ? 'topo' : 'atlas';
-      if (updateHash) setUrlHash(initialView === 'topo' ? '#map/topo' : '#map');
+      const initialHikeId = typeof slug === 'string' && slug.startsWith('hike/') ? slug.slice(5) : null;
+      const mapRoute = (view, id) => view === 'topo' ? '#map/topo' :
+        id ? '#map/hike/' + encodeURIComponent(id) : '#map';
+      if (updateHash) setUrlHash(mapRoute(initialView, initialHikeId));
       // Fetch the atlas only when requested. A late import must never
       // overwrite another panel or reopen a map that has been closed.
       body.textContent = 'Loading map…';
@@ -417,9 +421,19 @@ async function bootstrapNightCamp() {
           projects: content.projects,
           hikes: content.hikes,
           initialView,
+          initialHikeId,
+          onTrailSky: hike => {
+            if (isStale()) return;
+            closePanel();
+            if (daylight) setDaylight(false); // Only for this visit. Keep the saved light preference.
+            hud.setMenuOpen(true);
+            chart.openAtTrail(hike);
+          },
           uvAvailable: !daylight,
           initialUvOn: Boolean(uvSystem && uvSystem.isActive()),
-          onViewChange: (view) => setUrlHash(view === 'topo' ? '#map/topo' : '#map'),
+          onViewChange: (view, id) => {
+            if (!isStale()) setUrlHash(mapRoute(view, id));
+          },
           onNavigateHash: (hash) => {
             const route = parseRouteFromHash(hash);
             if (route) {
@@ -657,11 +671,40 @@ async function bootstrapNightCamp() {
     return finalVal;
   }
 
+  function busy() {
+    return Boolean(modal.isOpen() || controls?.dialog.open || guitar?.dialog.open || fieldCamera?.open);
+  }
+
+  // Load each tool only when requested. A slower download must not take
+  // focus back from a newer panel or another tool.
+  async function openTool(kind) {
+    if (busy()) return;
+    const token = ++panelRenderToken;
+    try {
+      const tool = kind === 'camera' ? await import('./ui/fieldCamera.js') : await import('./ui/campGuitar.js');
+      if (token !== panelRenderToken || busy()) return;
+      input?.clearHover();
+      document.querySelector('#star-chart').open = false;
+      if (kind === 'camera') {
+        fieldCamera ??= tool.createFieldCamera(sceneManager, cameraRig, weather, uvSystem, content.site.moniker);
+        fieldCamera.show();
+      } else {
+        guitar ??= tool.campGuitar(audio);
+        guitar.open();
+      }
+    } catch {
+      if (token === panelRenderToken && !busy()) hud.showToast('Could not open ' + kind + '. Reload camp to try again.');
+    }
+  }
+
   function focusProp(propId) {
     if (typeof propId !== 'string') return false;
     const key = propId.toLowerCase();
 
-    if (key === 'guitar') return guitar.open();
+    if (key === 'guitar') {
+      openTool('instruments');
+      return true;
+    }
     if (key === 'radio' && controls) {
       controls.open();
       return true;
@@ -727,7 +770,7 @@ async function bootstrapNightCamp() {
     });
   }
 
-  initStarChart(observation => {
+  const chart = initStarChart(observation => {
     if (!sky) return;
     sky.dispose();
     sky = new SkySystem(sceneManager.scene, content.secrets.constellations, uvUniforms, observation);
@@ -764,7 +807,6 @@ async function bootstrapNightCamp() {
       if (secret.whisper) {
         hud.setWhisper(secret.whisper, 'uv');
       }
-      hud.showToast(`UV Discovery: ${secret.name}`);
     });
 
     weather = new Weather(sceneManager.scene, season);
@@ -791,6 +833,10 @@ async function bootstrapNightCamp() {
         history.replaceState(history.state, '', url);
       },
     });
+    const cameraButton = document.querySelector('#camp-camera');
+    cameraButton.hidden = false;
+    const openCamera = () => openTool('camera');
+    cameraButton.onclick = openCamera;
     input = new InputController({
       canvas: sceneManager.canvas,
       camera: sceneManager.camera,
@@ -807,7 +853,8 @@ async function bootstrapNightCamp() {
         }
         return list;
       },
-      isModalOpen: () => modal.isOpen() || controls.dialog.open || guitar.dialog.open,
+      isModalOpen: busy,
+      onOpenCamera: openCamera,
       getActivePanel: () => activePanel,
       isUvActive: () => Boolean(uvSystem && uvSystem.isActive()),
       onHoverChange: (info) => {
@@ -868,6 +915,7 @@ async function bootstrapNightCamp() {
         camera.clearViewOffset();
       }
       hud.setHeading(cameraRig.yaw);
+      if (fieldCamera?.open) fieldCamera.update();
       weather.update(dt, reduced, daylight, sky, sceneManager);
       audio.updateWeather(weather);
       environment.update(dt, elapsed, sceneManager.getQuality(), weather, camera);
@@ -881,7 +929,7 @@ async function bootstrapNightCamp() {
       }
       uvSystem.update(dt, elapsed, sceneManager.camera);
       sky.update(dt, elapsed, uvUniforms, reduced);
-      skyLabels.update(sky.constellations, sceneManager.camera);
+      if (!fieldCamera?.open) skyLabels.update(sky.constellations, sceneManager.camera);
       easterEggs.update(dt, elapsed, uvUniforms, reduced);
     };
 
@@ -919,6 +967,12 @@ async function bootstrapNightCamp() {
     document.querySelector('.fallback-actions').append(radio);
     hud.showWebglFallback(true);
     window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      if (e.code === 'KeyG' && !e.repeat && !modal.isOpen() &&
+          !e.target.matches?.('input,select,textarea') && !e.target.isContentEditable) {
+        e.preventDefault();
+        openTool('instruments');
+      }
       if (e.code === 'KeyR' && !e.repeat && activePanel === 'dice') {
         e.preventDefault();
         rollD20();

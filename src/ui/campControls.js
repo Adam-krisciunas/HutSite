@@ -35,7 +35,7 @@ export function campControls(weather, audio, hud, manager, focusProp, season) {
       <p data-hint></p>
     </section>
     <div class="receiver-links">
-      <button data-guitar>Play guitar</button>
+      <button data-guitar>Guitar &amp; piano</button>
       <button data-shelf>Open the bookshelf</button>
     </div>`;
   document.body.append(dialog);
