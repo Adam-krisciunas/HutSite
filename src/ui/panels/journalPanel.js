@@ -1,6 +1,8 @@
 import { bindBookshelf, renderBookshelf } from './bookshelf.js';
 import { loadWritingBody } from '../../content/contentLoader.js';
 import { attachImageFallbacks, escapeHtml, sanitizeUrl } from '../../content/markdown.js';
+import { bindReadingPlace, resumeLabel } from './readingPlace.js';
+import '../../styles/reading.css';
 import { renderLogbookPage } from './logbookPage.js';
 import { renderResumePanel } from './resumePanel.js';
 
@@ -84,6 +86,7 @@ export function renderJournalPanel(
   let turnDir = 'none'; // 'forward' | 'backward' | 'none'
   let noticeText = '';
   let disposed = false;
+  let stopReading;
 
   // Handle unknown writing slug gracefully on TOC
   if (
@@ -96,7 +99,7 @@ export function renderJournalPanel(
     noticeText = `Could not find a journal entry named "${missingSlug}". Showing the Table of Contents.`;
   }
 
-  const goToIndex = (nextIdx, { silentHash = false, notice = '' } = {}) => {
+  const goToIndex = (nextIdx, { silentHash = false, notice = '', resumePlace = false } = {}) => {
     const clamped = Math.max(0, Math.min(pages.length - 1, nextIdx));
     if (clamped === currentIdx && turnDir !== 'none') return;
     turnDir = clamped > currentIdx ? 'forward' : clamped < currentIdx ? 'backward' : 'none';
@@ -106,7 +109,7 @@ export function renderJournalPanel(
     if (!silentHash) {
       onPageChange?.(page);
     }
-    renderCurrentPage();
+    renderCurrentPage(resumePlace);
     container.scrollTop = 0;
     container.focus({ preventScroll: true });
   };
@@ -173,7 +176,7 @@ export function renderJournalPanel(
     container.querySelectorAll('[data-journal-page]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.getAttribute('data-journal-page'));
-        if (Number.isInteger(idx)) goToIndex(idx);
+        if (Number.isInteger(idx)) goToIndex(idx, { resumePlace: !!btn.querySelector('.reading-resume') });
       });
     });
 
@@ -228,6 +231,7 @@ export function renderJournalPanel(
                     ${post.readTime ? ` · ${escapeHtml(post.readTime)}` : ''}
                   </span>
                   ${post.category !== 'Books' && post.excerpt ? `<span class="journal-toc-excerpt">${escapeHtml(post.excerpt)}</span>` : ''}
+                  ${resumeLabel(post.slug)}
                 </span>
                 <span class="journal-toc-dots" aria-hidden="true"></span>
                 <span class="journal-toc-page">p. ${pNum}</span>
@@ -314,7 +318,9 @@ export function renderJournalPanel(
     </div>
   `;
 
-  const renderCurrentPage = async () => {
+  const renderCurrentPage = async (resumePlace = false) => {
+    stopReading?.();
+    stopReading = null;
     const localRenderId = (containerRenderSeq.get(container) || 0) + 1;
     containerRenderSeq.set(container, localRenderId);
 
@@ -436,8 +442,9 @@ export function renderJournalPanel(
             </article>
           `;
           attachImageFallbacks(contentEl);
+          container.scrollTop = 0;
+          stopReading = bindReadingPlace(container, page.slug, resumePlace);
         }
-        container.scrollTop = 0;
       } catch {
         if (isRenderStale()) return;
         goToIndex(0, { notice: `Could not load "${page.title}". Returned to Table of Contents.` });
@@ -467,19 +474,12 @@ export function renderJournalPanel(
     window.addEventListener('keydown', onKeyDown);
   }
 
-  const updateProgress = () => {
-    const progress = container.querySelector('.read-progress');
-    if (!progress) return;
-    const length = container.scrollHeight - container.clientHeight;
-    progress.style.transform = `scaleX(${length > 0 ? container.scrollTop / length : 1})`;
-  };
-  container.addEventListener('scroll', updateProgress, { passive: true });
   renderCurrentPage();
 
   return {
     dispose() {
       disposed = true;
-      container.removeEventListener('scroll', updateProgress);
+      stopReading?.();
       if (typeof window !== 'undefined') {
         window.removeEventListener('keydown', onKeyDown);
       }

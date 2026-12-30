@@ -1,3 +1,4 @@
+import { moonAt } from './moon.js';
 import { weatherShader } from './weather.js';
 import * as THREE from 'three';
 import { SUN_DIRECTION, daylightShader } from './daylight.js';
@@ -80,12 +81,13 @@ export class SkySystem {
     this._tmpPos = new THREE.Vector3();
 
     this.project = createProjection(observation);
-    this._buildSkyDome();
-    this._buildStarsAndConstellations(rawList);
+    const moon = moonAt(observation);
+    this._buildSkyDome(moon);
+    this._buildStarsAndConstellations(rawList, moon);
     this._buildShootingStars();
   }
 
-  _buildSkyDome() {
+  _buildSkyDome({ sight, light, lit, angularRadius }) {
     const pole = this.project(192.85948, 27.12825); // ICRS north galactic pole
     this._domeGeometry = new THREE.SphereGeometry(SKY_DOME_RADIUS, 32, 20);
     this._domeMaterial = new THREE.ShaderMaterial({
@@ -93,6 +95,9 @@ export class SkySystem {
       depthWrite: false,
       uniforms: {
         uSun: { value: SUN_DIRECTION },
+        // Map the observer's east/up/north frame to camp's +X/+Y/−Z.
+        uMoon: { value: new THREE.Vector4(sight.east, sight.up, -sight.north, sight.up > 0 ? angularRadius : 0) },
+        uMoonLight: { value: new THREE.Vector4(light.east, light.up, -light.north, lit) },
         uCloudTime: { value: 0 },
         uDay: { value: false },
         uClock: { value: 0 },
@@ -119,6 +124,8 @@ export class SkySystem {
       `,
       fragmentShader: /* glsl */ `
         uniform vec3 uGalacticPole;
+        uniform vec4 uMoon;
+        uniform vec4 uMoonLight;
         uniform float uUvActive;
         uniform vec3 uUvOrigin;
         uniform vec3 uUvDir;
@@ -173,6 +180,22 @@ export class SkySystem {
             skyCol += vec3(0.055, 0.025, 0.125) * spot * uUvActive * smoothstep(-0.02, 0.18, h);
           }
 
+          // True angular radius with a three-pixel floor for low-resolution
+          // displays. The centre normal of the visible face points toward us.
+          if (uMoon.w > 0.0 && dot(dir, uMoon.xyz) > 0.992) {
+            float radius = max(uMoon.w, 3.0*length(dFdy(dir)));
+            vec3 offset = (dir-uMoon.xyz)/radius;
+            float r = length(offset);
+            float edge = clamp(0.5*fwidth(r), 0.03, 0.55);
+            float halo = 0.23*exp(-r*0.32) + 0.07*exp(-r*0.15);
+            skyCol += vec3(0.76,0.83,1.0) * halo*uMoonLight.w;
+            if (r < 1.6) {
+              vec3 n = offset-uMoon.xyz*sqrt(max(0.,1.-r*r));
+              float lit = smoothstep(-0.04,0.07,dot(n,uMoonLight.xyz));
+              vec3 disc = mix(skyCol*0.8, vec3(1.0,0.96,0.84), lit);
+              skyCol = mix(skyCol,disc,1.-smoothstep(1.-edge,1.+edge,r));
+            }
+          }
           gl_FragColor = vec4(weatherSky(skyCol, dir, h), 1.0);
         }
       `,
@@ -185,7 +208,8 @@ export class SkySystem {
     this.group.add(this._domeMesh);
   }
 
-  _buildStarsAndConstellations(constellationsList) {
+  _buildStarsAndConstellations(constellationsList, { sight, angularRadius }) {
+    const limb = Math.cos(angularRadius);
     // All visible stars share one buffer and one draw, including every figure endpoint.
     const members = new Set(constellationsList.flatMap(item => item.stars));
     const visibleMembers = new Map();
@@ -199,6 +223,8 @@ export class SkySystem {
       const xyz = [east * SKY_STAR_RADIUS, up * SKY_STAR_RADIUS, -north * SKY_STAR_RADIUS];
       const member = members.has(hip);
       if (member) visibleMembers.set(hip, xyz);
+      // Preserve constellation endpoints but hide stars behind the lunar disc.
+      if (sight.up > 0 && sight.east*east + sight.north*north + sight.up*up > limb) continue;
       starPositions.push(...xyz);
       const index = bv ?? 0.55;
       if (index < 0.55) color.lerpColors(blue, white, THREE.MathUtils.clamp((index + 0.35) / 0.9, 0, 1));

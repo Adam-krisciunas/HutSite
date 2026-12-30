@@ -1,0 +1,28 @@
+#chart-moon {
+  padding-block: 12px;
+  margin: 12px 0 16px;
+  border-block: 1px solid var(--border-subtle);
+}
+.moon-dial {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.45;
+  font-size: 13px;
+}
+.moon-dial svg {
+  width: 56px;
+  flex: none;
+  filter: drop-shadow(0 0 6px #a5caff28);
+}
+.moon-dial strong { display: block; font: 500 21px/1.15 var(--font-serif); }
+.moon-dial [data-fraction] { color: var(--text-mist); }
+.moon-dial [data-horizon] { display: block; color: var(--brass); font-weight: 500; }
+#chart-moon .chart-actions { margin-top: 10px; }
+#chart-moon button { min-width: 0; padding-inline: 4px; justify-content: center; text-align: center; }
+#chart-moon button:disabled { opacity: .55; cursor: default; }
+#chart-moon button:enabled:hover { background: var(--bg-card-hover); }
+@media (max-width: 360px) {
+  .moon-dial { gap: 6px; }
+  .moon-dial svg { width: 42px; }
+}

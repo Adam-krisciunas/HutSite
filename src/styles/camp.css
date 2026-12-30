@@ -1,19 +1,25 @@
-#camp-radio {
+.camp-gear {
+  display:flex;
+  justify-self:center;
+  gap:8px;
+}
+#camp-radio, #camp-camera {
   pointer-events: auto;
-  justify-self: center;
   min-height: 44px;
   background: var(--glass);
   border: var(--rim);
   border-radius: 40px;
   color: #fff2d7;
 }
-#camp-radio svg { color: var(--brass); }
-#camp-radio:hover { background: #243d3a; }
+.camp-gear svg { color: var(--brass); }
+#camp-radio:hover, #camp-camera:hover { background: #243d3a; }
 @media(max-width:960px) {
-  #camp-radio { position: absolute; bottom: calc(88px + var(--safe-bottom)); padding-inline: 15px; }
+  .camp-gear { position: absolute; bottom: calc(88px + var(--safe-bottom)); }
+  body:has(#star-chart[open]) .camp-gear { display:none; }
+  .camp-gear .nav-pill { padding-inline: 13px; }
 }
 @media(max-height:510px) and (max-width:960px) {
-  #camp-radio { bottom: calc(64px + var(--safe-bottom)); }
+  .camp-gear { bottom: calc(64px + var(--safe-bottom)); }
 }
 .receiver {
   --line: #cadad82e;

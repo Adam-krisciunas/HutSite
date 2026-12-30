@@ -1,3 +1,5 @@
+import '../styles/moon.css';
+import { moonAt, moonlitNight, trailEvening } from '../scene/moon.js';
 import brightStars from '../content/brightStars.json';
 import { createProjection, horizontalAngles, DEFAULT_OBSERVATION } from '../scene/astronomy.js';
 import { findCityByCoords, searchCities } from '../data/cities.js';
@@ -30,8 +32,56 @@ export function initStarChart(onChange, lookToward) {
 
   for (const [hip, name] of landmarks) selector.add(new Option(name, hip));
 
+  // The terminator is a projected semicircle. Rotate it with the bright
+  // limb so the inset matches the tilt of the Moon above the local horizon.
+  const lunar = document.createElement('section');
+  lunar.id = 'chart-moon';
+  lunar.setAttribute('aria-label','Moon');
+  lunar.innerHTML = `
+    <div class="moon-dial" aria-live="polite" aria-atomic="true">
+      <svg aria-hidden="true" viewBox="-28 -28 56 56">
+        <circle r="25" fill="#263445"/>
+        <path fill="#ffe5af" data-lit/>
+        <g fill="#182538" opacity=".14">
+          <path d="M-21 -5Q-20 -13 -14 -12T-10 -5Q-5 -1 -9 5T-16 3Q-22 4 -21 -5M-6 -14Q-2 -21 5 -16Q8 -14 6 -9Q12 -5 5 -3Q1 -1 -2 -6Q-9 -6 -6 -14"/>
+          <circle cx="12" cy="-3" r="5"/><circle cx="6" cy="4" r="3"/>
+          <circle cx="15" cy="6" r="2"/><circle cx="-4" cy="15" r="2"/>
+        </g>
+        <circle r="25" fill="none" stroke="#b6cad488"/>
+      </svg>
+      <div>
+        <strong data-moon-phase></strong>
+        <span data-fraction></span>
+        <span data-horizon></span>
+      </div>
+    </div>
+    <div class="chart-actions">
+      <button type="button" class="btn-ghost" id="chart-moon-look">Look at Moon</button>
+      <button type="button" class="btn-ghost" id="chart-moon-night" title="Find a night with a near-full Moon above the horizon">Next moonlit night</button>
+    </div>`;
+  details.querySelector('#chart-observation').after(lunar);
+  const moonLook = lunar.querySelector('#chart-moon-look');
+  const night = lunar.querySelector('#chart-moon-night');
+  let moon;
+  function updateMoon(observation) {
+    moon = moonAt(observation);
+    const { lit, tilt, phase, altitude, azimuth } = moon;
+    const rx = 25*Math.abs(1-2*lit);
+    const litFace = lunar.querySelector('[data-lit]');
+    litFace.setAttribute('d', `M0 -25A25 25 0 0 1 0 25A${rx} 25 0 0 ${lit >= .5 ? 1 : 0} 0 -25Z`);
+    litFace.setAttribute('transform', `rotate(${tilt})`);
+    lunar.querySelector('[data-moon-phase]').textContent = phase;
+    lunar.querySelector('[data-fraction]').textContent = `${(lit*100).toFixed(1)}% lit`;
+    const dir = cardinal[Math.round(azimuth/45)%8];
+    lunar.querySelector('[data-horizon]').textContent =
+      `${Math.abs(altitude).toFixed(1)}° ${altitude >= 0 ? 'above' : 'below'} horizon · ${azimuth.toFixed(1)}° ${dir}`;
+    moonLook.hidden = !lookToward;
+    moonLook.disabled = altitude <= 0;
+  }
+
   let projection;
   let angles;
+  let trail;
   let activePlaceLabel = findCityByCoords(DEFAULT_OBSERVATION.latitude, DEFAULT_OBSERVATION.longitude);
 
   function setStatus(msg = '') {
@@ -61,13 +111,15 @@ export function initStarChart(onChange, lookToward) {
   function show(observation, explicitLabel = null) {
     projection = createProjection(observation);
     const { latitude: lat, longitude: lon } = observation;
-    const matched = explicitLabel || findCityByCoords(lat, lon);
+    if (lat !== trail?.latitude || lon !== trail?.longitude) trail = null;
+    const matched = explicitLabel || trail?.name || findCityByCoords(lat, lon);
     activePlaceLabel = matched;
     const place = matched
       ? `${matched} (${formatCoords(lat, lon)})`
       : formatCoords(lat, lon);
     details.querySelector('#chart-observation').textContent =
       `${place} · ${observation.utc.slice(0, 16).replace('T', ' ')} UTC`;
+    updateMoon(observation);
     updateBearing();
   }
 
@@ -205,9 +257,8 @@ export function initStarChart(onChange, lookToward) {
     setStatus('');
     const lat = latitude.valueAsNumber;
     const lon = longitude.valueAsNumber;
-    const nearest = findCityByCoords(lat, lon);
-    if (cityInput) cityInput.value = nearest || '';
-    applyObservation(lat, lon, nearest);
+    applyObservation(lat, lon);
+    if (cityInput) cityInput.value = activePlaceLabel || '';
   });
 
   details.querySelector('#chart-now').addEventListener('click', () => {
@@ -215,11 +266,23 @@ export function initStarChart(onChange, lookToward) {
     form.requestSubmit();
   });
 
-  look.addEventListener('click', () => {
-    lookToward(angles.azimuth, angles.altitude);
+  night.addEventListener('click', () => {
+    if (!form.reportValidity()) return;
+    const next = moonlitNight({
+      latitude:latitude.valueAsNumber, longitude:longitude.valueAsNumber, utc:utc.value+'Z',
+    });
+    if (!next) return setStatus('No moonlit night in the next year within the chart’s date range.');
+    utc.value = next.slice(0,16);
+    form.requestSubmit();
+  });
+
+  function pointAt({ azimuth, altitude }) {
+    lookToward(azimuth, altitude);
     details.open = false;
     details.querySelector('summary').focus();
-  });
+  }
+  look.addEventListener('click', () => pointAt(angles));
+  moonLook.addEventListener('click', () => pointAt(moon));
 
   document.addEventListener('pointerdown', (event) => {
     if (cityList && !cityList.hidden && !event.target?.closest?.('.chart-city-wrap')) {
@@ -240,4 +303,22 @@ export function initStarChart(onChange, lookToward) {
       event.stopPropagation();
     }
   });
+
+  return {
+    openAtTrail({ lat, lon, area }) {
+      const latitude = Number(lat.toFixed(2));
+      const longitude = Number(lon.toFixed(2));
+      trail = { name: area, latitude, longitude };
+      closeSuggestions();
+      setStatus('');
+      if (cityInput) cityInput.value = area;
+      utc.value = trailEvening(longitude).slice(0,16);
+      details.open = true;
+      applyObservation(latitude, longitude, area);
+      // Face north unless the Moon is high enough to see above the trees.
+      if (moon.altitude >= 18) lookToward?.(moon.azimuth, moon.altitude);
+      else lookToward?.(0, 40);
+      details.querySelector('summary').focus({ preventScroll:true });
+    },
+  };
 }

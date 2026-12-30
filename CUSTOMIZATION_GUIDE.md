@@ -45,6 +45,8 @@ coverImage: "./images/baldy-camp.jpg"
 - Use `YYYY-MM-DD` for newest-first sorting. Undated pieces follow in slug order. **Future dates still publish immediately.**
 - To retire a piece, remove its Markdown file and links to its slug, then sync again. Renaming a file also changes its address.
 
+**Save place** records a reader’s position in the current browser, one bookmark per essay slug. Resume from Contents or from the essay itself. **Clear** removes that bookmark so the reader can save a different spot. A shared link always opens at the beginning. If you rename an essay, bookmarks under the previous slug will no longer appear.
+
 ## 2. Add a book
 
 Open `public/content/resume.json` and find `bookshelf`. The shelf numbers entries in file order. Give each volume its own title and author. To check an entry, open `#journal/bookshelf` and search by title or author. Accents are optional. **With essays** shows only books linked to published writing.
@@ -84,7 +86,11 @@ In `public/content/hikes.json`, duplicate a nearby hike inside `hikes`. The firs
 | `highlights`, `tags` | Lists of strings. Use `[]` for an empty list. |
 | `image`, `uvNote` | Optional default cover path and a note revealed with the UV layer. |
 
-Open **Trails**, choose the state, area and hike, then check the completion filters. Changing the state or area can move an entry to another group.
+Open **Trails** and choose **Browse** or type a title, area, region, tag or state into the search field. The completion filters apply to search results too. Use **↑** and **↓** to move through results, **Enter** to open a hike and **Esc** to leave search.
+
+Choose **Night sky here** to set the chart to the hike’s coordinates at 10 pm local solar time on the hike’s current date. The chart shows the corresponding UTC time. It uses longitude to estimate solar time, so it can differ from the local clock. This switches the clearing to night without changing the saved light preference or requesting the visitor’s location. Hikes without valid coordinates use the state label for the pin and omit this button.
+
+Choose **Copy link** to share a specific hike. A link such as `#map/hike/philmont-baldy` uses the same permanent ID as the photos. It leaves out the search text, personal photos and display preferences. Changing the state or area can move an entry to another group without breaking that link.
 
 ### Attaching a trail photo
 
@@ -187,6 +193,18 @@ Visitor notes live separately. Vite dev and preview share a local file under `.v
 | Choose Clear, Rain, Mist or Snow. Set **Aurora → On** and look north after dark. | [weather.js](src/scene/weather.js) controls simulated weather and northern lights. `fronts` sets the automatic sequence. |
 | **Star chart → My location now**, or enter coordinates and a UTC time | [astronomy.js](src/scene/astronomy.js) holds `DEFAULT_OBSERVATION`. The initial sky uses a fixed winter observation at Baldy. Update the time for a current snapshot. |
 
+### Photograph the clearing
+
+Open **Menu → Camera** or press **C** in the 3D clearing. Drag or use the arrow keys, then choose **1×**, **2×** or **3×**. The grid helps with framing. Press the shutter or **C**, check the preview and select **Save JPG**. **Retake** keeps the lens and **Esc** returns to camp.
+
+The postcard uses `moniker` from [site.json](public/content/site.json), the camp emblem, season, light, weather and compass bearing. [campPrint.js](src/ui/campPrint.js) draws the border and caption. Turn **Frame** off for the image alone. Both versions are created in the browser and omit the menus, grid, chart coordinates and panel text. Nothing is uploaded.
+
+### Find the Moon
+
+In **Star chart**, choose a location and UTC time. **Next moonlit night** advances the clock to a night with at least 99% illumination, the Moon 18° or more above the horizon and the Sun at least 6° below it. Use **Look at Moon** to turn toward the Moon when it’s above the horizon. Trees or weather can still obscure it.
+
+[moon.js](src/scene/moon.js) estimates the position and lighting locally using the observer’s latitude, longitude and UTC. The calculation assumes sea level and ignores atmospheric refraction. [sky.js](src/scene/sky.js) gives the lunar disc a minimum radius of three pixels so it stays visible on small screens.
+
 ### Seasons
 
 **Auto** follows the local calendar, with spring starting in March, summer in June, autumn in September and winter in December. A manual selection stays in the current browser. Choose **Auto** to follow the calendar again.
@@ -197,7 +215,7 @@ Weather is a separate control. Automatic snowfall is limited to winter. Manual s
 
 ### Play the acoustic guitar
 
-Select the guitar beside the map boulder, press **G**, or open **Menu → Radio & weather → Play guitar**. Pluck the strings with keys **1–6**, tap them or swipe across them. Playing lowers any music until you close the guitar.
+Select the guitar beside the map boulder, press **G**, or open **Menu → Radio & weather → Guitar & piano**. Pluck the strings with keys **1–6**, tap them or swipe across them. Playing lowers any music until you close the guitar.
 
 - **Match a tune** plays a short pattern. Repeat the notes in order at your own pace. Use **Replay** to hear it again. A missed note lets you retry that step.
 - **Make a tune** remembers 2–8 string choices. Tap **Match mine** to hear them at a steady tempo. Playback starts automatically at eight notes. The pattern stays in memory until you leave the exercise. No microphone is involved.

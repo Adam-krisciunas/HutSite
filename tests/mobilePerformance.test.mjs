@@ -47,3 +47,24 @@ test('phone auto quality paces idle frames, wakes on input and scales after sust
   assert.equal(advance(120,120), 30);
   manager.stop();
 });
+
+test('the clearing ticks at 12 Hz behind content without triggering automatic downscaling', t => {
+  let loop, frames = 0, covered = true;
+  globalThis.requestAnimationFrame = fn => { loop = fn; return 1; };
+  t.after(() => { delete globalThis.requestAnimationFrame; });
+  const manager = new SceneManager(null, { isObscured: () => covered });
+  manager.webglAvailable = true;
+  manager.renderer = {
+    info: {render: {calls: 1, triangles: 1}},
+    shadowMap: {enabled:false}, render() { frames++; },
+  };
+  manager.start(() => {});
+  let time = manager._lastFrameMs;
+  for (let i = 0; i < 180; i++) loop(time += 1000/60);
+  assert.equal(frames, 36);
+  assert.equal(manager._autoScaleDpr, 1.5);
+  covered = false;
+  for (let i = 0; i < 60; i++) loop(time += 1000/60);
+  assert.equal(frames, 96);
+  manager.stop();
+});

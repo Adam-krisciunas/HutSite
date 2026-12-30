@@ -1,0 +1,68 @@
+@media screen {
+  /* Keep the page controls reachable as the reader moves through either edition. */
+  #panel-body:has(.read-progress) { position: relative; }
+  .writing-article a { scroll-margin-top: 64px; }
+  #panel-overlay[data-panel="journal"] .journal-folio-bar:has(.read-progress) {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  [data-edition="paper"] #panel-overlay[data-panel="journal"] .journal-folio-bar:has(.read-progress) {
+    --inset: 20px;
+    position: sticky;
+    top: calc(-1 * var(--inset));
+    margin-top: calc(-1 * var(--inset));
+    padding-block: 6px;
+    z-index: 1;
+    background: #311d10;
+    border-bottom: 1px solid #daa97645;
+  }
+  [data-edition="paper"] .read-progress {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: #ffc983;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .reading-resume, .reading-tools, .reading-tools button {
+    display: inline-flex;
+    align-items: center;
+    color: var(--brass, #efc37d);
+    font: 550 14px/1.25 'DM Sans', sans-serif;
+    gap: 7px;
+    white-space: nowrap;
+    fill: currentColor;
+  }
+  .reading-resume { margin-top: 4px; font-size: 13px; }
+  [data-edition="paper"] .reading-resume { color: #8b3811; }
+  .reading-tools { gap: 2px; }
+  .reading-tools button {
+    justify-content: center;
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .reading-tools:has([data-clear-place][hidden]) svg { fill: none; }
+  .reading-tools [aria-disabled="true"] { cursor: default; }
+  .reading-tools [data-clear-place] {
+    color: #cfc9ba;
+    font-size: 13px;
+    background: linear-gradient(#d1c2aa4d, #d1c2aa4d) left center / 1px 13px no-repeat;
+    padding-left: 11px;
+  }
+  .reading-tools button:not([aria-disabled="true"]):hover { background-color: #ffc9831a; }
+  @media (max-width:768px) {
+    [data-edition="paper"] #panel-overlay[data-panel="journal"] .journal-folio-bar:has(.read-progress) {
+      --inset: 10px;
+      padding-block: 4px;
+    }
+  }
+  @media (max-width:430px) {
+    .journal-folio-bar:has(.read-progress) .journal-folio-num { display: none; }
+    .reading-tools button { font-size: 13px; }
+  }
+}
