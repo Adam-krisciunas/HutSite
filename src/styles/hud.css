@@ -116,10 +116,12 @@
   padding-block: 52px calc(25px + var(--safe-bottom));
   background: linear-gradient(transparent, #020808dc);
 }
-.camp-bearing { gap: 13px; }
+.camp-bearing { gap: 13px; min-width: 0; padding-right: 12px; }
+.camp-bearing > div { min-width: 0; }
+#compass-place { overflow-wrap: anywhere; }
 .camp-place { font: 17px/1.35 var(--font-serif); display: block; }
 #heading { font-size: 11px; letter-spacing: .12em; }
-.compass { width: 48px; color: var(--brass); }
+.compass { flex: none; width: 48px; color: var(--brass); }
 .camp-hint { gap: 10px; font-size: 13px; color: #e4e2d5; text-shadow: 0 1px 3px #000; }
 .camp-hint i { width: 3px; height: 3px; background: var(--brass); border-radius: 50%; margin-inline: 3px; }
 .icon-uv { transform: rotate(38deg); }

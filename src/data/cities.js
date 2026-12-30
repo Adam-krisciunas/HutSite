@@ -5,7 +5,7 @@
 
 export const CITIES = [
   // Featured trailheads & dark-sky spots
-  { name: 'Philmont (Baldy Mtn), NM', lat: 36.63, lon: -105.21, aliases: ['cimarron', 'baldy', 'sangre de cristo'] },
+  { name: 'Baldy Mountain, NM', lat: 36.63, lon: -105.21, aliases: ['philmont', 'philmont (baldy mtn), nm', 'cimarron', 'baldy', 'sangre de cristo'] },
   { name: 'Zion Canyon (Springdale), UT', lat: 37.19, lon: -112.99, aliases: ['zion'] },
   { name: 'Bryce Canyon, UT', lat: 37.59, lon: -112.19, aliases: ['bryce'] },
   { name: 'Grand Canyon (South Rim), AZ', lat: 36.06, lon: -112.14, aliases: ['grand canyon'] },

@@ -201,7 +201,9 @@ The postcard uses `moniker` from [site.json](public/content/site.json), the camp
 
 ### Find the Moon
 
-In **Star chart**, choose a location and UTC time. **Next moonlit night** advances the clock to a night with at least 99% illumination, the Moon 18° or more above the horizon and the Sun at least 6° below it. Use **Look at Moon** to turn toward the Moon when it’s above the horizon. Trees or weather can still obscure it.
+The opening sky uses a fixed time at Baldy Mountain when the Moon is below the horizon. In **Star chart**, choose a location and UTC time. The desktop compass shows the observing site and the direction you’re facing. **My location now** requires browser permission and takes a single location and time reading. The chart calculates the sky locally.
+
+**Next moonlit night** advances the clock to a night with at least 99% illumination, the Moon 18° or more above the horizon and the Sun at least 6° below it. Use **Look at Moon** to turn toward the Moon when it’s above the horizon. Trees or weather can still obscure it.
 
 [moon.js](src/scene/moon.js) estimates the position and lighting locally using the observer’s latitude, longitude and UTC. The calculation assumes sea level and ignores atmospheric refraction. [sky.js](src/scene/sky.js) gives the lunar disc a minimum radius of three pixels so it stays visible on small screens.
 
